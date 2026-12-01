@@ -37,7 +37,15 @@
             .print-container { width: 100%; max-width: 100%; padding: 0; box-shadow: none; }
             @page { margin: 1cm 1.2cm; size: portrait; }
         }
-    </style>
+    
+    /* PPK_MOBILE_PRINT_FIX */
+    @media screen and (max-width: 900px) {
+      html, body { overflow-x: auto !important; -webkit-overflow-scrolling: touch; }
+      .no-print, .toolbar, .btn-action-group, .d-flex { flex-wrap: wrap !important; }
+      .no-print .btn, .toolbar .btn { min-height: 44px !important; }
+      .btn-info { background-color: #0369a1 !important; border-color: #0369a1 !important; color: #ffffff !important; }
+    }
+  </style>
 </head>
 <body>
     <div class="print-container">

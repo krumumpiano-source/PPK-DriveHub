@@ -94,19 +94,21 @@
     }
 
     .calendar-nav-btn {
-      padding: 8px 16px;
-      background: #4fc3f7;
-      color: white;
+      padding: 8px 14px;
+      min-height: 44px;
+      background: var(--color-primary);
+      color: #ffffff;
       border: none;
-      border-radius: var(--radius-md);
+      border-radius: var(--radius-sm);
       cursor: pointer;
-      font-size: 1em;
+      font-size: 0.92rem;
       font-weight: 600;
-      transition: all 0.3s;
+      font-family: inherit;
+      transition: background 0.15s ease;
     }
 
     .calendar-nav-btn:hover {
-      background: #29b6f6;
+      background: var(--color-primary-dark);
     }
 
     .calendar-month-year {
@@ -480,7 +482,7 @@
 
     .modal-warning {
       background: #fff3cd;
-      border-left: 4px solid #ffc107;
+      border: 1px solid #ffc107;
       padding: 15px;
       border-radius: var(--radius-md);
       margin-bottom: 20px;
@@ -615,25 +617,25 @@
     .alert-info {
       background: #d1ecf1;
       color: #0c5460;
-      border-left: 4px solid #0c5460;
+      border: 1px solid #0c5460;
     }
 
     .alert-warning {
       background: #fff3cd;
       color: #856404;
-      border-left: 4px solid #ffc107;
+      border: 1px solid #ffc107;
     }
 
     .alert-error {
       background: var(--color-bg-danger);
       color: var(--color-danger-dark);
-      border-left: 4px solid #c62828;
+      border: 1px solid #c62828;
     }
 
     .alert-success {
       background: #d4edda;
       color: #155724;
-      border-left: 4px solid #2e7d32;
+      border: 1px solid #2e7d32;
     }
 
     .progress-bar {
@@ -648,19 +650,20 @@
     .progress-fill {
       height: 100%;
       background: var(--gradient-info);
-      transition: width 0.3s;
+      transition: transform 0.3s ease;
+      transform-origin: left center;
     }
 
     .queue-info {
-      background: #e1f5fe;
-      padding: 15px;
+      background: var(--color-primary-bg);
+      padding: 14px 16px;
       border-radius: var(--radius-md);
-      margin-bottom: 20px;
-      border-left: 4px solid #4fc3f7;
+      margin-bottom: 16px;
+      border: 1px solid var(--color-primary-lighter);
     }
 
     .queue-info strong {
-      color: #0277bd;
+      color: var(--color-primary-dark);
     }
 
     @media (max-width: 768px) {
@@ -2386,7 +2389,7 @@
         dayGform.forEach(function(r) {
           var plate = r.license_plate || '-';
           var drvName = r.driver_name || r.driver_name_manual || '-';
-          html += '<div class="queue-item" style="background:#e0f2fe;color:#0369a1;border-left:3px solid #38bdf8;" title="บันทึกจาก Google Form">';
+          html += '<div class="queue-item" style="background:#e0f2fe;color:#0369a1;border: 1px solid #38bdf8;" title="บันทึกจาก Google Form">';
           html += '<span class="queue-plate" style="background:#bae6fd;color:#0c4a6e;">' + plate + '</span> ' + drvName;
           html += '</div>';
         });

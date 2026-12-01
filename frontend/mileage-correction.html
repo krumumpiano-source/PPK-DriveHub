@@ -76,7 +76,7 @@
     .anomaly-banner {
       background: #fff3e0;
       border: 1px solid #ffb300;
-      border-left: 5px solid #e65100;
+      border: 1px solid #e65100;
       border-radius: var(--radius-lg);
       padding: 16px 20px;
       margin-bottom: 20px;
@@ -251,9 +251,9 @@
     /* Alert */
     #alertContainer { margin-bottom: 15px; }
     .alert { padding: 14px 18px; border-radius: var(--radius-md); font-weight: 500; }
-    .alert-success { background: #d4edda; color: #155724; border-left: 4px solid #2e7d32; }
-    .alert-error   { background: #ffebee; color: #c62828; border-left: 4px solid #c62828; }
-    .alert-warning { background: #fff3e0; color: #e65100; border-left: 4px solid #e65100; }
+    .alert-success { background: #d4edda; color: #155724; border: 1px solid #2e7d32; }
+    .alert-error   { background: #ffebee; color: #c62828; border: 1px solid #c62828; }
+    .alert-warning { background: #fff3e0; color: #e65100; border: 1px solid #e65100; }
 
     /* ── Modal ── */
     .modal-overlay {
@@ -393,6 +393,9 @@
       .info-grid { grid-template-columns: 1fr; }
       .correction-table { font-size: 0.82em; }
     }
+  
+    /* PPK_MOBILE_MILEAGE_FIX */
+    .header h1, .header p { color: #ffffff !important; }
   </style>
 
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -404,7 +407,7 @@
 <body>
   <div class="container">
     <div id="commonHeader"></div>
-    <div id="commonNav"></div>
+    <div id="navigation"></div>
 
     <div class="header">
       <h1>🔧 แก้ไขเลขไมล์บันทึกการใช้รถ</h1>

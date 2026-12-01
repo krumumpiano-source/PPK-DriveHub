@@ -34,17 +34,15 @@
     }
     @media(max-width:640px){
       .vr-form-grid{
-        grid-template-columns: repeat(2, 1fr);
-        gap: 10px 12px;
+        grid-template-columns: 1fr !important;
+        gap: 10px;
       }
       .vr-tabs{overflow-x:auto; white-space:nowrap; -webkit-overflow-scrolling:touch; padding-bottom:4px}
-      .vr-tab{flex-shrink:0; padding:10px 14px; font-size:.88rem}
+      .vr-tab{flex-shrink:0; padding:10px 14px; font-size:.88rem; min-height:44px}
       #mapWrapper{margin-bottom:8px}
-      /* ปุ่มส่งเต็มความกว้างบน mobile */
       .vr-submit-row{flex-direction:column!important}
       .vr-submit-row .btn{width:100%;justify-content:center}
-      /* เพิ่มชื่อ - tap target ใหญ่ขึ้น */
-      #btnAddPassenger{padding:10px 18px!important;font-size:.9rem!important}
+      #btnAddPassenger{padding:10px 18px!important;font-size:.9rem!important;min-height:44px}
     }
     #mapWrapper.collapsed #map{display:none}
     #mapWrapper.collapsed .map-toggle-btn{border-radius:var(--radius-md); border-bottom:2px solid var(--color-border)}
@@ -102,14 +100,30 @@
     }
     .avail-cal-grid {
       display: grid;
-      grid-template-columns: repeat(7, 1fr);
+      grid-template-columns: repeat(7, minmax(0, 1fr));
       gap: 6px;
+      width: 100%;
     }
+    .avail-cal-collapse > summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 44px;
+      user-select: none;
+    }
+    .avail-cal-collapse > summary::-webkit-details-marker { display: none; }
+    .avail-cal-collapse .avail-cal-chevron { transition: transform 0.2s ease; font-size: 0.9rem; color: var(--color-text-muted); }
+    .avail-cal-collapse[open] .avail-cal-chevron { transform: rotate(180deg); }
     @media(max-width:640px){
-      .avail-cal-grid { gap: 4px; }
-      .avail-cal-day { min-height: 58px!important; padding: 4px 2px!important; }
-      .cal-dot { font-size: 0.75rem!important; padding: 2px 4px!important; font-weight: 600; }
-      .avail-cal-nav .btn { padding: 6px 12px!important; font-size: 0.85rem!important; }
+      .avail-cal-card { padding: 12px; margin-bottom: 12px; }
+      .avail-cal-grid { gap: 2px; }
+      .avail-cal-dow { font-size: 0.72rem; padding: 4px 0; overflow: hidden; }
+      .avail-cal-day { min-height: 48px!important; padding: 3px 1px!important; min-width: 0; overflow: hidden; }
+      .cal-dot { font-size: 0.65rem!important; padding: 1px 2px!important; font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .avail-cal-nav .btn { padding: 6px 10px!important; font-size: 0.82rem!important; min-height: 44px; }
     }
     .avail-cal-dow {
       text-align: center;
@@ -206,24 +220,23 @@
 
       <!-- Tab 1: Create Request -->
       <div id="panelCreate" class="vr-panel active">
-        <!-- Availability Calendar Card -->
-        <div class="avail-cal-card">
-          <div class="avail-cal-header">
+        <!-- Availability Calendar Card (collapsible on mobile so form starts above the fold) -->
+        <details class="avail-cal-card avail-cal-collapse" id="availCalCollapse" open>
+          <summary>
             <div>
-              <h3 style="margin:0 0 4px 0; color:var(--color-primary)">📅 ปฏิทินตรวจสอบสถานะรถว่าง</h3>
-              <p style="margin:0; font-size:0.85rem; color:var(--color-text-muted)">แตะวันที่ต้องการเพื่อเลือกวันเดินทางอัตโนมัติ</p>
+              <h2 style="margin:0 0 2px 0; font-size:1.05rem; color:var(--color-primary)">📅 ปฏิทินตรวจสอบสถานะรถว่าง</h2>
+              <p style="margin:0; font-size:0.82rem; color:var(--color-text-muted)">แตะเพื่อดูหรือเลือกวันเดินทางจากปฏิทิน</p>
             </div>
-            <div>
-              <button type="button" class="btn btn-primary" onclick="scrollToForm()" style="font-weight:600;">➕ ขอใช้รถทันที</button>
-            </div>
-          </div>
+            <span class="avail-cal-chevron">▼</span>
+          </summary>
+          <div style="margin-top:12px;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
-            <div class="avail-cal-nav">
-              <button type="button" class="btn btn-sm btn-outline" onclick="changeCalMonth(-1)">◀ เดือนก่อน</button>
-              <button type="button" class="btn btn-sm btn-outline" onclick="changeCalMonth(1)">เดือนถัดไป ▶</button>
+            <div class="avail-cal-nav" style="display:flex; gap:6px;">
+              <button type="button" class="btn btn-sm btn-secondary" onclick="changeCalMonth(-1)">◀ ก่อน</button>
+              <button type="button" class="btn btn-sm btn-secondary" onclick="changeCalMonth(1)">ถัดไป ▶</button>
             </div>
-            <div id="calMonthDisplay" style="font-size:1.05rem; font-weight:700; color:var(--color-text)"></div>
-            <button type="button" class="btn btn-sm btn-outline" onclick="gotoTodayCal()">วันนี้</button>
+            <div id="calMonthDisplay" style="font-size:1rem; font-weight:700; color:var(--color-text)"></div>
+            <button type="button" class="btn btn-sm btn-secondary" onclick="gotoTodayCal()">วันนี้</button>
           </div>
           <div class="avail-cal-grid" id="availCalGrid">
             <!-- Populated dynamically by JS -->
@@ -234,7 +247,9 @@
             <span><span class="cal-dot dot-full">🔴 คิวเต็ม</span> ไม่มีรถว่าง</span>
             <span><span class="cal-dot dot-past">⚪ ผ่านมาแล้ว</span></span>
           </div>
-        </div>
+          </div>
+        </details>
+        <script>if(window.innerWidth<=768){var _ac=document.getElementById('availCalCollapse');if(_ac)_ac.removeAttribute('open');}</script>
 
         <div id="bookingFormCard" class="vr-card">
           <div style="background:#eff6ff; border:1px solid #bfdbfe; color:#1e40af; border-radius:var(--radius-md); padding:10px 14px; margin-bottom:1.2rem; font-size:0.88rem; display:flex; align-items:center; gap:10px;">
@@ -573,12 +588,15 @@
       canvas = document.getElementById('signatureCanvas');
       if (!canvas) return;
       ctx = canvas.getContext('2d');
-      // Set actual internal canvas resolution to match display size
-      canvas.width = canvas.offsetWidth;
-      canvas.height = canvas.offsetHeight;
+      var dpr = window.devicePixelRatio || 1;
+      var cssW = canvas.offsetWidth || 300;
+      var cssH = canvas.offsetHeight || 150;
+      canvas.width = Math.round(cssW * dpr);
+      canvas.height = Math.round(cssH * dpr);
+      ctx.scale(dpr, dpr);
       ctx.lineWidth = 2;
       ctx.lineCap = 'round';
-      ctx.strokeStyle = '#000000';
+      ctx.strokeStyle = '#0f172a';
 
       function getPos(e) {
         var rect = canvas.getBoundingClientRect();

@@ -73,7 +73,7 @@
     .badge-violet { background:#ede9fe;color:#5b21b6; }
     .no-record-cell { color:#dc2626;font-size:.82rem;font-weight:600; }
     .mileage-inferred { color:var(--color-text-muted);font-size:.78rem; }
-    .kpi-note { background:#eff6ff;border-left:3px solid var(--color-primary);padding:10px 14px;border-radius:var(--radius-md);margin:12px 18px 16px;font-size:.83rem;color:var(--color-text);line-height:1.6; }
+    .kpi-note { background:#eff6ff;border: 1px solid var(--color-primary);padding:10px 14px;border-radius:var(--radius-md);margin:12px 18px 16px;font-size:.83rem;color:var(--color-text);line-height:1.6; }
     .empty-state { text-align:center;padding:50px 20px;color:var(--color-text-light); }
     .empty-state-icon { font-size:3rem;margin-bottom:12px;opacity:.5; }
     .loading-state { text-align:center;padding:50px 20px;color:var(--color-text-muted); }
@@ -2446,7 +2446,8 @@
           showAlert('บันทึกคำชี้แจงเรียบร้อย', 'success');
           closeJustificationModal();
           // Reload reports
-          window.loadAllData && window.loadAllData();
+          if (typeof loadReport === 'function') loadReport();
+          else if (window.loadAllData) window.loadAllData();
         } else {
           showAlert((res && res.error) || 'เกิดข้อผิดพลาด', 'danger');
         }
@@ -2465,10 +2466,10 @@
         <h3 id="sigModalTitle" style="margin:0;font-size:1.1em;">กรอกข้อมูลเอกสาร</h3>
         <button onclick="_sigReject()" style="border:none;background:none;font-size:1.4em;cursor:pointer;color:#888;">✕</button>
       </div>
-      <div style="background:#f0f4ff;border-left:3px solid #3f51b5;border-radius:4px;padding:8px 12px;font-size:.85em;color:#283593;margin-bottom:16px;">
+      <div style="background:#f0f4ff;border: 1px solid #3f51b5;border-radius:4px;padding:8px 12px;font-size:.85em;color:#283593;margin-bottom:16px;">
         ข้อมูลจะถูกจดจำสำหรับครั้งถัดไปโดยอัตโนมัติ — กดปุ่ม <b>ล้างค่า</b> หากต้องการเปลี่ยนข้อมูล
       </div>
-      <div id="sigModalMsg" style="display:none;padding:8px 12px;background:#fff3e0;border-left:3px solid #f57c00;border-radius:4px;font-size:.88em;color:#e65100;margin-bottom:12px;"></div>
+      <div id="sigModalMsg" style="display:none;padding:8px 12px;background:#fff3e0;border: 1px solid #f57c00;border-radius:4px;font-size:.88em;color:#e65100;margin-bottom:12px;"></div>
       <div style="display:flex;gap:12px;margin-bottom:14px;">
         <div style="flex:1;">
           <label style="display:block;font-weight:700;font-size:.88em;margin-bottom:4px;">เลขที่เอกสาร <span style="color:#c62828;">*</span></label>
@@ -2489,18 +2490,18 @@
   </div>
 
   <!-- ═══ Justification Modal ═══ -->
-  <div id="justificationModal" class="modal" style="display:none;">
-    <div class="modal-content" style="max-width:500px;">
+  <div id="justificationModal" class="modal-overlay" style="display:none;" onclick="if(event.target===this)closeJustificationModal()">
+    <div class="modal" style="max-width:500px;">
       <div class="modal-header">
         <h2>📝 ชี้แจงระยะทางที่คลาดเคลื่อน</h2>
-        <span class="close" onclick="closeJustificationModal()">&times;</span>
+        <button type="button" class="modal-close" onclick="closeJustificationModal()" aria-label="ปิด">&times;</button>
       </div>
       <div class="modal-body">
-        <p style="font-size:0.9em;color:var(--color-text-muted);">โปรดระบุเหตุผลที่ระยะทางจริงมากกว่าที่คาดการณ์ไว้ (เช่น มีการแวะจุดอื่นเพิ่มเติม, การจราจรติดขัดต้องเลี่ยงเส้นทาง ฯลฯ)</p>
+        <p style="font-size:0.9em;color:var(--color-text-muted);margin-bottom:10px;">โปรดระบุเหตุผลที่ระยะทางจริงมากกว่าที่คาดการณ์ไว้ (เช่น มีการแวะจุดอื่นเพิ่มเติม, การจราจรติดขัดต้องเลี่ยงเส้นทาง ฯลฯ)</p>
         <textarea id="mJustification" class="form-control" rows="4" placeholder="พิมพ์คำชี้แจง..."></textarea>
-        <div style="display:flex;gap:8px;margin-top:16px;">
+        <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;">
           <button class="btn btn-primary" onclick="saveJustification()">💾 บันทึก</button>
-          <button class="btn btn-outline" onclick="closeJustificationModal()">ยกเลิก</button>
+          <button class="btn btn-secondary" onclick="closeJustificationModal()">ยกเลิก</button>
         </div>
       </div>
     </div>

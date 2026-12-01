@@ -208,13 +208,13 @@
     .alert-success {
       background: #d4edda;
       color: #155724;
-      border-left: 4px solid #2e7d32;
+      border: 1px solid #2e7d32;
     }
 
     .alert-error {
       background: var(--color-bg-danger);
       color: var(--color-danger-dark);
-      border-left: 4px solid #c62828;
+      border: 1px solid #c62828;
     }
 
     .badge-gap {
@@ -224,7 +224,7 @@
 
     .row-undocumented-gap {
       background: #fff3e0 !important;
-      border-left: 4px solid #e65100;
+      border: 1px solid #e65100;
     }
 
     .row-undocumented-gap:hover {
@@ -288,9 +288,9 @@
     }
     .btn-danger { background: #e53e3e; color: white; }
     .btn-danger:hover { background: #c53030; }
-    .btn-sm { padding: 4px 10px; font-size: .82em; border-radius: 6px; border: none; font-weight: 600; cursor: pointer; transition: opacity .2s; font-family: inherit; }
-    .btn-sm:hover { opacity: .82; }
-    @media (max-width: 600px) { .edit-grid { grid-template-columns: 1fr; } }
+    .btn-sm { padding: 6px 12px; font-size: .84rem; border-radius: var(--radius-sm); border: none; font-weight: 600; cursor: pointer; transition: opacity .2s; font-family: inherit; min-height: 36px; }
+    .btn-sm:hover { opacity: .88; }
+    @media (max-width: 600px) { .edit-grid { grid-template-columns: 1fr; } .btn-sm { min-height: 44px; padding: 8px 14px; } }
   </style>
 
   <meta name="apple-mobile-web-app-capable" content="yes">

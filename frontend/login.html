@@ -254,13 +254,13 @@
     .alert-error {
       background: var(--color-bg-danger);
       color: var(--color-danger-dark);
-      border-left: 4px solid #c62828;
+      border: 1px solid #c62828;
     }
 
     .alert-success {
       background: var(--color-bg-success);
       color: var(--color-secondary-dark);
-      border-left: 4px solid #2e7d32;
+      border: 1px solid #2e7d32;
     }
 
     .login-logo {
@@ -395,8 +395,8 @@
           <!-- คำนำหน้า และ ชื่อ-นามสกุล -->
           <div class="form-group">
             <label>คำนำหน้า และ ชื่อ - นามสกุล <span style="color:#ef4444;">*</span></label>
-            <div style="display:flex;gap:8px;align-items:center;">
-              <select id="onboardTitle" style="width:115px;flex-shrink:0;">
+            <div class="onboard-name-row" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;align-items:center;">
+              <select id="onboardTitle" style="width:100%;">
                 <option value="นาย">นาย</option>
                 <option value="นาง">นาง</option>
                 <option value="นางสาว">นางสาว</option>
@@ -406,8 +406,8 @@
                 <option value="ว่าที่ ร.ต.">ว่าที่ ร.ต.</option>
                 <option value="">อื่นๆ</option>
               </select>
-              <input type="text" id="onboardFirstName" required placeholder="ชื่อจริง" style="flex:1;">
-              <input type="text" id="onboardLastName" required placeholder="นามสกุล" style="flex:1;">
+              <input type="text" id="onboardFirstName" required placeholder="ชื่อจริง" style="width:100%;">
+              <input type="text" id="onboardLastName" required placeholder="นามสกุล" style="width:100%;">
             </div>
           </div>
 

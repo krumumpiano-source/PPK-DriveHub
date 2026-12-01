@@ -108,7 +108,7 @@
 
     async function loadTimeline(){
       var carId=document.getElementById('filterCar').value;
-      if(!carId){alert('กรุณาเลือกรถ');return}
+      if(!carId){showAlert('กรุณาเลือกรถ', 'warning');return}
       document.getElementById('loading').style.display='block';
       document.getElementById('timelineList').innerHTML='';
       document.getElementById('costSummary').innerHTML='';

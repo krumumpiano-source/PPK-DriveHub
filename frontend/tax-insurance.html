@@ -471,7 +471,7 @@
           html += '</div>';
 
           html += '<div class="record-actions">';
-          if (hasModulePermission('vehicles', 'edit') || getCurrentUser().role === 'admin') {
+          if (hasModulePermission('vehicles', 'edit') || (getCurrentUser() && getCurrentUser().role) === 'admin') {
             html += '<button class="btn btn-primary" onclick="editRecord(\'' + record.id + '\')">✏️ แก้ไข</button>';
           }
           html += '</div>';
@@ -580,7 +580,7 @@
     };
 
     async function editRecord(recordId) {
-      if (!hasModulePermission('vehicles', 'edit') && getCurrentUser().role !== 'admin') {
+      if (!hasModulePermission('vehicles', 'edit') && (getCurrentUser() && getCurrentUser().role) !== 'admin') {
         alert('คุณไม่มีสิทธิ์แก้ไขบันทึก กรุณาติดต่อผู้ดูแลระบบ');
         return;
       }
@@ -826,7 +826,7 @@
         submitBtn.disabled = false;
         submitBtn.textContent = '💾 บันทึก';
       }
-    }
+    }
 
     function showAlert(message, type) {
       var container = document.getElementById('alertContainer');

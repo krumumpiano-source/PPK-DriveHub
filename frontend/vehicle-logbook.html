@@ -75,6 +75,14 @@
     .print-title, .print-sub { display: none; }
     .info-footer { background: var(--color-bg-light); padding: 12px 24px; text-align: center;
       color: var(--color-text-muted); font-size: 0.85em; margin-top: 20px; }
+  
+    /* PPK_MOBILE_LOGBOOK_FIX */
+    .pg-btn { min-height: 44px; min-width: 44px; }
+    @media (max-width: 640px) {
+      .filter-row { flex-direction: column !important; align-items: stretch !important; padding: 12px !important; gap: 8px !important; }
+      .filter-row > * { width: 100% !important; }
+      .btn-print { min-height: 44px !important; }
+    }
   </style>
 
   <meta name="apple-mobile-web-app-capable" content="yes">

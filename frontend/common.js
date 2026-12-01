@@ -8,7 +8,7 @@ if (typeof flatpickr !== 'undefined') {
             shorthand: ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'],
             longhand: ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม']
         },
-        firstDayOfWeek: 1,
+        firstDayOfWeek: 0,
         rangeSeparator: ' ถึง ',
         weekAbbreviation: 'สป.',
         scrollTitle: 'เลื่อนเพื่อเพิ่มหรือลด',
@@ -130,6 +130,22 @@ function setActiveMenu() {
                 if (btn) btn.setAttribute('aria-expanded', 'true');
             }
         }
+        // Mobile bottom navigation active state
+        var matchedBottom = false;
+        document.querySelectorAll('.mbn-item[data-page]').forEach(function (el) {
+            var pages = (el.getAttribute('data-page') || '').split(',');
+            if (pages.indexOf(currentPage) !== -1) {
+                el.classList.add('active');
+                matchedBottom = true;
+            } else {
+                el.classList.remove('active');
+            }
+        });
+        var moreBtn = document.getElementById('mbn-more-btn');
+        if (moreBtn) {
+            if (!matchedBottom) moreBtn.classList.add('active');
+            else moreBtn.classList.remove('active');
+        }
         // legacy support for QR pages
         document.querySelectorAll('.nav-btn').forEach(function (btn) { btn.classList.remove('active'); });
         var activeBtn = document.querySelector('.nav-btn[data-page="' + currentPage + '"]');
@@ -150,14 +166,62 @@ function renderQROnlyNavigation() {
         var carId = params.get('car') || params.get('car_id') || '';
         if (carId) carQuery = '?car=' + encodeURIComponent(carId);
     } catch (e) {}
+    var loggedIn = checkAuth();
     return '<div class="nav">' +
-        (carQuery ? '<a class="nav-btn" href="qr-hub.html' + carQuery + '" data-page="qr-hub">🚐 หน้าหลักรถ</a>' : '') +
-        '<a class="nav-btn" href="qr-usage-record.html' + carQuery + '" data-page="qr-usage-record">📷 บันทึกใช้รถ</a>' +
-        '<a class="nav-btn" href="qr-fuel-record.html' + carQuery + '" data-page="qr-fuel-record">⛽ เติมน้ำมัน</a>' +
-        '<a class="nav-btn" href="qr-daily-check.html' + carQuery + '" data-page="qr-daily-check">🔧 ตรวจสภาพ+แจ้งซ่อม</a>' +
-        '<a class="nav-btn" href="user-guide.html" data-page="user-guide">📖 วิธีใช้งาน</a>' +
-        '<a class="nav-btn" href="login.html" style="background:rgba(79,70,229,0.75);color:white;border-color:#818cf8;">🔐 เข้าสู่ระบบ</a>' +
+        (carQuery ? '<a class="nav-btn" href="qr-hub.html' + carQuery + '" data-page="qr-hub">🚐 หน้าหลักรถ</a>' : '<a class="nav-btn" href="qr-scan.html" data-page="qr-scan">📷 สแกน QR</a>') +
+        '<a class="nav-btn" href="qr-usage-record.html' + carQuery + '" data-page="qr-usage-record">🚗 ใช้รถ</a>' +
+        '<a class="nav-btn" href="qr-fuel-record.html' + carQuery + '" data-page="qr-fuel-record">⛽ น้ำมัน</a>' +
+        '<a class="nav-btn" href="qr-daily-check.html' + carQuery + '" data-page="qr-daily-check">🔧 ตรวจสภาพ</a>' +
+        (loggedIn
+            ? '<a class="nav-btn" href="dashboard.html" style="background:#4338ca;color:white;border-color:#6366f1;">🏠 แอปหลัก</a>'
+            : '<a class="nav-btn" href="login.html" style="background:#4338ca;color:white;border-color:#6366f1;">🔐 เข้าสู่ระบบ</a>') +
         '</div>';
+}
+
+function renderMobileBottomNav() {
+    var user = getCurrentUser();
+    if (!user) return '';
+    var isDriver = user.role === 'driver' || !!user.driver_id;
+    var hasQueue = hasModulePermission('queue', 'edit') || hasPermission(['admin', 'super_admin']);
+    var hasRepair = hasModulePermission('repair', 'view') || hasPermission(['admin', 'super_admin']);
+
+    var items = [];
+    if (isDriver && !hasPermission(['admin', 'super_admin'])) {
+        items = [
+            { href: 'dashboard.html', page: 'dashboard', icon: '🏠', label: 'หน้าแรก' },
+            { href: 'driver-history.html', page: 'driver-history', icon: '📋', label: 'คิว/ลางาน' },
+            { href: 'qr-scan.html', page: 'qr-scan', icon: '📷', label: 'สแกน QR', cls: 'mbn-qr' },
+            { href: 'repair.html', page: 'repair', icon: '🔧', label: 'แจ้งซ่อม' }
+        ];
+    } else if (hasQueue || hasPermission(['admin', 'super_admin'])) {
+        items = [
+            { href: 'dashboard.html', page: 'dashboard', icon: '🏠', label: 'หน้าแรก' },
+            { href: 'queue-manage.html', page: 'queue,queue-calendar', icon: '📅', label: 'จัดคิว' },
+            { href: 'vehicle-request.html?v=2', page: 'vehicle-request', icon: '📝', label: 'ขอใช้รถ' },
+            { href: hasRepair ? 'repair.html' : 'reports.html', page: hasRepair ? 'repair' : 'reports', icon: hasRepair ? '🔧' : '📊', label: hasRepair ? 'งานซ่อม' : 'รายงาน' }
+        ];
+    } else {
+        items = [
+            { href: 'dashboard.html', page: 'dashboard', icon: '🏠', label: 'หน้าแรก' },
+            { href: 'vehicle-request.html?v=2', page: 'vehicle-request', icon: '📝', label: 'ขอใช้รถ' },
+            { href: 'evaluate-trip.html', page: 'evaluate-trip', icon: '⭐', label: 'ประเมิน' },
+            { href: 'notifications.html', page: 'notifications', icon: '🔔', label: 'แจ้งเตือน' }
+        ];
+    }
+
+    var html = '<nav class="mobile-bottom-nav" id="mobile-bottom-nav" aria-label="เมนูหลักมือถือ">';
+    items.forEach(function (it) {
+        html += '<a class="mbn-item' + (it.cls ? ' ' + it.cls : '') + '" href="' + it.href + '" data-page="' + it.page + '">' +
+            '<span class="mbn-icon">' + it.icon + '</span>' +
+            '<span class="mbn-label">' + it.label + '</span>' +
+            '</a>';
+    });
+    html += '<button type="button" class="mbn-item" id="mbn-more-btn" data-sidebar-toggle="1" aria-label="เมนูทั้งหมด">' +
+        '<span class="mbn-icon">&#9776;</span>' +
+        '<span class="mbn-label">เมนู</span>' +
+        '</button>';
+    html += '</nav>';
+    return html;
 }
 
 function _sidebarItem(href, page, icon, label) {
@@ -363,12 +427,23 @@ function logout() {
 }
 
 function renderNav() {
+    var pathname = (window.location && window.location.pathname) ? window.location.pathname : '';
+    var isQRFieldPage = /(qr-usage-record|qr-fuel-record|qr-daily-check)/i.test(pathname);
+
+    if (isQRFieldPage) {
+        // Focused Field Kiosk Mode: always keep QR pages clean & fast on mobile (whether logged in or guest)
+        document.body.classList.add('qr-page');
+        var qrNavContainer = document.getElementById('navigation');
+        if (qrNavContainer) {
+            qrNavContainer.innerHTML = renderQROnlyNavigation();
+            setActiveMenu();
+        }
+        return;
+    }
+
     if (window.REQUIRE_AUTH === false) {
-        // QR pages: if user is logged in, show full sidebar
-        if (checkAuth()) {
-            // Fall through to full sidebar layout below
-        } else {
-            // Not logged in: show simple QR-only nav bar
+        // Public/Help pages: if user is logged in, show full sidebar; otherwise show compact top nav
+        if (!checkAuth()) {
             var navContainer = document.getElementById('navigation');
             if (navContainer) {
                 navContainer.innerHTML = renderQROnlyNavigation();
@@ -390,12 +465,23 @@ function renderNav() {
     // Full sidebar layout — rebuild body structure
     var body = document.body;
     var oldContainer = body.querySelector('.container');
-    if (!oldContainer) return;
+    if (!oldContainer) {
+        // Standalone page without .container (e.g. change-password, qr-scan, print pages): ensure an escape bar exists
+        if (!document.querySelector('.standalone-topbar, .no-print-topbar') && !/login|register|forgot-password|index/i.test(pathname)) {
+            var mustChange = currentUser && (currentUser.must_change_password === true || currentUser.must_change_password === 1 || currentUser.mustChangePassword === true);
+            var stBar = document.createElement('div');
+            stBar.className = 'standalone-topbar no-print';
+            stBar.innerHTML = mustChange
+                ? '<span style="font-weight:600;font-size:.92rem;">🔑 ตั้งรหัสผ่านใหม่</span><button type="button" class="standalone-back-btn" onclick="logout()">🚪 ออกจากระบบ</button>'
+                : '<a class="standalone-back-btn" href="dashboard.html" onclick="if(history.length>1){history.back();return false;}">← กลับหน้าหลัก</a><a class="standalone-back-btn" href="dashboard.html">🏠 หน้าแรก</a>';
+            body.insertBefore(stBar, body.firstChild);
+        }
+        return;
+    }
 
     // Extract inner parts from old container
     var headerEl = oldContainer.querySelector('.header');
-    var contentEl = oldContainer.querySelector('.content');
-    var navEl = oldContainer.querySelector('#navigation');
+    var navEl = oldContainer.querySelector('#navigation, #commonNav, #nav');
 
     // Remove old #navigation placeholder (sidebar will live outside .container)
     if (navEl) navEl.parentNode.removeChild(navEl);
@@ -417,15 +503,15 @@ function renderNav() {
 
     // Build topbar
     var user = getCurrentUser();
-    var initials = user ? (user.full_name || user.username || '?').charAt(0).toUpperCase() : '?';
+    var initials = user ? (user.full_name || user.display_name || user.username || '?').charAt(0).toUpperCase() : '?';
     var pageTitle = headerEl ? (headerEl.querySelector('h1') || {}).textContent || document.title : document.title;
     var topbar = document.createElement('div');
     topbar.className = 'topbar';
     topbar.innerHTML =
         '<button class="topbar-hamburger" id="topbar-hamburger" aria-label="เมนู">&#9776;</button>' +
-        '<div class="topbar-title">' + pageTitle + '</div>' +
+        '<div class="topbar-title">' + escapeHtml(pageTitle) + '</div>' +
         '<div class="topbar-user">' +
-        '<div class="topbar-avatar">' + initials + '</div>' +
+        '<a href="profile.html" class="topbar-avatar" title="โปรไฟล์ของฉัน" style="text-decoration:none;">' + escapeHtml(initials) + '</a>' +
         '</div>';
 
     // Build main-area: topbar + container (existing header + content)
@@ -434,28 +520,38 @@ function renderNav() {
     mainArea.appendChild(topbar);
     mainArea.appendChild(oldContainer); // moves oldContainer out of body into mainArea
 
-    // Insert: sidebar → overlay → mainArea at the top of body (before scripts etc.)
+    // Build mobile bottom navigation bar
+    var bottomNavWrapper = document.createElement('div');
+    bottomNavWrapper.innerHTML = renderMobileBottomNav();
+    var bottomNav = bottomNavWrapper.firstElementChild;
+
+    // Insert: sidebar → overlay → mainArea → bottomNav
     body.insertBefore(mainArea, body.firstChild);
     body.insertBefore(overlay, body.firstChild);
     body.insertBefore(sidebar, body.firstChild);
+    if (bottomNav) {
+        body.appendChild(bottomNav);
+        body.classList.add('has-bottom-nav');
+    }
 
     // Move any remaining visible elements (e.g. .footer divs outside .container) into mainArea
-    // But keep modal-overlay elements directly under body for proper position:fixed behavior
+    // But keep modal-overlay & mobile-bottom-nav directly under body for proper position:fixed behavior
     Array.from(body.children).forEach(function(el) {
-        if (el === sidebar || el === overlay || el === mainArea) return;
+        if (el === sidebar || el === overlay || el === mainArea || el === bottomNav) return;
         if (['SCRIPT','LINK','STYLE','META','NOSCRIPT'].indexOf(el.tagName) !== -1) return;
-        if (el.classList && el.classList.contains('modal-overlay')) return;
+        if (el.classList && (el.classList.contains('modal-overlay') || el.classList.contains('mobile-bottom-nav'))) return;
         mainArea.appendChild(el);
     });
 
-    // Hamburger toggle
-    var hamburger = document.getElementById('topbar-hamburger');
-    if (hamburger) {
-        hamburger.addEventListener('click', function () {
-            sidebar.classList.toggle('open');
-            overlay.classList.toggle('open');
-        });
+    // Hamburger & Bottom "เมนู" toggle
+    function toggleMobileSidebar() {
+        sidebar.classList.toggle('open');
+        overlay.classList.toggle('open');
     }
+    var hamburger = document.getElementById('topbar-hamburger');
+    if (hamburger) hamburger.addEventListener('click', toggleMobileSidebar);
+    var moreBtn = document.getElementById('mbn-more-btn');
+    if (moreBtn) moreBtn.addEventListener('click', toggleMobileSidebar);
 
     setActiveMenu();
     renderFloatingQR();
@@ -580,18 +676,72 @@ else renderNav();
   if(!document.querySelector('meta[name="theme-color"]')){var m=document.createElement('meta');m.name='theme-color';m.content='#6366f1';document.head.appendChild(m)}
 })();
 
-/* ── Wrap all plain <table> elements in a scrollable div ── */
+/* ── Wrap & Enhance all <table> elements for Mobile Cards / Sticky Scroll ── */
+var _tableObserverPaused = false;
+var _tableEnhanceTimer = null;
+
 function wrapTablesForMobile() {
-    document.querySelectorAll('table').forEach(function (tbl) {
-        if (tbl.closest('.table-wrap, .table-container, .repairs-table-wrap, .vehicles-table-wrap, .section-body')) return;
-        var wrap = document.createElement('div');
-        wrap.className = 'table-wrap';
-        tbl.parentNode.insertBefore(wrap, tbl);
-        wrap.appendChild(tbl);
-    });
+    _tableObserverPaused = true;
+    try {
+        document.querySelectorAll('table').forEach(function (tbl) {
+            if (tbl.closest('.fc, .calendar-grid, .print-sheet, .no-table-wrap') || tbl.classList.contains('calendar-table') || tbl.classList.contains('items-table')) return;
+            if (!tbl.closest('.table-wrap, .table-container, .repairs-table-wrap, .vehicles-table-wrap, .table-responsive')) {
+                var wrap = document.createElement('div');
+                wrap.className = 'table-wrap';
+                if (tbl.parentNode) {
+                    tbl.parentNode.insertBefore(wrap, tbl);
+                    wrap.appendChild(tbl);
+                }
+            }
+
+            if (tbl.classList.contains('no-mobile-cards')) return;
+            var theadRows = tbl.querySelectorAll('thead tr');
+            if (theadRows.length > 1) {
+                tbl.classList.add('ppk-sticky-table');
+                return;
+            }
+            if (theadRows.length === 1) {
+                var headers = Array.from(theadRows[0].querySelectorAll('th')).map(function (th) {
+                    return (th.textContent || '').replace(/\s+/g, ' ').trim();
+                });
+                if (headers.length >= 4) {
+                    tbl.classList.add('ppk-mobile-cards');
+                    tbl.querySelectorAll('tbody tr').forEach(function (tr) {
+                        var cells = tr.querySelectorAll('td');
+                        if (cells.length === 1 && cells[0].hasAttribute('colspan')) {
+                            tr.classList.add('ppk-full-row');
+                            return;
+                        }
+                        cells.forEach(function (td, idx) {
+                            var lbl = headers[idx] || '';
+                            if (td.getAttribute('data-label') !== lbl) {
+                                td.setAttribute('data-label', lbl);
+                            }
+                            if (/^(จัดการ|การดำเนินการ|คำสั่ง|แอคชัน|Actions?)$/i.test(lbl) || (idx === cells.length - 1 && td.querySelector('button, .btn, a.btn'))) {
+                                td.classList.add('ppk-actions-cell');
+                            }
+                        });
+                    });
+                }
+            }
+        });
+    } catch (e) {}
+    setTimeout(function () { _tableObserverPaused = false; }, 50);
 }
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wrapTablesForMobile);
-else wrapTablesForMobile();
+
+function _initMobileTableObserver() {
+    wrapTablesForMobile();
+    if (typeof MutationObserver === 'undefined' || !document.body) return;
+    var obs = new MutationObserver(function () {
+        if (_tableObserverPaused) return;
+        if (_tableEnhanceTimer) clearTimeout(_tableEnhanceTimer);
+        _tableEnhanceTimer = setTimeout(wrapTablesForMobile, 150);
+    });
+    obs.observe(document.body, { childList: true, subtree: true });
+}
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', _initMobileTableObserver);
+else _initMobileTableObserver();
 
 // Global Escape key handler to close open modals & mobile sidebar
 document.addEventListener('keydown', function (e) {
@@ -642,7 +792,7 @@ function showLoading(elementId) {
     var el = document.getElementById(elementId);
     if (el) {
         el.style.display = 'block';
-        el.innerHTML = '<div style="text-align:center;padding:40px;"><div style="display:inline-block;width:40px;height:40px;border:4px solid #f3f3f3;border-top:4px solid #4f46e5;border-radius:50%;animation:spin 1s linear infinite;"></div><p style="margin-top:20px;color:#475569;">กำลังโหลด...</p></div>';
+        el.innerHTML = '<div class="loading"><div class="spinner"></div><p style="margin-top:8px;color:var(--color-text-muted);">กำลังโหลด...</p></div>';
     }
 }
 
@@ -653,17 +803,20 @@ function hideLoading(elementId) {
 
 function showAlert(message, type, duration) {
     type = type || 'info';
-    duration = duration || 3000;
-    var colors = { error: '#dc2626', success: '#047857', warning: '#b45309', info: '#4338ca' };
+    duration = duration || 3200;
+    var colors = { error: '#b91c1c', success: '#047857', warning: '#92400e', info: '#3730a3' };
     var div = document.createElement('div');
     div.setAttribute('role', 'status');
     div.setAttribute('aria-live', 'polite');
-    div.style.cssText = 'position:fixed;top:20px;right:20px;padding:14px 20px;background:' + (colors[type] || colors.info) + ';color:white;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.22);z-index:10000;max-width:400px;font-size:.95em;font-weight:500;opacity:0;transform:translateX(100%);transition:all .25s ease;';
+    var isMobile = typeof window !== 'undefined' && window.innerWidth <= 600;
+    div.style.cssText = isMobile
+        ? 'position:fixed;top:12px;left:12px;right:12px;padding:13px 16px;background:' + (colors[type] || colors.info) + ';color:#ffffff;border-radius:12px;box-shadow:0 8px 24px rgba(15,23,42,.24);z-index:2000;font-size:.92rem;font-weight:500;opacity:0;transform:translateY(-16px);transition:opacity .22s ease, transform .22s ease;'
+        : 'position:fixed;top:20px;right:20px;padding:14px 20px;background:' + (colors[type] || colors.info) + ';color:#ffffff;border-radius:10px;box-shadow:0 8px 24px rgba(15,23,42,.22);z-index:2000;max-width:400px;font-size:.95rem;font-weight:500;opacity:0;transform:translateX(100%);transition:opacity .25s ease, transform .25s ease;';
     div.textContent = message;
     document.body.appendChild(div);
-    setTimeout(function () { div.style.opacity = '1'; div.style.transform = 'translateX(0)'; }, 10);
+    setTimeout(function () { div.style.opacity = '1'; div.style.transform = 'translate(0,0)'; }, 10);
     setTimeout(function () {
-        div.style.opacity = '0'; div.style.transform = 'translateX(100%)';
+        div.style.opacity = '0'; div.style.transform = isMobile ? 'translateY(-16px)' : 'translateX(100%)';
         setTimeout(function () { if (div.parentNode) div.parentNode.removeChild(div); }, 300);
     }, duration);
 }

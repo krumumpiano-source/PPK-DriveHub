@@ -164,7 +164,7 @@
       background: var(--color-bg-light);
       padding: 15px;
       border-radius: var(--radius-md);
-      border-left: 4px solid var(--color-primary);
+      border: 1px solid var(--color-primary);
       margin-bottom: 20px;
       transition: all 0.3s;
     }
@@ -194,7 +194,7 @@
     }
 
     .info-display .label .edit-icon {
-      opacity: 0;
+      opacity: 0.85;
       transition: opacity 0.3s;
       font-size: 0.8em;
     }
@@ -325,13 +325,13 @@
     .alert-success {
       background: var(--color-bg-success);
       color: var(--color-secondary-dark);
-      border-left: 4px solid #2e7d32;
+      border: 1px solid #2e7d32;
     }
 
     .alert-error {
       background: var(--color-bg-danger);
       color: var(--color-danger-dark);
-      border-left: 4px solid #c62828;
+      border: 1px solid #c62828;
     }
 
     .footer {
@@ -444,7 +444,7 @@
         <!-- รูปโปรไฟล์ -->
         <div class="profile-image-section">
           <div class="profile-image-container">
-            <img id="profileImage" class="profile-image" src="" alt="รูปโปรไฟล์" style="display: none;">
+            <img id="profileImage" class="profile-image" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="รูปโปรไฟล์" style="display: none;">
             <div id="profileImagePlaceholder" class="profile-image-placeholder">👤</div>
           </div>
           <div class="profile-image-upload">
@@ -454,7 +454,7 @@
             </label>
           </div>
           <div id="profileImagePreview" class="profile-image-preview" style="display: none;">
-            <img id="previewImage" src="" alt="ตัวอย่างรูป">
+            <img id="previewImage" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="ตัวอย่างรูป">
             <div style="margin-top: 10px;">
               <button type="button" class="btn" onclick="uploadProfileImage()" id="uploadImageBtn"
                 style="padding: 8px 16px; font-size: 0.9em; margin-right: 10px;">

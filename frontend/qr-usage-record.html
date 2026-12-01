@@ -75,7 +75,7 @@
       border-radius: var(--radius-lg);
       margin-bottom: 20px;
       text-align: center;
-      border-left: 4px solid var(--color-primary);
+      border: 1px solid var(--color-primary);
     }
 
     .car-info h2 {
@@ -319,25 +319,25 @@
     .alert-error {
       background: var(--color-bg-danger);
       color: var(--color-danger-dark);
-      border-left: 4px solid #c62828;
+      border: 1px solid #c62828;
     }
 
     .alert-success {
       background: var(--color-bg-success);
       color: var(--color-secondary-dark);
-      border-left: 4px solid #2e7d32;
+      border: 1px solid #2e7d32;
     }
 
     .alert-warning {
       background: var(--color-bg-warning);
       color: #f57c00;
-      border-left: 4px solid #f57c00;
+      border: 1px solid #f57c00;
     }
 
     .alert-info {
       background: var(--color-bg-info);
       color: #1976d2;
-      border-left: 4px solid #1976d2;
+      border: 1px solid #1976d2;
     }
 
     .datetime-group {
@@ -365,7 +365,7 @@
       font-size: 0.85em;
       color: var(--color-text-muted);
       text-align: center;
-      border-left: 4px solid var(--color-primary);
+      border: 1px solid var(--color-primary);
     }
 
     #successMessage {
@@ -434,7 +434,7 @@
       </div>
 
       <!-- Latest Trip Status Hint -->
-      <div id="latestStatusHint" class="alert alert-info" style="display:none; margin-bottom:16px; border-left:4px solid #1976d2; padding:12px 15px; font-size:0.9em;"></div>
+      <div id="latestStatusHint" class="alert alert-info" style="display:none; margin-bottom:16px; border: 1px solid #1976d2; padding:12px 15px; font-size:0.9em;"></div>
 
       <!-- Success Message -->
       <div id="successMessage">
@@ -458,7 +458,7 @@
         </div>
 
         <!-- Queue pre-fill card -->
-        <div id="queueInfoCard" style="display:none; padding:12px 16px; background:#e8f5e9; border-radius:var(--radius-md); border-left:4px solid var(--color-success); margin-bottom:16px; font-size:0.9em;">
+        <div id="queueInfoCard" style="display:none; padding:12px 16px; background:#e8f5e9; border-radius:var(--radius-md); border: 1px solid var(--color-success); margin-bottom:16px; font-size:0.9em;">
           <strong>📋 พบคิวที่ตรงกับวันนี้:</strong>
           <div id="queueInfoText" style="margin-top:6px; line-height:1.6;"></div>
         </div>
@@ -653,9 +653,9 @@
           var hint = document.getElementById('latestStatusHint');
           if (latestStatus.status === 'out') {
             hint.innerHTML = '🚗 <strong>สถานะล่าสุด:</strong> ออกเดินทางแล้ว — คาดว่ารถยังไม่กลับ ควรกด <strong>กลับจากเดินทาง</strong>';
-            hint.style.borderColor = '#f57c00';
+            hint.style.borderColor = '#d97706';
             hint.style.background = 'var(--color-bg-warning)';
-            hint.style.color = '#f57c00';
+            hint.style.color = '#92400e';
           } else if (latestStatus.status === 'in') {
             hint.innerHTML = '🏠 <strong>สถานะล่าสุด:</strong> กลับแล้ว — คาดว่ารถอยู่ในโรงรถ ควรกด <strong>ออกเดินทาง</strong>';
             hint.style.borderColor = '#388e3c';

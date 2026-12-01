@@ -51,6 +51,16 @@
       .content { padding: 0; }
       body { font-family: "TH Sarabun New", Sarabun, sans-serif; font-size: 14px; }
     }
+  
+    /* PPK_MOBILE_LEDGER_FIX */
+    @media (max-width: 768px) {
+      .filter-row { flex-direction: column !important; align-items: stretch !important; gap: 8px !important; }
+      .filter-row label { margin-left: 0 !important; }
+      .filter-row select, .filter-row input, .filter-row .btn-print { width: 100% !important; min-height: 44px !important; }
+      .tab-bar { display: flex !important; flex-wrap: nowrap !important; overflow-x: auto !important; -webkit-overflow-scrolling: touch; gap: 6px; padding-bottom: 4px; }
+      .tab-btn { flex-shrink: 0 !important; white-space: nowrap !important; min-height: 44px !important; }
+      .grm-row { flex-direction: column; }
+    }
   </style>
 
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -61,7 +71,7 @@
 
 <body>
   <div class="container">
-    <div id="nav"></div>
+    <div id="navigation"></div>
     <div class="header">
       <h1>📒 ทะเบียนควบคุมน้ำมัน</h1>
       <p>ทะเบียนควบคุมการจัดซื้อน้ำมัน และรายงานสรุปประจำปีงบประมาณ</p>
@@ -1013,7 +1023,7 @@
         '<div class="summary-card"><div class="label">คงเหลือ (บาท)</div><div class="value" style="color:' + (remaining >= 0 ? '#2e7d32' : '#c62828') + ';">' + remaining.toLocaleString('th-TH', {minimumFractionDigits:2}) + '</div></div>' +
         '<div class="summary-card"><div class="label">% ใช้ไป</div><div class="value" style="color:' + color + ';">' + pct.toFixed(1) + '%</div></div>' +
         '</div>' +
-        (totalAllocated > 0 ? '<div style="background:#f5f5f5;border-radius:8px;padding:4px 8px;margin-bottom:12px;"><div style="height:18px;background:' + color + ';border-radius:6px;width:' + pct.toFixed(1) + '%;transition:width .5s;min-width:2px;"></div></div>' : '');
+        (totalAllocated > 0 ? '<div style="background:#f5f5f5;border-radius:8px;padding:4px 8px;margin-bottom:12px;"><div style="height:18px;background:' + color + ';border-radius:6px;width:' + pct.toFixed(1) + '%;transition: opacity 0.25s ease;min-width:2px;"></div></div>' : '');
     }
 
     function renderBudgetList(budgets, actualAmount, actualLiters) {
@@ -2018,11 +2028,11 @@
 
       <hr style="margin:16px 0;border:none;border-top:1px solid #e0e0e0;">
       <p style="font-size:.88em;font-weight:700;color:#555;margin:0 0 6px 0;">ข้อมูลส่วนหัวเอกสาร (บังคับกรอกทุกช่อง)</p>
-      <div style="background:#f0f4ff;border-left:3px solid #3f51b5;border-radius:4px;padding:7px 10px;font-size:.82em;color:#283593;margin-bottom:12px;">
+      <div style="background:#f0f4ff;border: 1px solid #3f51b5;border-radius:4px;padding:7px 10px;font-size:.82em;color:#283593;margin-bottom:12px;">
         ข้อมูลจะถูกจดจำสำหรับครั้งถัดไป — กด <b>ล้างค่า</b> เพื่อรีเซ็ต
       </div>
 
-      <div id="grmValidMsg" style="display:none;padding:8px 12px;background:#fff3e0;border-left:3px solid #f57c00;border-radius:4px;font-size:.88em;color:#e65100;margin-bottom:12px;"></div>
+      <div id="grmValidMsg" style="display:none;padding:8px 12px;background:#fff3e0;border: 1px solid #f57c00;border-radius:4px;font-size:.88em;color:#e65100;margin-bottom:12px;"></div>
 
       <div class="grm-row">
         <div class="grm-field">

@@ -74,7 +74,7 @@
 
     .info-box {
     background: var(--color-bg-info);
-    border-left: 4px solid var(--color-primary);
+    border: 1px solid var(--color-primary);
     padding: 20px;
     border-radius: var(--radius-md);
     margin-bottom: 20px;
@@ -153,19 +153,19 @@
     .alert-success {
     background: var(--color-bg-success);
     color: var(--color-secondary-dark);
-    border-left: 4px solid #2e7d32;
+    border: 1px solid #2e7d32;
     }
 
     .alert-error {
     background: var(--color-bg-danger);
     color: var(--color-danger-dark);
-    border-left: 4px solid #c62828;
+    border: 1px solid #c62828;
     }
 
     .alert-warning {
     background: var(--color-bg-warning);
     color: #f57c00;
-    border-left: 4px solid #f57c00;
+    border: 1px solid #f57c00;
     }
 
     .backup-list {
@@ -180,7 +180,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    border-left: 4px solid var(--color-primary);
+    border: 1px solid var(--color-primary);
     }
 
     .backup-item-info {
@@ -206,6 +206,9 @@
     border-top: 2px solid #e9ecef;
     font-size: 0.9em;
     }
+  
+    /* PPK_MOBILE_BACKUP_FIX */
+    .backup-item { flex-wrap: wrap; gap: 10px; }
   </style>
 
   <meta name="apple-mobile-web-app-capable" content="yes">

@@ -14,9 +14,9 @@
     /* ── KPI ── */
     .kpi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:10px;margin-bottom:1rem}
     .kpi{background:var(--color-bg-white);border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:.9rem;text-align:center}
-    .kpi.kpi-good{border-left:4px solid #16a34a}
-    .kpi.kpi-warn{border-left:4px solid #d97706}
-    .kpi.kpi-bad{border-left:4px solid #dc2626}
+    .kpi.kpi-good{border: 1px solid #16a34a;}
+    .kpi.kpi-warn{border: 1px solid #d97706;}
+    .kpi.kpi-bad{border: 1px solid #dc2626;}
     .kpi-val{font-size:1.7rem;font-weight:700;color:var(--color-primary);line-height:1.15}
     .kpi-label{font-size:.8rem;color:var(--color-text-muted);margin-top:4px}
     .kpi-sub{font-size:.75rem;color:var(--color-text-light);margin-top:2px}
@@ -70,6 +70,11 @@
       .kpi-grid{grid-template-columns:repeat(4,1fr)!important}
       .three-col{grid-template-columns:repeat(3,1fr)!important}
       .chart-wrap{height:160px}
+    }
+  
+    /* PPK_MOBILE_EXEC_FIX */
+    @media (max-width: 768px) {
+      .pbtn, .btn-print { min-height: 44px !important; padding: 8px 12px !important; }
     }
   </style>
 

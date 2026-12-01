@@ -186,19 +186,19 @@
     .alert-info {
       background: var(--color-bg-info);
       color: #1565c0;
-      border-left: 4px solid #1565c0;
+      border: 1px solid #1565c0;
     }
 
     .alert-success {
       background: var(--color-bg-success);
       color: var(--color-secondary-dark);
-      border-left: 4px solid #2e7d32;
+      border: 1px solid #2e7d32;
     }
 
     .alert-error {
       background: var(--color-bg-danger);
       color: var(--color-danger-dark);
-      border-left: 4px solid #c62828;
+      border: 1px solid #c62828;
     }
 
     .info-box {
@@ -305,9 +305,9 @@
         </div>
 
         <div class="form-group">
-          <label for="reason">เหตุผลการขอใช้งาน <span class="required">*</span></label>
-          <textarea id="reason" name="reason" placeholder="ระบุเหตุผลที่ต้องการใช้งานระบบ (ถ้ามี)"></textarea>
-          <small>ผู้ดูแลระบบจะใช้ข้อมูลนี้ในการพิจารณาอนุมัติ</small>
+          <label for="reason">หมายเหตุเพิ่มเติม / บทบาทที่ต้องการ (ไม่บังคับ)</label>
+          <textarea id="reason" name="reason" placeholder="เช่น ต้องการสิทธิ์เจ้าหน้าที่จัดคิว หรือพนักงานขับรถ (ถ้ามี)"></textarea>
+          <small>สมัครสมาชิกแล้วสามารถเข้าใช้งานในสิทธิ์ผู้ขอใช้รถได้ทันที</small>
         </div>
 
         <button type="submit" class="btn" id="registerBtn">

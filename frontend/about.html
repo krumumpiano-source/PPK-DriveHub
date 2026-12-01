@@ -6,13 +6,13 @@
   <title>เกี่ยวกับโปรแกรม - PPK DriveHub</title>
   <link rel="stylesheet" href="common.css">
   <style>
-    body { font-family: 'Sarabun', sans-serif; background: #f5f5f5; margin: 0; padding: 20px; }
-    .container { max-width: 800px; margin: 0 auto; background: #fff; border-radius: 12px; padding: 30px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
-    h1 { color: #2c3e50; margin-bottom: 10px; }
-    p { color: #555; line-height: 1.7; }
-    .version { color: #888; font-size: 0.9em; margin-top: 20px; }
-    .back-link { display: inline-block; margin-top: 20px; color: #3498db; text-decoration: none; }
-    .back-link:hover { text-decoration: underline; }
+    body { font-family: var(--font-family); background: #f8fafc; margin: 0; padding: 16px; }
+    .about-card { max-width: 720px; margin: 16px auto; background: #fff; border-radius: var(--radius-lg); padding: 24px 20px; border: 1px solid var(--color-border); box-shadow: var(--shadow-sm); }
+    .about-card h1 { color: var(--color-text); margin-bottom: 10px; font-size: 1.4rem; }
+    .about-card p { color: var(--color-text-muted); line-height: 1.7; margin-bottom: 10px; }
+    .version { color: var(--color-text-light); font-size: 0.88rem; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--color-border-light); }
+    .back-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 18px; min-height: 44px; padding: 8px 16px; background: var(--color-primary); color: #ffffff; border-radius: var(--radius-sm); text-decoration: none; font-weight: 600; font-size: 0.92rem; }
+    .back-link:hover { background: var(--color-primary-dark); text-decoration: none; }
   </style>
 
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -21,13 +21,20 @@
   <link rel="apple-touch-icon" href="/icon.png">
 </head>
 <body>
-  <div class="container">
+  <div class="about-card">
     <h1>🚌 PPK DriveHub</h1>
     <p>ระบบบริหารจัดการยานพาหนะ โรงเรียนพะเยาพิทยาคม</p>
     <p>งานยานพาหนะ กลุ่มงานบริหารบุคคล โรงเรียนพะเยาพิทยาคม</p>
     <p>พัฒนาเพื่อรองรับการจัดการรถยนต์ราชการ บันทึกการใช้รถ ตรวจสอบน้ำมัน และบำรุงรักษาอย่างเป็นระบบ</p>
     <div class="version">เวอร์ชัน 1.0 | งานยานพาหนะ กลุ่มงานบริหารบุคคล โรงเรียนพะเยาพิทยาคม</div>
-    <a href="login.html" class="back-link">← กลับสู่หน้าหลัก</a>
+    <a id="aboutBackLink" href="login.html" class="back-link">← กลับสู่หน้าหลัก</a>
   </div>
+  <script>
+    try {
+      if (localStorage.getItem('ppk_token')) {
+        document.getElementById('aboutBackLink').href = 'dashboard.html';
+      }
+    } catch (e) {}
+  </script>
 </body>
 </html>

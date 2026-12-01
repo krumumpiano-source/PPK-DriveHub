@@ -11,12 +11,14 @@
   <script src="js/api.js"></script><script src="js/offline-sync.js"></script><script src="common.js"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
-    body{font-family:var(--font-family);background:var(--gradient-primary);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}
-    .scan-container{background:#fff;border-radius:var(--radius-2xl);box-shadow:var(--shadow-xl);max-width:440px;width:100%;overflow:hidden}
-    .scan-header{background:var(--gradient-primary);color:#fff;padding:24px;text-align:center}
-    .scan-header h1{font-size:1.3rem;margin-bottom:4px}
-    .scan-header p{font-size:.85rem;opacity:.85}
-    .scan-body{padding:20px}
+    body{font-family:var(--font-family);background:#f8fafc;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:0 0 24px}
+    .scan-topbar{width:100%;background:#ffffff;border-bottom:1px solid var(--color-border);padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;top:0;z-index:50}
+    .scan-back-btn{display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:6px 12px;border-radius:var(--radius-sm);border:1px solid var(--color-border);background:#ffffff;color:var(--color-text);font-size:.88rem;font-weight:600;text-decoration:none;cursor:pointer;font-family:inherit}
+    .scan-container{background:#fff;border-radius:var(--radius-xl);box-shadow:var(--shadow-md);border:1px solid var(--color-border);max-width:460px;width:calc(100% - 24px);margin-top:14px;overflow:hidden}
+    .scan-header{background:var(--gradient-primary);color:#fff;padding:18px 20px;text-align:center}
+    .scan-header h1{font-size:1.25rem;margin-bottom:4px;color:#fff}
+    .scan-header p{font-size:.85rem;color:rgba(255,255,255,.92);margin:0}
+    .scan-body{padding:16px}
     #reader{width:100%;border-radius:var(--radius-lg);overflow:hidden;margin-bottom:16px}
     #reader video{border-radius:var(--radius-lg)}
     .type-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
@@ -39,6 +41,11 @@
   <link rel="apple-touch-icon" href="/icon.png">
 </head>
 <body>
+  <div class="scan-topbar">
+    <a class="scan-back-btn" href="dashboard.html" onclick="if(history.length>1){history.back();return false;}">← กลับ</a>
+    <strong style="font-size:.95rem;color:var(--color-text);">สแกน QR Code</strong>
+    <a class="scan-back-btn" href="dashboard.html">🏠 หน้าแรก</a>
+  </div>
   <div class="scan-container">
     <div class="scan-header">
       <h1>📱 สแกน QR Code</h1>
@@ -50,7 +57,12 @@
       <div id="resultBox"></div>
 
       <div class="manual-section">
-        <h3>หรือเลือกระบบด้วยตนเอง</h3>
+        <h3>หรือเลือกรถและระบบด้วยตนเอง</h3>
+        <div style="margin-bottom:10px;">
+          <select id="manualCarSelect" aria-label="เลือกรถที่ต้องการบันทึก" style="width:100%;min-height:44px;font-size:16px;">
+            <option value="">🚐 เลือกทะเบียนรถ (ไม่บังคับ — เลือกในหน้าถัดไปได้)</option>
+          </select>
+        </div>
         <div class="type-grid">
           <button class="type-btn" onclick="goManual('usage')"><span class="icon">📝</span>บันทึกใช้รถ</button>
           <button class="type-btn" onclick="goManual('check')"><span class="icon">✅</span>ตรวจสภาพ</button>
@@ -143,9 +155,29 @@
       }catch(e){}
     })();
 
+    (async function loadManualCars(){
+      try{
+        var sel=document.getElementById('manualCarSelect');
+        if(!sel) return;
+        var token=localStorage.getItem('ppk_token');
+        if(!token){ sel.style.display='none'; return; }
+        var resp=await fetch('/api/cars',{headers:{'Authorization':'Bearer '+token}});
+        if(!resp.ok){ sel.style.display='none'; return; }
+        var res=await resp.json();
+        var list=(res&&res.data&&Array.isArray(res.data))?res.data:(res&&res.data&&Array.isArray(res.data.vehicles)?res.data.vehicles:[]);
+        list.forEach(function(c){
+          var opt=document.createElement('option');
+          opt.value=c.id||c.car_id;
+          opt.textContent='🚐 '+(c.license_plate||c.id)+(c.brand?' — '+c.brand+' '+(c.model||''):'');
+          sel.appendChild(opt);
+        });
+      }catch(e){}
+    })();
+
     function goManual(type,carId){
       var url=TYPE_MAP[type]||'qr-usage-record.html';
-      if(carId) url+='?car='+encodeURIComponent(carId);
+      var chosenCar = carId || (document.getElementById('manualCarSelect') && document.getElementById('manualCarSelect').value) || '';
+      if(chosenCar) url+='?car='+encodeURIComponent(chosenCar);
       window.location.href=url;
     }
 

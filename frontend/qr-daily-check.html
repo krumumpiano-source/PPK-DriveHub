@@ -52,45 +52,69 @@
 
     .header {
       background: var(--gradient-warning);
-      color: white;
-      padding: 20px 15px;
+      color: #ffffff;
+      padding: 16px 14px;
       text-align: center;
+    }
+    .header h1, .header p {
+      color: #ffffff !important;
     }
 
     .content {
-      padding: 20px 15px;
-    }
-
-    @media (max-width: 480px) {
-      .header {
-        padding: 15px 12px;
-      }
-
-      .content {
-        padding: 15px 12px;
-      }
+      padding: 14px 12px 92px;
     }
 
     .car-info {
       background: var(--color-bg-warning);
-      padding: 15px;
-      border-radius: var(--radius-lg);
-      margin-bottom: 20px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      margin-bottom: 14px;
       text-align: center;
-      border-left: 4px solid #ff9800;
+      border: 1px solid #fcd34d;
     }
 
     .car-info h2 {
-      color: #e65100;
-      font-size: 1.3em;
-      margin-bottom: 8px;
+      color: #9a3412;
+      font-size: 1.25rem;
+      margin-bottom: 4px;
       font-weight: 700;
     }
 
     .car-info .car-details {
-      color: var(--color-text-muted);
-      font-size: 0.9em;
-      margin-bottom: 6px;
+      color: #78350f;
+      font-size: 0.88rem;
+      margin-bottom: 4px;
+    }
+
+    /* Mobile-friendly >=44px radio pill options & sticky submit bar */
+    .radio-group label,
+    .check-options label,
+    .status-options label {
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border: 1.5px solid var(--color-border);
+      border-radius: var(--radius-sm);
+      background: #ffffff;
+      cursor: pointer;
+      font-weight: 500;
+    }
+    .radio-group input[type="radio"],
+    .check-options input[type="radio"],
+    .status-options input[type="radio"] {
+      width: 20px;
+      height: 20px;
+      min-height: 20px;
+      accent-color: var(--color-primary);
+    }
+    #submitBtn {
+      position: sticky;
+      bottom: calc(10px + env(safe-area-inset-bottom));
+      z-index: 40;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.22);
     }
 
     @media (max-width: 480px) {
@@ -114,7 +138,7 @@
       padding: 12px;
       border-radius: var(--radius-md);
       margin-top: 10px;
-      border-left: 4px solid #ffc107;
+      border: 1px solid #ffc107;
       font-weight: bold;
     }
 
@@ -123,7 +147,7 @@
       padding: 15px;
       background: var(--color-bg-light);
       border-radius: var(--radius-lg);
-      border-left: 4px solid #ff9800;
+      border: 1px solid #ff9800;
     }
 
     .check-section h3 {
@@ -1215,7 +1239,22 @@
       if (!carId) {
         document.getElementById('carInfo').style.display = 'none';
         document.getElementById('submitBtn').disabled = true;
-        showAlert('กรุณาสแกน QR Code ที่รถเพื่อแสดงเลขทะเบียน รุ่นรถ และเปิดใช้ปุ่มบันทึก', 'error');
+        var ac = document.getElementById('alert-container');
+        if (ac) {
+          ac.innerHTML = '<div class="alert alert-warning" style="flex-direction:column;gap:8px;"><div><strong>🚐 ยังไม่ได้ระบุรถ</strong> — เลือกทะเบียนรถด้านล่างเพื่อเริ่มตรวจสภาพ</div><select id="qrManualCarPick" style="width:100%;min-height:44px;font-size:16px;"><option value="">กำลังโหลดรายชื่อรถ...</option></select></div>';
+          fetch('/api/cars').then(function(r){ return r.json(); }).then(function(res){
+            var sel = document.getElementById('qrManualCarPick');
+            if (!sel) return;
+            var list = (res && res.data && Array.isArray(res.data)) ? res.data : (res && res.data && Array.isArray(res.data.vehicles) ? res.data.vehicles : []);
+            sel.innerHTML = '<option value="">-- แตะเพื่อเลือกทะเบียนรถ --</option>' + list.map(function(c){
+              return '<option value="' + escapeHtml(c.id || c.car_id) + '">🚐 ' + escapeHtml(c.license_plate || c.id) + (c.brand ? ' (' + escapeHtml(c.brand) + ')' : '') + '</option>';
+            }).join('');
+            sel.onchange = function() {
+              if (!sel.value) return;
+              window.location.href = 'qr-daily-check.html?car=' + encodeURIComponent(sel.value);
+            };
+          }).catch(function(){});
+        }
         applyMode();
         return;
       }

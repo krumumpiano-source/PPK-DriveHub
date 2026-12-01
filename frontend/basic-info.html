@@ -146,7 +146,7 @@
       position: fixed;
       top: 0; left: 0; right: 0; bottom: 0;
       background: rgba(0,0,0,0.45);
-      z-index: 1000;
+      z-index: var(--z-modal, 1200);
       justify-content: center;
       align-items: flex-start;
       padding: 40px 16px;
@@ -181,7 +181,7 @@
       background: rgba(255,255,255,0.2);
       border: none;
       color: white;
-      width: 36px; height: 36px;
+      width: 44px; height: 44px;
       border-radius: 50%;
       font-size: 1.3em;
       cursor: pointer;
@@ -483,7 +483,7 @@
         return ((d.name || d.full_name || '') + ' ' + (d.phone || '') + ' ' + (d.license_number || '')).toLowerCase().indexOf(q) !== -1;
       });
       renderDrivers(filtered);
-    }
+    }
 
     var fuelMap = { diesel: 'ดีเซล', gasoline: 'เบนซิน', hybrid: 'ไฮบริด', electric: 'ไฟฟ้า' };
 

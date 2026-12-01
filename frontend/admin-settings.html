@@ -146,13 +146,13 @@
     .alert-success {
     background: #d4edda;
     color: #155724;
-    border-left: 4px solid #2e7d32;
+    border: 1px solid #2e7d32;
     }
 
     .alert-error {
     background: var(--color-bg-danger);
     color: var(--color-danger-dark);
-    border-left: 4px solid #c62828;
+    border: 1px solid #c62828;
     }
 
     .maintenance-items {
@@ -591,16 +591,7 @@
           loadGformConfig();
           loadGformLog();
 
-          // อัตโนมัติ: สร้างคิวย้อนหลังสำหรับ usage_records ที่ไม่มี queue_id (silent)
-          API.post('/api/usage/backfill-queues', {}).then(function(r) {
-            if (r && r.success && r.data && r.data.created > 0) {
-              var el = document.getElementById('backfillQueuesResult');
-              if (el) {
-                el.style.display = 'block';
-                el.innerHTML = '✅ สร้างคิวย้อนหลังอัตโนมัติ — สร้างใหม่ <strong>' + r.data.created + '</strong> คิว';
-              }
-            }
-          }).catch(function() {});
+          // ยกเลิกการยิง POST อัตโนมัติทุกครั้งที่เปิดหน้าตั้งค่า (ให้กดจากปุ่มจัดการเมื่อต้องการ)
         });
 
         function renderMaintenanceItems() {
