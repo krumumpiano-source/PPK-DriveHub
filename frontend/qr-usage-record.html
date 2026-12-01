@@ -1086,8 +1086,20 @@
       }, 100);
 
       if (!carId) {
-        document.getElementById('alert-container').innerHTML = '<div class="alert alert-error">กรุณาสแกน QR Code ที่รถเพื่อเปิดใช้หน้านี้</div>';
         document.getElementById('submitBtn').disabled = true;
+        document.getElementById('alert-container').innerHTML = '<div class="alert alert-warning" style="flex-direction:column;gap:8px;"><div><strong>🚐 ยังไม่ได้ระบุรถ</strong> — เลือกทะเบียนรถด้านล่างเพื่อเริ่มบันทึกใช้รถ</div><select id="qrManualCarPick" style="width:100%;min-height:44px;font-size:16px;"><option value="">กำลังโหลดรายชื่อรถ...</option></select></div>';
+        fetch('/api/cars').then(function(r){ return r.json(); }).then(function(res){
+          var sel = document.getElementById('qrManualCarPick');
+          if (!sel) return;
+          var list = (res && res.data && Array.isArray(res.data)) ? res.data : (res && res.data && Array.isArray(res.data.vehicles) ? res.data.vehicles : []);
+          sel.innerHTML = '<option value="">-- แตะเพื่อเลือกทะเบียนรถ --</option>' + list.map(function(c){
+            return '<option value="' + escapeHtml(c.id || c.car_id) + '">🚐 ' + escapeHtml(c.license_plate || c.id) + (c.brand ? ' (' + escapeHtml(c.brand) + ')' : '') + '</option>';
+          }).join('');
+          sel.onchange = function() {
+            if (!sel.value) return;
+            window.location.href = 'qr-usage-record.html?car=' + encodeURIComponent(sel.value);
+          };
+        }).catch(function(){});
         applyMode();
         return;
       }

@@ -1144,3 +1144,114 @@ if (document.readyState === 'loading') {
 } else {
     _scheduleThaiPickerInit();
 }
+
+
+/* ── Mobile Calendar Agenda View (auto-enhances 7-col calendars on <=640px) ── */
+function enhanceCalendarsForMobile() {
+    var containers = document.querySelectorAll('.calendar-container');
+    containers.forEach(function (container) {
+        var grid = container.querySelector('.calendar-grid');
+        if (!grid) return;
+
+        // Ensure toggle bar exists
+        var toggleBar = container.querySelector('.ppk-cal-view-toggle');
+        if (!toggleBar) {
+            toggleBar = document.createElement('div');
+            toggleBar.className = 'ppk-cal-view-toggle';
+            toggleBar.innerHTML =
+                '<button type="button" class="ppk-cal-toggle-btn active" data-cal-mode="agenda">📱 รายการคิว</button>' +
+                '<button type="button" class="ppk-cal-toggle-btn" data-cal-mode="grid">📅 ปฏิทินเดือน</button>';
+            grid.parentNode.insertBefore(toggleBar, grid);
+            // Default to agenda mode on mobile screens
+            if (window.innerWidth <= 640) {
+                container.classList.add('ppk-agenda-mode');
+            }
+            toggleBar.addEventListener('click', function (e) {
+                var btn = e.target.closest('.ppk-cal-toggle-btn');
+                if (!btn) return;
+                toggleBar.querySelectorAll('.ppk-cal-toggle-btn').forEach(function (b) { b.classList.remove('active'); });
+                btn.classList.add('active');
+                if (btn.getAttribute('data-cal-mode') === 'agenda') {
+                    container.classList.add('ppk-agenda-mode');
+                } else {
+                    container.classList.remove('ppk-agenda-mode');
+                }
+            });
+        }
+
+        // Ensure agenda container exists
+        var agenda = container.querySelector('.ppk-cal-agenda');
+        if (!agenda) {
+            agenda = document.createElement('div');
+            agenda.className = 'ppk-cal-agenda';
+            grid.parentNode.insertBefore(agenda, grid.nextSibling);
+        }
+
+        // Build mobile agenda cards from rendered calendar-day cells
+        var monthLabel = (container.querySelector('.calendar-month-year') || {}).textContent || '';
+        var days = grid.querySelectorAll('.calendar-day:not(.other-month)');
+        agenda.innerHTML = '';
+        var itemCount = 0;
+
+        days.forEach(function (dayCell) {
+            var events = dayCell.querySelectorAll('.queue-item, .trip-bar');
+            if (!events || events.length === 0) return;
+            itemCount += events.length;
+
+            var numEl = dayCell.querySelector('.calendar-day-number');
+            var dayNum = numEl ? numEl.textContent.trim() : '';
+            var isToday = dayCell.classList.contains('today');
+
+            var card = document.createElement('div');
+            card.className = 'ppk-agenda-day' + (isToday ? ' is-today' : '');
+
+            var header = document.createElement('div');
+            header.className = 'ppk-agenda-date';
+            header.innerHTML = '<span>วันที่ ' + escapeHtml(dayNum) + (monthLabel ? ' ' + escapeHtml(monthLabel) : '') + (isToday ? ' <span class="badge badge-primary">วันนี้</span>' : '') + '</span>' +
+                '<span class="badge badge-info">' + events.length + ' รายการ</span>';
+            header.style.cursor = 'pointer';
+            header.addEventListener('click', function () { dayCell.click(); });
+            card.appendChild(header);
+
+            var list = document.createElement('div');
+            list.className = 'ppk-agenda-events';
+            events.forEach(function (evEl) {
+                var btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'ppk-agenda-item';
+                var txt = (evEl.getAttribute('title') || evEl.textContent || '').replace(/\s+/g, ' ').trim();
+                btn.innerHTML = '<span style="flex:1;">' + escapeHtml(txt) + '</span><span style="color:var(--color-primary);font-size:0.85rem;">ดู ›</span>';
+                btn.addEventListener('click', function () {
+                    evEl.click();
+                });
+                list.appendChild(btn);
+            });
+            card.appendChild(list);
+            agenda.appendChild(card);
+        });
+
+        if (itemCount === 0) {
+            agenda.innerHTML = '<div class="empty-state" style="padding:20px 12px;"><div class="empty-state-icon">📅</div><div class="empty-state-text">ไม่มีคิวในเดือนนี้ (แตะ "ปฏิทินเดือน" เพื่อดูทุกวัน)</div></div>';
+        }
+    });
+}
+
+(function () {
+    var _calTimer = null;
+    function scheduleCalEnhance() {
+        if (_calTimer) clearTimeout(_calTimer);
+        _calTimer = setTimeout(enhanceCalendarsForMobile, 180);
+    }
+    function initCalObserver() {
+        var grids = document.querySelectorAll('.calendar-grid');
+        if (!grids.length) return;
+        scheduleCalEnhance();
+        if (typeof MutationObserver === 'undefined') return;
+        grids.forEach(function (g) {
+            var obs = new MutationObserver(scheduleCalEnhance);
+            obs.observe(g, { childList: true, subtree: true });
+        });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initCalObserver);
+    else initCalObserver();
+})();

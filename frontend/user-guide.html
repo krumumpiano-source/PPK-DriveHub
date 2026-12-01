@@ -201,6 +201,7 @@
     <div id="navigation"></div>
 
     <div class="content">
+      <div id="guideJumpNav" style="display:flex;gap:6px;overflow-x:auto;padding:8px 0 12px;margin-bottom:8px;position:sticky;top:52px;z-index:20;background:#f8fafc;-webkit-overflow-scrolling:touch;scrollbar-width:none;"></div>
       <!-- 1. พนักงานขับรถ -->
       <div class="role-section" id="driver">
         <h2>👤 พนักงานขับรถ</h2>
@@ -433,6 +434,27 @@
       var nav = document.getElementById('navigation');
       if (nav && typeof renderNav === 'function') renderNav();
     }
+  </script>
+
+  <script>
+    (function buildGuideJump() {
+      function run() {
+        var bar = document.getElementById('guideJumpNav');
+        if (!bar) return;
+        var headings = document.querySelectorAll('.content h2');
+        if (!headings.length) { bar.style.display = 'none'; return; }
+        headings.forEach(function (h, i) {
+          if (!h.id) h.id = 'guide-sec-' + i;
+          var a = document.createElement('a');
+          a.href = '#' + h.id;
+          a.textContent = h.textContent.trim().slice(0, 26);
+          a.style.cssText = 'flex-shrink:0;min-height:40px;display:inline-flex;align-items:center;padding:6px 12px;border-radius:999px;background:#ffffff;border:1px solid var(--color-border);color:var(--color-text);font-size:0.82rem;font-weight:600;text-decoration:none;white-space:nowrap;';
+          bar.appendChild(a);
+        });
+      }
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
+      else run();
+    })();
   </script>
 </body>
 

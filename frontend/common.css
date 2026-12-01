@@ -1590,3 +1590,96 @@ body.qr-page .content { padding: clamp(14px, 3vw, 20px); }
 .flatpickr-innerContainer { margin-top: 4px !important; }
 .flatpickr-weekdays { margin-top: 6px !important; height: 28px !important; }
 .flatpickr-weekday { line-height: 28px !important; }
+
+
+/* ── MOBILE CALENDAR AGENDA VIEW ────────────────────────── */
+.ppk-cal-view-toggle {
+  display: none;
+}
+.ppk-cal-agenda {
+  display: none;
+}
+@media (max-width: 640px) {
+  .ppk-cal-view-toggle {
+    display: flex;
+    gap: 6px;
+    margin: 8px 0 12px;
+    background: var(--color-bg-lighter);
+    padding: 4px;
+    border-radius: var(--radius-md);
+  }
+  .ppk-cal-toggle-btn {
+    flex: 1;
+    min-height: 44px;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--color-text-muted);
+    font-family: inherit;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .ppk-cal-toggle-btn.active {
+    background: #ffffff;
+    color: var(--color-primary);
+    box-shadow: var(--shadow-sm);
+  }
+  .calendar-container.ppk-agenda-mode .calendar-grid {
+    display: none !important;
+  }
+  .calendar-container.ppk-agenda-mode .ppk-cal-agenda {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .ppk-agenda-day {
+    background: #ffffff;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+    box-shadow: var(--shadow-sm);
+  }
+  .ppk-agenda-day.is-today {
+    border-color: var(--color-primary);
+    background: #f5f7ff;
+  }
+  .ppk-agenda-date {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--color-text);
+    margin-bottom: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--color-border-light);
+  }
+  .ppk-agenda-events {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .ppk-agenda-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 44px;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-light);
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
+    font-size: 0.9rem;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    width: 100%;
+    font-family: inherit;
+  }
+  .ppk-agenda-item:active {
+    background: var(--color-primary-bg);
+  }
+}

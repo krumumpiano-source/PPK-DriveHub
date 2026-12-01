@@ -177,16 +177,15 @@
     // Mark notification as read
     async function markAsRead(notificationId) {
       try {
-        showLoading('notificationsList');
         var result = await apiCall('markNotificationRead', { id: notificationId });
-        hideLoading('notificationsList');
         if (result.success) {
-          loadNotifications();
+          var scrollY = window.scrollY;
+          await loadNotifications();
+          window.scrollTo(0, scrollY);
         } else {
           showAlert(typeof getUserMessage !== 'undefined' ? getUserMessage(result.message) : (result.message || 'ดำเนินการไม่สำเร็จ กรุณาลองใหม่อีกครั้ง'), 'error');
         }
       } catch (error) {
-        hideLoading('notificationsList');
         showAlert(handleError(error), 'error');
       }
     }

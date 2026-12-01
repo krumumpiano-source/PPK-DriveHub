@@ -450,8 +450,7 @@
             try {
                 const res = await API.get('/api/drivers');
                 const rawList = res.data?.drivers || res.data || [];
-                const mainKeywords = ['ชารี', 'ณัฐวุฒิ', 'สมชาย', 'สุรเชษฐ์'];
-                allDrivers = rawList.filter(d => d.status === 'active' && mainKeywords.some(k => (d.name || d.first_name || '').includes(k)));
+                allDrivers = rawList.filter(d => !d.status || d.status === 'active');
                 
                 list.innerHTML = '';
                 allDrivers.forEach(d => {

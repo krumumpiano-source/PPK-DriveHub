@@ -596,6 +596,45 @@
         font-size: 0.9em;
       }
     }
+  
+    /* PPK_DAILY_CHECK_ACCORDION */
+    .check-section > h3 {
+      cursor: pointer;
+      display: flex !important;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 44px;
+      user-select: none;
+    }
+    .check-sec-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--color-text-muted);
+      flex-shrink: 0;
+    }
+    .check-sec-badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: #334155;
+    }
+    .check-sec-badge.done {
+      background: #d1fae5;
+      color: #065f46;
+    }
+    .check-sec-chevron {
+      transition: transform 0.2s ease;
+    }
+    .check-section.ppk-collapsed .check-item {
+      display: none !important;
+    }
+    .check-section.ppk-collapsed .check-sec-chevron {
+      transform: rotate(-90deg);
+    }
   </style>
 
 
@@ -1599,6 +1638,62 @@
     style="background: var(--color-bg-light); padding: 15px; text-align: center; color: var(--color-text-muted); font-size: 0.85em; margin-top: 15px; border-radius: 0 0 16px 16px; line-height: 1.5;">
     <p>ออกแบบและพัฒนาโดย ครูพงศธร โพธิแก้ว งานยานพาหนะ กลุ่มงานบริหารบุคคล โรงเรียนพะเยาพิทยาคม 2569</p>
   </div>
+
+  <script>
+    (function initCheckAccordions() {
+      function updateBadges() {
+        document.querySelectorAll('.check-section').forEach(function (sec) {
+          var items = sec.querySelectorAll('.check-item');
+          var total = items.length;
+          var checked = 0;
+          items.forEach(function (it) {
+            if (it.querySelector('input[type="radio"]:checked')) checked++;
+          });
+          var badge = sec.querySelector('.check-sec-badge');
+          if (badge) {
+            badge.textContent = checked === total && total > 0 ? ('✅ ' + checked + '/' + total) : (checked + '/' + total);
+            badge.classList.toggle('done', checked === total && total > 0);
+          }
+        });
+      }
+      function setup() {
+        var sections = document.querySelectorAll('.check-section');
+        var isMobile = window.innerWidth <= 768;
+        sections.forEach(function (sec, idx) {
+          var h3 = sec.querySelector('h3');
+          if (!h3 || h3.dataset.accReady) return;
+          h3.dataset.accReady = '1';
+          var meta = document.createElement('span');
+          meta.className = 'check-sec-meta';
+          meta.innerHTML = '<span class="check-sec-badge">0/0</span><span class="check-sec-chevron">▼</span>';
+          h3.appendChild(meta);
+          if (isMobile && idx > 0) sec.classList.add('ppk-collapsed');
+          h3.addEventListener('click', function () {
+            sec.classList.toggle('ppk-collapsed');
+          });
+        });
+        document.addEventListener('change', function (e) {
+          if (e.target && e.target.type === 'radio') updateBadges();
+        });
+        var origMarkAll = window.markAllNormal;
+        if (typeof origMarkAll === 'function') {
+          window.markAllNormal = function () {
+            var r = origMarkAll.apply(this, arguments);
+            setTimeout(function () {
+              updateBadges();
+              if (window.innerWidth <= 768) {
+                document.querySelectorAll('.check-section').forEach(function (s) { s.classList.add('ppk-collapsed'); });
+              }
+            }, 60);
+            return r;
+          };
+        }
+        updateBadges();
+      }
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setup);
+      else setup();
+    })();
+  </script>
 </body>
 
 </html>

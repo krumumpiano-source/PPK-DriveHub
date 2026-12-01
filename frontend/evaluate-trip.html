@@ -650,8 +650,7 @@
             try {
                 const res = await API.get('/api/survey/drivers');
                 if (res.success && res.data && res.data.length > 0) {
-                    const mainKeywords = ['ชารี', 'ณัฐวุฒิ', 'สมชาย', 'สุรเชษฐ์'];
-                    allDrivers = res.data.filter(d => mainKeywords.some(k => (d.name || '').includes(k)));
+                    allDrivers = res.data.filter(d => !d.status || d.status === 'active');
                     
                     renderDriverCards();
                     

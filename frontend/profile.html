@@ -558,15 +558,13 @@
 
           <div class="form-group">
             <label for="new_password">รหัสผ่านใหม่ <span class="required">*</span></label>
-            <input type="password" id="new_password" name="new_password" required minlength="8"
-              placeholder="รหัสผ่านใหม่อย่างน้อย 8 ตัว">
+            <input type="password" id="new_password" name="new_password" required minlength="6"
+              placeholder="รหัส PIN ตัวเลข 6-8 หลัก หรือรหัสผ่าน 8 ตัวขึ้นไป">
             <div class="help-text">
-              <strong>เงื่อนไขรหัสผ่าน:</strong>
+              <strong>เงื่อนไขรหัส PIN / รหัสผ่าน:</strong>
               <ul style="margin-left: 20px; margin-top: 5px; line-height: 1.6;">
-                <li>อย่างน้อย 8 ตัวอักษร</li>
-                <li>มีอักษรภาษาอังกฤษอย่างน้อย 1 ตัว</li>
-                <li>มีตัวเลขอย่างน้อย 1 ตัว</li>
-                <li>มีเครื่องหมายพิเศษอย่างน้อย 1 ตัว</li>
+                <li><strong>แบบที่ 1 (แนะนำ):</strong> รหัส PIN ตัวเลข 6–8 หลัก (เช่น 123456)</li>
+                <li><strong>แบบที่ 2:</strong> รหัสผ่านอย่างน้อย 8 ตัวอักษร มีทั้งอักษรอังกฤษและตัวเลข</li>
               </ul>
             </div>
             <div id="password-strength" style="margin-top: 8px; font-size: 0.9em; font-weight: 500;"></div>
@@ -574,7 +572,7 @@
 
           <div class="form-group">
             <label for="new_password_confirm">ยืนยันรหัสผ่านใหม่ <span class="required">*</span></label>
-            <input type="password" id="new_password_confirm" name="new_password_confirm" required minlength="8"
+            <input type="password" id="new_password_confirm" name="new_password_confirm" required minlength="6"
               placeholder="กรอกรหัสผ่านใหม่อีกครั้ง">
             <div class="help-text">กรอกรหัสผ่านใหม่อีกครั้งเพื่อยืนยัน</div>
             <div id="password-match" style="margin-top: 8px; font-size: 0.9em; font-weight: 500;"></div>

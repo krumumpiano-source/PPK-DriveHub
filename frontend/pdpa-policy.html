@@ -124,6 +124,19 @@
       border-top: 2px solid #e9ecef;
       font-size: 0.9em;
     }
+  
+    /* PPK_PDPA_STICKY_ACCEPT */
+    .accept-section {
+      position: sticky;
+      bottom: calc(64px + env(safe-area-inset-bottom));
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.97) !important;
+      backdrop-filter: blur(8px);
+      border: 1.5px solid var(--color-primary-lighter) !important;
+      box-shadow: 0 -4px 20px rgba(15, 23, 42, 0.12);
+    }
+    .accept-section .btn { width: 100%; max-width: 360px; white-space: normal; }
+    .policy-section p { text-align: left !important; }
   </style>
 
   <meta name="apple-mobile-web-app-capable" content="yes">

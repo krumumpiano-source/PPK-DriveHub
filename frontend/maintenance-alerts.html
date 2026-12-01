@@ -185,8 +185,10 @@
 
           // โหลด maintenance ของแต่ละรถแบบ parallel (batch 5 คัน)
           var BATCH=5;
+          var loadEl = document.getElementById('maLoading');
           for(var i=0;i<carsToLoad.length;i+=BATCH){
             var batch=carsToLoad.slice(i,i+BATCH);
+            if (loadEl) loadEl.textContent = 'กำลังโหลดข้อมูลซ่อมบำรุง (' + Math.min(i + batch.length, carsToLoad.length) + '/' + carsToLoad.length + ' คัน)...';
             await Promise.all(batch.map(async function(car){
               try{
                 var r=await apiCall('getMaintenanceVehicle',{car_id:car.id});
