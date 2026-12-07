@@ -16,7 +16,11 @@ export async function onRequest(context) {
 
   // --- GET /api/drivers ---
   if (path === '/api/drivers' && method === 'GET') {
-    try { requirePermission(user, 'drivers', 'view'); } catch { return error('ไม่มีสิทธิ์', 403); }
+    const hasDriverView = checkPermission(user, 'drivers', 'view');
+    const hasQueueCreate = checkPermission(user, 'queue', 'create');
+    if (!hasDriverView && !hasQueueCreate) {
+      return error('ไม่มีสิทธิ์', 403);
+    }
     // Auto-restore drivers whose 'on_leave' period has already ended
     const todayStr = todayThai();
     await dbRun(env.DB,
@@ -47,7 +51,28 @@ export async function onRequest(context) {
       params
     );
     const isAdmin = user.role === 'admin' || user.role === 'super_admin';
-    const sanitized = rows.map(r => isAdmin ? r : { ...r, id_card_number: maskNationalId(r.id_card_number) });
+    const sanitized = rows.map(r => {
+      if (isAdmin) return r;
+      if (!hasDriverView) {
+        // Minimal non-PII projection for queue dispatchers without drivers:view permission
+        return {
+          id: r.id,
+          name: r.name,
+          title: r.title,
+          first_name: r.first_name,
+          last_name: r.last_name,
+          phone: r.phone,
+          status: r.status,
+          assignment_type: r.assignment_type,
+          fatigue_flag: r.fatigue_flag,
+          discipline_score: r.discipline_score,
+          license_expiry: r.license_expiry,
+          today_queues: r.today_queues,
+          week_queues: r.week_queues
+        };
+      }
+      return { ...r, id_card_number: maskNationalId(r.id_card_number) };
+    });
     return success({ drivers: sanitized });
   }
 

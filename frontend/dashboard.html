@@ -1582,10 +1582,14 @@
                 html += '<div class="overdue-banner">🚗 ยังไม่กลับ ' + carsOut.length + ' คัน</div>';
               }
 
+              // Track cars already rendered on this day to avoid duplicating carsOut entries
+              var shownCarIds = {};
+
               // Single-day queue cards (วันเดียว)
               var dayQueues = queues.filter(function(q) {
                 return (q.date || q.departure_date) === dateStr && q.status !== 'cancelled';
               });
+              dayQueues.forEach(function(q) { if (q.car_id) shownCarIds[q.car_id] = true; });
               var displayQueues = dayQueues.slice(0, 3);
               displayQueues.forEach(function(queue) {
                 var v2 = vehiclesMap[queue.car_id];
@@ -1609,20 +1613,23 @@
                 return r.datetime && r.datetime.substr(0, 10) === dateStr;
               });
               dayGform.forEach(function(r) {
+                if (r.car_id) shownCarIds[r.car_id] = true;
                 var plate = r.license_plate || (r.car_id || '').substr(0, 8);
                 var driverName = r.driver_name || '-';
-                var destination = r.destination || r.purpose || 'บันทึกการใช้รถ';
-                html += '<div class="queue-item" style="border: 1px solid var(--color-warning,#f59e0b);">';
-                html += '<div class="queue-plate">' + plate + '</div>';
+                var isStillOut = isToday && r.car_id && !!carsOutMap[r.car_id];
+                var destination = (r.destination || r.purpose || 'บันทึกการใช้รถ') + (isStillOut ? ' (กำลังออกอยู่)' : '');
+                html += '<div class="queue-item' + (isStillOut ? ' queue-item-active' : '') + '" style="' + (isStillOut ? '' : 'border: 1px solid var(--color-warning,#f59e0b);') + '">';
+                html += '<div class="queue-plate">' + (isStillOut ? '🚗 ' : '') + plate + '</div>';
                 html += '<div class="queue-driver">' + driverName + '</div>';
                 html += '<div class="queue-destination">' + destination + '</div>';
                 html += '</div>';
               });
 
-              // carsOut ที่ออกวันนี้ (ยังไม่ถึง multi-day)
+              // carsOut ที่ออกวันนี้ (เฉพาะคันที่ยังไม่ได้แสดงใน dayQueues หรือ dayGform)
               carsOut.forEach(function(r) {
                 var dep = r.last_departure ? r.last_departure.substr(0, 10) : null;
                 if (dep !== dateStr || dep < todayStr) return;
+                if (r.car_id && shownCarIds[r.car_id]) return;
                 html += '<div class="queue-item queue-item-active">';
                 html += '<div class="queue-plate">🚗 ' + (r.license_plate || r.car_id.substr(0, 8)) + '</div>';
                 html += '<div class="queue-driver">' + (r.driver_name || '-') + '</div>';

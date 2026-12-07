@@ -1219,7 +1219,19 @@ function enhanceCalendarsForMobile() {
                 var btn = document.createElement('button');
                 btn.type = 'button';
                 btn.className = 'ppk-agenda-item';
-                var txt = (evEl.getAttribute('title') || evEl.textContent || '').replace(/\s+/g, ' ').trim();
+                var txt = evEl.getAttribute('title');
+                if (!txt) {
+                    if (evEl.children && evEl.children.length > 0) {
+                        txt = Array.from(evEl.children)
+                            .map(function (c) { return (c.textContent || '').replace(/\s+/g, ' ').trim(); })
+                            .filter(Boolean)
+                            .join(' · ');
+                    } else {
+                        txt = (evEl.textContent || '').replace(/\s+/g, ' ').trim();
+                    }
+                } else {
+                    txt = txt.replace(/\s+/g, ' ').trim();
+                }
                 btn.innerHTML = '<span style="flex:1;">' + escapeHtml(txt) + '</span><span style="color:var(--color-primary);font-size:0.85rem;">ดู ›</span>';
                 btn.addEventListener('click', function () {
                     evEl.click();

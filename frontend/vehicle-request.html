@@ -117,12 +117,16 @@
     .avail-cal-collapse > summary::-webkit-details-marker { display: none; }
     .avail-cal-collapse .avail-cal-chevron { transition: transform 0.2s ease; font-size: 0.9rem; color: var(--color-text-muted); }
     .avail-cal-collapse[open] .avail-cal-chevron { transform: rotate(180deg); }
+    .vr-form-grid > * { min-width: 0; }
+    .vr-form-grid .form-control { max-width: 100%; box-sizing: border-box; }
     @media(max-width:640px){
       .avail-cal-card { padding: 12px; margin-bottom: 12px; }
-      .avail-cal-grid { gap: 2px; }
+      .avail-cal-grid { gap: 3px; }
       .avail-cal-dow { font-size: 0.72rem; padding: 4px 0; overflow: hidden; }
-      .avail-cal-day { min-height: 48px!important; padding: 3px 1px!important; min-width: 0; overflow: hidden; }
-      .cal-dot { font-size: 0.65rem!important; padding: 1px 2px!important; font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .avail-cal-day { min-height: 52px!important; padding: 4px 2px!important; min-width: 0; overflow: hidden; }
+      .cal-date-num { font-size: 0.85rem!important; }
+      .cal-dot { font-size: 0.62rem!important; padding: 1px 3px!important; font-weight: 700; max-width: 100%; line-height: 1.25; white-space: nowrap; }
+      .cal-dot .cal-dot-icon { display: none; }
       .avail-cal-nav .btn { padding: 6px 10px!important; font-size: 0.82rem!important; min-height: 44px; }
     }
     .avail-cal-dow {
@@ -414,9 +418,9 @@
                 <div class="form-group" style="grid-column:1/-1">
                   <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
                     <label style="margin:0; font-weight:600;">รายชื่อผู้ร่วมเดินทาง (ถ้ามี)</label>
-                    <div style="display:flex; gap:6px;">
-                      <button type="button" id="btnAddPassenger" class="btn btn-sm btn-outline" onclick="addPassengerRow()" style="font-size:.82rem; padding:6px 12px; background:#fff;">➕ เพิ่มรายชื่อทีละคน</button>
-                      <button type="button" class="btn btn-sm" onclick="toggleBulkPassengerModal()" style="font-size:.82rem; padding:6px 12px; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; font-weight:600;">📋 วางรายชื่อหลายคนจาก Word/Excel</button>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap; max-width:100%;">
+                      <button type="button" id="btnAddPassenger" class="btn btn-sm btn-outline" onclick="addPassengerRow()" style="font-size:.82rem; padding:6px 12px; background:#fff; white-space:normal;">➕ เพิ่มรายชื่อทีละคน</button>
+                      <button type="button" class="btn btn-sm" onclick="toggleBulkPassengerModal()" style="font-size:.82rem; padding:6px 12px; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; font-weight:600; white-space:normal;">📋 วางรายชื่อหลายคนจาก Word/Excel</button>
                     </div>
                   </div>
                   <div id="bulkPassengerBox" style="display:none; background:#fff; border:1px solid #cbd5e1; border-radius:var(--radius-md); padding:12px; margin-bottom:10px;">
@@ -2193,24 +2197,42 @@ ${dateLine}
       var firstDay = new Date(y, m, 1);
       var lastDay = new Date(y, m + 1, 0);
 
-      // Load active cars if not yet loaded
+      // Load active primary cars if not yet loaded
       if (allCars.length === 0) {
         try {
           var cRes = await apiCall('getVehicles');
           var rawCars = (cRes && cRes.success && cRes.data) ? (cRes.data.vehicles || (Array.isArray(cRes.data) ? cRes.data : [])) : [];
-          allCars = rawCars.filter(function(c){ return c.status === 'active'; });
+          var activeCars = rawCars.filter(function(c){ return c.status === 'active'; });
+          var primaryCars = activeCars.filter(function(c){ return !c.vehicle_category || c.vehicle_category === 'primary'; });
+          allCars = primaryCars.length > 0 ? primaryCars : activeCars;
         } catch(e) {}
       }
+      var activeCarIdSet = new Set(allCars.map(function(c){ return c.id; }));
       var totalActiveCars = allCars.length || 4;
 
-      // Load queues for this month
+      // Load queues, usage records (direct/QR checkouts), and currently checked-out cars for this month
       var pad = function(n){ return n < 10 ? '0' + n : n; };
       var dFrom = y + '-' + pad(m + 1) + '-01';
       var dTo = y + '-' + pad(m + 1) + '-' + pad(lastDay.getDate());
 
+      var calUsageRecords = [];
+      var calCarsOut = [];
       try {
-        var qRes = await apiCall('getQueue', { date_from: dFrom, date_to: dTo });
+        var results = await Promise.all([
+          apiCall('getQueue', { date_from: dFrom, date_to: dTo }).catch(function(){ return null; }),
+          API.get('/api/usage?date_from=' + encodeURIComponent(dFrom) + '&date_to=' + encodeURIComponent(dTo) + '&limit=200').catch(function(){ return null; }),
+          API.get('/api/usage/cars-out').catch(function(){ return null; })
+        ]);
+        var qRes = results[0];
         calQueues = (qRes && qRes.success && Array.isArray(qRes.data)) ? qRes.data : [];
+        var uRes = results[1];
+        if (uRes && uRes.success && uRes.data) {
+          calUsageRecords = Array.isArray(uRes.data) ? uRes.data : (uRes.data.records || []);
+        }
+        var coRes = results[2];
+        if (coRes && coRes.success && Array.isArray(coRes.data)) {
+          calCarsOut = coRes.data;
+        }
       } catch(e) {
         calQueues = [];
       }
@@ -2237,31 +2259,50 @@ ${dateLine}
         var isPast = (dateStr < todayStr);
         var isSelected = (dateStr === calSelectedDate);
 
-        // Count cars used on this day (handles single-day and multi-day trips)
+        // Count cars used on this day (queues + direct QR usage records + currently checked-out cars on today)
         var dayQueues = calQueues.filter(function(q) {
           var retDate = q.return_date || q.date;
           return q.date <= dateStr && retDate >= dateStr && q.status !== 'cancelled' && q.status !== 'rejected';
         });
         var bookedCars = new Set();
-        dayQueues.forEach(function(q){ if (q.car_id) bookedCars.add(q.car_id); });
+        dayQueues.forEach(function(q){
+          if (q.car_id && (activeCarIdSet.size === 0 || activeCarIdSet.has(q.car_id))) {
+            bookedCars.add(q.car_id);
+          }
+        });
+        // Include direct/QR usage records on this date
+        calUsageRecords.forEach(function(u) {
+          var uDate = (u.datetime || u.date || '').substring(0, 10);
+          if (uDate === dateStr && u.car_id && (activeCarIdSet.size === 0 || activeCarIdSet.has(u.car_id))) {
+            bookedCars.add(u.car_id);
+          }
+        });
+        // Include cars currently checked out without return scan on today
+        if (isToday) {
+          calCarsOut.forEach(function(co) {
+            if (co.car_id && (activeCarIdSet.size === 0 || activeCarIdSet.has(co.car_id))) {
+              bookedCars.add(co.car_id);
+            }
+          });
+        }
         var bookedCount = bookedCars.size;
         var freeCars = Math.max(0, totalActiveCars - bookedCount);
 
         var dotClass = 'dot-avail';
-        var dotText = '🟢 ว่าง';
+        var dotText = '<span class="cal-dot-icon">🟢 </span>ว่าง';
 
         if (isPast && !allowBackdate) {
           dotClass = 'dot-past';
-          dotText = '⚪ ผ่านมา';
+          dotText = '<span class="cal-dot-icon">⚪ </span>ผ่านมา';
         } else if (isPast && allowBackdate) {
           dotClass = 'dot-partial';
-          dotText = '⏱️ ย้อนหลัง';
+          dotText = '<span class="cal-dot-icon">⏱️ </span>ย้อนหลัง';
         } else if (freeCars === 0) {
           dotClass = 'dot-full';
-          dotText = '🔴 เต็ม';
+          dotText = '<span class="cal-dot-icon">🔴 </span>เต็ม';
         } else if (bookedCount > 0) {
           dotClass = 'dot-partial';
-          dotText = '🟡 ว่าง ' + freeCars;
+          dotText = '<span class="cal-dot-icon">🟡 </span>ว่าง ' + freeCars;
         }
 
         var cellClass = 'avail-cal-day';
