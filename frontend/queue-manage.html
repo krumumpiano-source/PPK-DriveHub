@@ -765,6 +765,35 @@
         grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
         gap: 8px;
       }
+      #ganttChart {
+        min-width: 0 !important;
+        padding: 10px !important;
+      }
+    }
+    .quick-time-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+      align-items: center;
+    }
+    .quick-time-btn {
+      padding: 6px 12px;
+      min-height: 36px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 999px;
+      background: #ffffff;
+      color: #334155;
+      font-size: 0.82rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .quick-time-btn:hover, .quick-time-btn:active {
+      border-color: var(--color-primary);
+      background: #eef2ff;
+      color: var(--color-primary);
     }
   
     /* --- Single-View Friendly Form (All steps visible) --- */
@@ -1190,6 +1219,12 @@
             <div id="weeklyPreview" class="selected-dates-preview" style="display: none;"></div>
           </div>
 
+          <div class="quick-time-bar">
+            <span style="font-size:0.82rem; color:var(--color-text-muted); font-weight:600;">⚡ เวลาที่ใช้บ่อย:</span>
+            <button type="button" class="quick-time-btn" onclick="setQuickCreateTime('08:00','16:30')">ทั้งวัน (08:00-16:30)</button>
+            <button type="button" class="quick-time-btn" onclick="setQuickCreateTime('08:00','12:00')">ครึ่งเช้า (08:00-12:00)</button>
+            <button type="button" class="quick-time-btn" onclick="setQuickCreateTime('13:00','16:30')">ครึ่งบ่าย (13:00-16:30)</button>
+          </div>
           <div class="form-row">
             <div>
               <label>เวลาเริ่มต้น <span class="required">*</span></label>
@@ -1835,6 +1870,12 @@
               var m = String(date.getMonth() + 1).padStart(2, '0');
               var d = String(date.getDate()).padStart(2, '0');
               return y + '-' + m + '-' + d;
+            },
+            onChange: function () {
+              var mode = id.indexOf('edit_') === 0 ? 'edit' : 'create';
+              if (typeof refreshLiveButtonAvailability === 'function') {
+                refreshLiveButtonAvailability(mode);
+              }
             }
           });
         } catch (e) {
@@ -1897,7 +1938,41 @@
         var allVehicles = (vRes && vRes.success && Array.isArray(vRes.data)) ? vRes.data : vehicles;
         
         var activeVehicles = allVehicles.filter(v => v.status === 'active' && v.active !== false);
-        
+
+        // Mobile-friendly vertical per-vehicle cards instead of 800px horizontal table
+        if (window.innerWidth <= 640) {
+          var mHtml = '<div style="display:flex; flex-direction:column; gap:10px;">';
+          activeVehicles.forEach(function (v) {
+            var vQs = dailyQueues.filter(function (q) {
+              return q.car_id === v.id && q.status !== 'cancelled' && q.status !== 'rejected' &&
+                (q.date === dateStr || (q.date <= dateStr && (q.return_date || q.date) >= dateStr));
+            });
+            var isFreeAllDay = vQs.length === 0;
+            mHtml += '<div style="border:1.5px solid ' + (isFreeAllDay ? '#bbf7d0' : '#c7d2fe') + '; background:' + (isFreeAllDay ? '#f0fdf4' : '#ffffff') + '; border-radius:10px; padding:12px;">';
+            mHtml += '  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:' + (isFreeAllDay ? '0' : '8px') + ';">';
+            mHtml += '    <div><strong style="font-size:1rem; color:#0f172a;">🚗 ' + escapeHtml(v.license_plate || '-') + '</strong>';
+            mHtml += '    <div style="font-size:0.8rem; color:#64748b;">' + escapeHtml((v.brand || '') + ' ' + (v.model || '')) + '</div></div>';
+            mHtml += '    <span style="font-size:0.78rem; font-weight:700; padding:3px 10px; border-radius:999px; background:' + (isFreeAllDay ? '#dcfce7; color:#166534;' : '#e0e7ff; color:#3730a3;') + '">' + (isFreeAllDay ? '🟢 ว่างทั้งวัน' : '📌 ' + vQs.length + ' คิว') + '</span>';
+            mHtml += '  </div>';
+            if (!isFreeAllDay) {
+              mHtml += '<div style="display:flex; flex-direction:column; gap:6px;">';
+              vQs.forEach(function (q) {
+                var tRange = (q.time_start || '00:00') + ' - ' + (q.time_end || '23:59');
+                mHtml += '<div onclick="openEditModal(\'' + escapeHtml(q.id) + '\')" style="background:#f8fafc; border-left:4px solid var(--color-primary); border-radius:6px; padding:8px 10px; cursor:pointer;">';
+                mHtml += '  <div style="font-size:0.82rem; font-weight:700; color:var(--color-primary);">⏰ ' + escapeHtml(tRange) + '</div>';
+                mHtml += '  <div style="font-size:0.9rem; font-weight:600; color:#1e293b;">📍 ' + escapeHtml(q.destination || q.mission || 'คิวงาน') + '</div>';
+                mHtml += '  <div style="font-size:0.8rem; color:#64748b;">👤 ' + escapeHtml(q.driver_name || '-') + '</div>';
+                mHtml += '</div>';
+              });
+              mHtml += '</div>';
+            }
+            mHtml += '</div>';
+          });
+          mHtml += '</div>';
+          document.getElementById('ganttChart').innerHTML = mHtml;
+          return;
+        }
+
         var html = '<table style="width:100%; border-collapse:collapse; text-align:left; font-size:0.9em;">';
         
         // Header
@@ -2180,6 +2255,20 @@
       showSupportAndUnavailableVehicles = cb ? cb.checked : false;
       if (cbEdit) cbEdit.checked = showSupportAndUnavailableVehicles;
       populateCarSelects();
+      if (typeof refreshLiveButtonAvailability === 'function') {
+        refreshLiveButtonAvailability('create');
+        refreshLiveButtonAvailability('edit');
+      }
+    }
+
+    function setQuickCreateTime(start, end) {
+      var sEl = document.getElementById('create_time_start');
+      var eEl = document.getElementById('create_time_end');
+      if (sEl) sEl.value = start;
+      if (eEl) eEl.value = end;
+      if (typeof refreshLiveButtonAvailability === 'function') {
+        refreshLiveButtonAvailability('create');
+      }
     }
 
     function updateCarWarning(selectId, warningDivId) {
@@ -2648,6 +2737,9 @@
       } else if (type === 'weekly') {
         updateWeeklyPreview();
       }
+      if (typeof refreshLiveButtonAvailability === 'function') {
+        refreshLiveButtonAvailability('create');
+      }
     }
 
     function toggleWeekday(day) {
@@ -2797,7 +2889,20 @@
       var destination = document.getElementById('create_destination').value.trim();
 
       if (!time_start || !car_id || !driver_id || !mission || !requested_by || !passenger_count || !destination) {
-        showAlert('กรุณากรอกข้อมูลที่จำเป็นให้ครบถ้วน', 'error');
+        var missingEl = null;
+        var missingMsg = 'กรุณากรอกข้อมูลที่จำเป็นให้ครบถ้วน';
+        if (!time_start) { missingEl = document.getElementById('create_time_start'); missingMsg = 'กรุณาระบุเวลาเริ่มต้น'; }
+        else if (!car_id) { missingEl = document.getElementById('create_car_grid'); missingMsg = 'กรุณาเลือกรถที่ต้องการจัดคิว'; }
+        else if (!driver_id) { missingEl = document.getElementById('create_driver_grid_primary'); missingMsg = 'กรุณาเลือกพนักงานขับรถ'; }
+        else if (!requested_by) { missingEl = document.getElementById('create_requested_by'); missingMsg = 'กรุณาระบุชื่อผู้ขอใช้รถ'; }
+        else if (!passenger_count) { missingEl = document.getElementById('create_passenger_count'); missingMsg = 'กรุณาระบุจำนวนผู้โดยสาร'; }
+        else if (!destination) { missingEl = document.getElementById('create_destination'); missingMsg = 'กรุณาระบุจุดหมายปลายทาง'; }
+        else if (!mission) { missingEl = document.getElementById('create_mission'); missingMsg = 'กรุณาระบุภารกิจ'; }
+        showAlert(missingMsg, 'error');
+        if (missingEl) {
+          missingEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          if (typeof missingEl.focus === 'function') setTimeout(function () { missingEl.focus(); }, 300);
+        }
         return;
       }
 
@@ -3781,7 +3886,7 @@ function quickDispatchFromRequest(reqId) {
 
 // Re-check availability whenever date/time inputs change
 document.addEventListener('DOMContentLoaded', function() {
-  ['create_date', 'create_date_from', 'create_date_to', 'create_time_start', 'create_time_end'].forEach(function(id) {
+  ['create_date', 'create_date_from', 'create_date_to', 'weekly_date_from', 'weekly_date_to', 'create_time_start', 'create_time_end'].forEach(function(id) {
     var el = document.getElementById(id);
     if (el) el.addEventListener('change', function() { refreshLiveButtonAvailability('create'); });
   });

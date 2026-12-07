@@ -1692,3 +1692,58 @@ body.qr-page .content { padding: clamp(14px, 3vw, 20px); }
     background: var(--color-primary-bg);
   }
 }
+
+/* ── In-App Browser (Messenger / LINE) Tip Banner ───────── */
+.ppk-inapp-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: #fffbeb;
+  border-bottom: 1.5px solid #fcd34d;
+  color: #92400e;
+  padding: 10px 14px;
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+.ppk-inapp-banner-text {
+  flex: 1;
+  min-width: 0;
+}
+.ppk-inapp-banner-close {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(146, 64, 14, 0.12);
+  color: #92400e;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ── Mobile Bottom Nav Notification Badge ───────────────── */
+.mobile-bottom-nav .mbn-item {
+  position: relative;
+}
+.mobile-bottom-nav .mbn-badge {
+  position: absolute;
+  top: 4px;
+  right: calc(50% - 22px);
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+  pointer-events: none;
+}

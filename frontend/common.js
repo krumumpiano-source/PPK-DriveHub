@@ -556,6 +556,86 @@ function renderNav() {
     setActiveMenu();
     renderFloatingQR();
     renderImpersonationBanner();
+    renderInAppBrowserBanner();
+    updateMobileQueuePendingBadge();
+}
+
+function renderInAppBrowserBanner() {
+    try {
+        var ua = navigator.userAgent || '';
+        var isInApp = /FBAN|FBAV|FB_IAB|Messenger|Line\//i.test(ua);
+        if (!isInApp) return;
+        if (sessionStorage.getItem('ppk_dismiss_inapp_banner') === '1') return;
+        if (document.getElementById('ppk-inapp-banner')) return;
+
+        var appName = /Line\//i.test(ua) ? 'LINE' : 'Messenger';
+        var banner = document.createElement('div');
+        banner.id = 'ppk-inapp-banner';
+        banner.className = 'ppk-inapp-banner';
+        banner.innerHTML =
+            '<div class="ppk-inapp-banner-text">' +
+            '📱 กำลังเปิดผ่าน <strong>' + appName + '</strong> — แนะนำแตะ <strong>⋯</strong> มุมขวาบน เลือก <strong>"เปิดในเบราว์เซอร์"</strong> เพื่อใช้งานและพิมพ์เอกสารได้เต็มรูปแบบ' +
+            '</div>' +
+            '<button type="button" class="ppk-inapp-banner-close" aria-label="ปิดคำแนะนำ">✕</button>';
+        banner.querySelector('.ppk-inapp-banner-close').addEventListener('click', function () {
+            try { sessionStorage.setItem('ppk_dismiss_inapp_banner', '1'); } catch (_e) {}
+            banner.remove();
+        });
+        var mainArea = document.querySelector('.main-area');
+        var topbar = mainArea ? mainArea.querySelector('.topbar') : null;
+        if (mainArea && topbar && topbar.nextSibling) {
+            mainArea.insertBefore(banner, topbar.nextSibling);
+        } else if (mainArea) {
+            mainArea.insertBefore(banner, mainArea.firstChild);
+        } else {
+            document.body.insertBefore(banner, document.body.firstChild);
+        }
+    } catch (_e) { /* ignore */ }
+}
+
+function updateMobileQueuePendingBadge() {
+    try {
+        var bottomNav = document.getElementById('mobile-bottom-nav');
+        if (!bottomNav) return;
+        var queueItem = bottomNav.querySelector('.mbn-item[data-page*="queue"]');
+        if (!queueItem) return;
+        var canDispatch = hasModulePermission('queue', 'create') || hasModulePermission('queue', 'edit') || hasPermission(['admin', 'super_admin']);
+        if (!canDispatch) return;
+
+        function applyBadge(count) {
+            var existing = queueItem.querySelector('.mbn-badge');
+            if (count > 0) {
+                if (!existing) {
+                    existing = document.createElement('span');
+                    existing.className = 'mbn-badge';
+                    queueItem.appendChild(existing);
+                }
+                existing.textContent = count > 99 ? '99+' : String(count);
+            } else if (existing) {
+                existing.remove();
+            }
+        }
+
+        var cacheKey = 'ppk_pending_vr_count';
+        var cachedRaw = sessionStorage.getItem(cacheKey);
+        if (cachedRaw) {
+            try {
+                var parsed = JSON.parse(cachedRaw);
+                if (parsed && (Date.now() - parsed.ts) < 60000) {
+                    applyBadge(parsed.count || 0);
+                    return;
+                }
+            } catch (_e) {}
+        }
+
+        if (typeof apiCall === 'function') {
+            apiCall('getVehicleRequests', { status: 'pending' }).then(function (res) {
+                var count = (res && res.success && Array.isArray(res.data)) ? res.data.length : 0;
+                applyBadge(count);
+                try { sessionStorage.setItem(cacheKey, JSON.stringify({ count: count, ts: Date.now() })); } catch (_e) {}
+            }).catch(function () {});
+        }
+    } catch (_e) { /* ignore */ }
 }
 
 function renderImpersonationBanner() {
