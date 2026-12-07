@@ -1,6 +1,6 @@
 // sw.js — PPK DriveHub Service Worker
-// v19: Fix Messenger WebView loading hang, 403 must_change_password redirect, and cache busting
-var CACHE_NAME='ppk-v24';
+// v25: Mandatory PWA install flow from chat apps + reliable auto-update system
+var CACHE_NAME='ppk-v25';
 // Only pre-cache truly static fallback assets. JS/CSS use network-first below.
 var STATIC_ASSETS=[
   '/manifest.json'
@@ -37,8 +37,8 @@ self.addEventListener('fetch',function(e){
   if(e.request.method!=='GET')return;
   // Skip cross-origin requests (Google Fonts, CDNs, etc.)
   if(url.origin!==self.location.origin)return;
-  // Skip API calls â€” let them go to network directly
-  if(url.pathname.startsWith('/api/'))return;
+  // Skip API calls and version/sw files — always fetch fresh from network
+  if(url.pathname.startsWith('/api/')||url.pathname==='/version.json'||url.pathname==='/sw.js')return;
   // Skip navigation requests (HTML pages) â€” avoid redirect issues with Cloudflare Pages
   if(e.request.mode==='navigate')return;
 

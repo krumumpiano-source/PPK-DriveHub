@@ -17,6 +17,7 @@
                     return;
                 }
             } catch(e) { /* ignore — proceed to auth check */ }
+            var qs = window.location.search || '';
             var token = API.getToken();
             if (token) {
                 var u = API.getUser();
@@ -27,16 +28,16 @@
                             u.must_change_password = false;
                             u.mustChangePassword = false;
                             API.setUser(u);
-                            window.location.href = 'dashboard.html';
+                            window.location.href = 'dashboard.html' + qs;
                             return;
                         }
                     } catch(e) {}
-                    window.location.href = 'change-password.html';
+                    window.location.href = 'change-password.html' + qs;
                 } else {
-                    window.location.href = 'dashboard.html';
+                    window.location.href = 'dashboard.html' + qs;
                 }
             } else {
-                window.location.href = 'login.html';
+                window.location.href = 'login.html' + qs;
             }
         })();
     </script>

@@ -556,42 +556,186 @@ function renderNav() {
     setActiveMenu();
     renderFloatingQR();
     renderImpersonationBanner();
-    renderInAppBrowserBanner();
     updateMobileQueuePendingBadge();
 }
 
-function renderInAppBrowserBanner() {
-    try {
-        var ua = navigator.userAgent || '';
-        var isInApp = /FBAN|FBAV|FB_IAB|Messenger|Line\//i.test(ua);
-        if (!isInApp) return;
-        if (sessionStorage.getItem('ppk_dismiss_inapp_banner') === '1') return;
-        if (document.getElementById('ppk-inapp-banner')) return;
+/* ── Mandatory PWA Install Gate (when opened via LINE / Messenger chat) ── */
+var _ppkDeferredInstallPrompt = null;
+window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    _ppkDeferredInstallPrompt = e;
+    var btn = document.getElementById('ppk-pwa-install-btn');
+    if (btn) {
+        btn.style.display = 'flex';
+        btn.disabled = false;
+    }
+});
 
-        var appName = /Line\//i.test(ua) ? 'LINE' : 'Messenger';
-        var banner = document.createElement('div');
-        banner.id = 'ppk-inapp-banner';
-        banner.className = 'ppk-inapp-banner';
-        banner.innerHTML =
-            '<div class="ppk-inapp-banner-text">' +
-            '📱 กำลังเปิดผ่าน <strong>' + appName + '</strong> — แนะนำแตะ <strong>⋯</strong> มุมขวาบน เลือก <strong>"เปิดในเบราว์เซอร์"</strong> เพื่อใช้งานและพิมพ์เอกสารได้เต็มรูปแบบ' +
-            '</div>' +
-            '<button type="button" class="ppk-inapp-banner-close" aria-label="ปิดคำแนะนำ">✕</button>';
-        banner.querySelector('.ppk-inapp-banner-close').addEventListener('click', function () {
-            try { sessionStorage.setItem('ppk_dismiss_inapp_banner', '1'); } catch (_e) {}
-            banner.remove();
-        });
-        var mainArea = document.querySelector('.main-area');
-        var topbar = mainArea ? mainArea.querySelector('.topbar') : null;
-        if (mainArea && topbar && topbar.nextSibling) {
-            mainArea.insertBefore(banner, topbar.nextSibling);
-        } else if (mainArea) {
-            mainArea.insertBefore(banner, mainArea.firstChild);
-        } else {
-            document.body.insertBefore(banner, document.body.firstChild);
+window.addEventListener('appinstalled', function () {
+    _ppkDeferredInstallPrompt = null;
+    try { localStorage.setItem('ppk_pwa_installed', '1'); } catch (_e) {}
+    var gate = document.getElementById('ppk-install-gate');
+    if (gate) {
+        gate.innerHTML =
+            '<div class="ppk-gate-card">' +
+            '<div class="ppk-gate-icon">✅</div>' +
+            '<h2 class="ppk-gate-title">ติดตั้งแอปสำเร็จแล้ว!</h2>' +
+            '<p class="ppk-gate-desc">กำลังเปิดใช้งาน PPK DriveHub...</p>' +
+            '</div>';
+        setTimeout(function () {
+            gate.remove();
+            document.documentElement.style.overflow = '';
+            document.body.style.overflow = '';
+            // Clean install_required param from URL
+            try {
+                var u = new URL(window.location.href);
+                u.searchParams.delete('install_required');
+                u.searchParams.delete('openExternalBrowser');
+                window.history.replaceState({}, '', u.toString());
+            } catch (_e) {}
+        }, 1200);
+    }
+});
+
+function initMandatoryInstallGate() {
+    try {
+        var path = (window.location.pathname || '').toLowerCase();
+        // Exempt public passenger survey & print sheets
+        if (path.indexOf('qr-survey') !== -1 || path.indexOf('print-') !== -1) return;
+
+        var isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+            window.navigator.standalone === true ||
+            (document.referrer || '').indexOf('android-app://') !== -1;
+        if (isStandalone) return;
+
+        var ua = navigator.userAgent || '';
+        var isLine = /Line\//i.test(ua);
+        var isMessenger = /FBAN|FBAV|FB_IAB|Messenger|Instagram/i.test(ua);
+        var isInAppChat = isLine || isMessenger;
+        var isIOS = /iPad|iPhone|iPod/i.test(ua);
+        var isAndroid = /Android/i.test(ua);
+        var isMobile = isIOS || isAndroid || /Mobile/i.test(ua);
+
+        var params = new URLSearchParams(window.location.search);
+        var ref = document.referrer || '';
+        var cameFromChat = params.get('install_required') === '1' ||
+            params.get('openExternalBrowser') === '1' ||
+            /l\.messenger\.com|lm\.facebook\.com|l\.facebook\.com|line\.me/i.test(ref);
+
+        // Only enforce when opened inside LINE/Messenger chat OR redirected out of chat on mobile
+        if (!isInAppChat && !(isMobile && cameFromChat)) return;
+
+        function renderGate() {
+            if (document.getElementById('ppk-install-gate')) return;
+            var gate = document.createElement('div');
+            gate.id = 'ppk-install-gate';
+            gate.className = 'ppk-install-gate';
+
+            // Build external URL with install_required=1
+            var targetUrl = new URL(window.location.href);
+            targetUrl.searchParams.set('install_required', '1');
+            var cleanExternalUrl = targetUrl.toString();
+
+            var lineExternalUrl = new URL(cleanExternalUrl);
+            lineExternalUrl.searchParams.set('openExternalBrowser', '1');
+
+            var html = '<div class="ppk-gate-card">';
+            html += '<img src="/icon-192.png" alt="PPK DriveHub" class="ppk-gate-logo" onerror="this.style.display=\'none\'">';
+
+            if (isInAppChat) {
+                var appName = isLine ? 'LINE' : 'Messenger';
+                html += '<h2 class="ppk-gate-title">กรุณาติดตั้งแอปลงเครื่องก่อนใช้งาน</h2>';
+                html += '<p class="ppk-gate-desc">ตรวจพบว่าคุณเปิดลิงก์ผ่านแชท <strong>' + appName + '</strong> ซึ่งไม่รองรับการติดตั้งและใช้งานเต็มรูปแบบ กรุณาเปิดในเบราว์เซอร์เพื่อติดตั้งแอปลงหน้าจอหลักก่อนครับ</p>';
+
+                if (isLine) {
+                    html += '<a class="ppk-gate-btn ppk-gate-btn-primary" href="' + lineExternalUrl.toString() + '">🌐 เปิดในเบราว์เซอร์ (Chrome / Safari)</a>';
+                    html += '<div class="ppk-gate-steps">' +
+                        '<div class="ppk-gate-step"><span>1</span> แตะปุ่มสีน้ำเงินด้านบน (หรือแตะ <strong>⋮ / ⋯</strong> มุมขวาล่าง แล้วเลือก <strong>"เปิดในเบราว์เซอร์เริ่มต้น"</strong>)</div>' +
+                        '<div class="ppk-gate-step"><span>2</span> เมื่อเปิดใน Chrome / Safari แล้ว ให้กด <strong>"ติดตั้งแอปลงเครื่อง"</strong></div>' +
+                        '</div>';
+                } else if (isAndroid) {
+                    var intentUrl = 'intent://' + targetUrl.host + targetUrl.pathname + targetUrl.search + '#Intent;scheme=https;package=com.android.chrome;end';
+                    html += '<a class="ppk-gate-btn ppk-gate-btn-primary" href="' + intentUrl + '">🌐 เปิดใน Chrome เพื่อติดตั้งแอป</a>';
+                    html += '<button type="button" class="ppk-gate-btn ppk-gate-btn-secondary" id="ppk-gate-copy-btn">📋 คัดลอกลิงก์ไปเปิดใน Chrome</button>';
+                    html += '<div class="ppk-gate-steps">' +
+                        '<div class="ppk-gate-step"><span>1</span> แตะปุ่ม <strong>"เปิดใน Chrome"</strong> ด้านบน หรือแตะ <strong>⋯</strong> มุมขวาบน → <strong>"เปิดในเบราว์เซอร์ภายนอก"</strong></div>' +
+                        '<div class="ppk-gate-step"><span>2</span> เมื่อเปิดใน Chrome แล้ว ให้กด <strong>"ติดตั้งแอปลงเครื่อง"</strong></div>' +
+                        '</div>';
+                } else {
+                    html += '<button type="button" class="ppk-gate-btn ppk-gate-btn-primary" id="ppk-gate-copy-btn">📋 คัดลอกลิงก์เพื่อเปิดใน Safari</button>';
+                    html += '<div class="ppk-gate-steps">' +
+                        '<div class="ppk-gate-step"><span>1</span> แตะปุ่ม <strong>⋯</strong> มุมขวาบน แล้วเลือก <strong>"เปิดในเบราว์เซอร์ภายนอก"</strong> (Safari)</div>' +
+                        '<div class="ppk-gate-step"><span>2</span> เมื่อเปิดใน Safari แล้ว ให้แตะ <strong>แชร์ (⎋)</strong> → <strong>"เพิ่มไปยังหน้าจอโฮม"</strong></div>' +
+                        '</div>';
+                }
+            } else {
+                // Opened in Chrome / Safari after coming from chat -> force PWA installation
+                html += '<h2 class="ppk-gate-title">ติดตั้งแอป PPK DriveHub ลงเครื่อง</h2>';
+                html += '<p class="ppk-gate-desc">กรุณาติดตั้งแอปลงบนหน้าจอหลักก่อนเข้าใช้งาน เพื่อความรวดเร็ว ใช้งานได้เต็มหน้าจอ และอัปเดตเวอร์ชันใหม่อัตโนมัติ</p>';
+
+                if (isIOS) {
+                    html += '<div class="ppk-gate-steps">' +
+                        '<div class="ppk-gate-step"><span>1</span> แตะปุ่ม <strong>แชร์ (⎋)</strong> ที่แถบด้านล่างของ Safari</div>' +
+                        '<div class="ppk-gate-step"><span>2</span> เลื่อนลงแล้วเลือก <strong>"เพิ่มไปยังหน้าจอโฮม"</strong> (Add to Home Screen)</div>' +
+                        '<div class="ppk-gate-step"><span>3</span> แตะ <strong>"เพิ่ม"</strong> มุมขวาบน แล้วเปิดใช้งานจากไอคอน <strong>PPK DriveHub</strong> บนหน้าจอหลัก</div>' +
+                        '</div>';
+                } else {
+                    html += '<button type="button" class="ppk-gate-btn ppk-gate-btn-primary" id="ppk-pwa-install-btn" style="display:' + (_ppkDeferredInstallPrompt ? 'flex' : 'none') + '">⬇️ ติดตั้งแอปลงเครื่องทันที</button>';
+                    html += '<div class="ppk-gate-steps">' +
+                        '<div class="ppk-gate-step"><span>1</span> แตะปุ่ม <strong>"ติดตั้งแอปลงเครื่องทันที"</strong> ด้านบน (หากไม่ขึ้น ให้แตะ <strong>⋮</strong> มุมขวาบนของ Chrome)</div>' +
+                        '<div class="ppk-gate-step"><span>2</span> เลือก <strong>"ติดตั้งแอป"</strong> หรือ <strong>"เพิ่มลงในหน้าจอหลัก"</strong></div>' +
+                        '<div class="ppk-gate-step"><span>3</span> เปิดใช้งานจากไอคอน <strong>PPK DriveHub</strong> บนหน้าจอหลักของโทรศัพท์</div>' +
+                        '</div>';
+                }
+                html += '<div class="ppk-gate-note">💡 หากคุณติดตั้งแอปไว้ในเครื่องแล้ว กรุณาปิดหน้านี้แล้วเปิดจากไอคอน <strong>PPK DriveHub</strong> บนหน้าจอหลักได้เลย</div>';
+            }
+
+            html += '</div>';
+            gate.innerHTML = html;
+
+            document.documentElement.style.overflow = 'hidden';
+            document.body.style.overflow = 'hidden';
+            document.body.appendChild(gate);
+
+            var copyBtn = document.getElementById('ppk-gate-copy-btn');
+            if (copyBtn) {
+                copyBtn.addEventListener('click', function () {
+                    var done = function () {
+                        copyBtn.textContent = '✅ คัดลอกลิงก์แล้ว! นำไปวางใน Chrome/Safari ได้เลย';
+                    };
+                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                        navigator.clipboard.writeText(cleanExternalUrl).then(done).catch(function () {
+                            window.prompt('คัดลอกลิงก์นี้ไปเปิดใน Chrome/Safari:', cleanExternalUrl);
+                        });
+                    } else {
+                        window.prompt('คัดลอกลิงก์นี้ไปเปิดใน Chrome/Safari:', cleanExternalUrl);
+                    }
+                });
+            }
+
+            var installBtn = document.getElementById('ppk-pwa-install-btn');
+            if (installBtn) {
+                installBtn.addEventListener('click', function () {
+                    if (!_ppkDeferredInstallPrompt) return;
+                    installBtn.disabled = true;
+                    _ppkDeferredInstallPrompt.prompt();
+                    _ppkDeferredInstallPrompt.userChoice.then(function (choice) {
+                        if (choice && choice.outcome !== 'accepted') {
+                            installBtn.disabled = false;
+                        }
+                        _ppkDeferredInstallPrompt = null;
+                    }).catch(function () {
+                        installBtn.disabled = false;
+                    });
+                });
+            }
         }
+
+        if (document.body) renderGate();
+        else document.addEventListener('DOMContentLoaded', renderGate);
     } catch (_e) { /* ignore */ }
 }
+initMandatoryInstallGate();
 
 function updateMobileQueuePendingBadge() {
     try {
@@ -727,33 +871,103 @@ function renderFloatingQR() {
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', renderNav);
 else renderNav();
 
-/* ── PWA: register service worker + inject manifest ── */
-(function(){
-  if('serviceWorker' in navigator){
-    navigator.serviceWorker.register('/sw.js').then(function(reg){
-      // When a new SW takes control (after our v8→v9 cache strategy upgrade or any future update),
-      // reload once so the page picks up fresh JS/CSS immediately on mobile.
-      var refreshed=false;
-      navigator.serviceWorker.addEventListener('controllerchange',function(){
-        if(refreshed)return;
-        refreshed=true;
-        window.location.reload();
-      });
-      // If a waiting worker exists, tell it to activate immediately
-      if(reg.waiting)reg.waiting.postMessage({type:'SKIP_WAITING'});
-      reg.addEventListener('updatefound',function(){
-        var nw=reg.installing;
-        if(!nw)return;
-        nw.addEventListener('statechange',function(){
-          if(nw.state==='installed'&&navigator.serviceWorker.controller){
-            nw.postMessage({type:'SKIP_WAITING'});
-          }
-        });
-      });
-    }).catch(function(e){console.warn('SW registration failed',e)});
-  }
-  if(!document.querySelector('link[rel="manifest"]')){var l=document.createElement('link');l.rel='manifest';l.href='/manifest.json';document.head.appendChild(l)}
-  if(!document.querySelector('meta[name="theme-color"]')){var m=document.createElement('meta');m.name='theme-color';m.content='#6366f1';document.head.appendChild(m)}
+/* ── PWA: register service worker + inject manifest + Auto-Update system ── */
+(function () {
+    var _swReg = null;
+    var _reloading = false;
+
+    function showUpdateToast(msg) {
+        try {
+            var toast = document.getElementById('ppk-update-toast');
+            if (!toast) {
+                toast = document.createElement('div');
+                toast.id = 'ppk-update-toast';
+                toast.className = 'ppk-update-toast';
+                if (document.body) document.body.appendChild(toast);
+            }
+            if (toast) toast.textContent = msg;
+        } catch (_e) { /* ignore */ }
+    }
+
+    function applyAutoUpdate(newVersion) {
+        if (_reloading) return;
+        try {
+            if (newVersion && sessionStorage.getItem('ppk_updating_to') === newVersion) return;
+            if (newVersion) sessionStorage.setItem('ppk_updating_to', newVersion);
+        } catch (_e) {}
+        _reloading = true;
+        showUpdateToast('🔄 พบอัปเดตเวอร์ชันใหม่ กำลังอัปเดตอัตโนมัติ...');
+
+        var finish = function () {
+            try {
+                if (newVersion) localStorage.setItem('ppk_app_version', newVersion);
+            } catch (_e) {}
+            setTimeout(function () {
+                window.location.reload();
+            }, 800);
+        };
+
+        if ('caches' in window) {
+            caches.keys().then(function (names) {
+                return Promise.all(names.map(function (n) { return caches.delete(n); }));
+            }).then(finish).catch(finish);
+        } else {
+            finish();
+        }
+    }
+
+    function checkVersionAndUpdate() {
+        if (!navigator.onLine) return;
+        if (_swReg && typeof _swReg.update === 'function') {
+            _swReg.update().catch(function () {});
+        }
+        fetch('/version.json?t=' + Date.now(), { cache: 'no-store' })
+            .then(function (resp) { return resp.ok ? resp.json() : null; })
+            .then(function (data) {
+                if (!data || !data.version) return;
+                var saved = null;
+                try { saved = localStorage.getItem('ppk_app_version'); } catch (_e) {}
+                if (!saved) {
+                    try { localStorage.setItem('ppk_app_version', data.version); } catch (_e) {}
+                } else if (saved !== data.version) {
+                    applyAutoUpdate(data.version);
+                }
+            })
+            .catch(function () {});
+    }
+
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(function (reg) {
+            _swReg = reg;
+            navigator.serviceWorker.addEventListener('controllerchange', function () {
+                if (_reloading) return;
+                _reloading = true;
+                showUpdateToast('🔄 อัปเดตเวอร์ชันใหม่เรียบร้อย กำลังรีเฟรช...');
+                setTimeout(function () { window.location.reload(); }, 600);
+            });
+            if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+            reg.addEventListener('updatefound', function () {
+                var nw = reg.installing;
+                if (!nw) return;
+                nw.addEventListener('statechange', function () {
+                    if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+                        nw.postMessage({ type: 'SKIP_WAITING' });
+                    }
+                });
+            });
+        }).catch(function (e) { console.warn('SW registration failed', e); });
+    }
+
+    // Check for updates automatically: on load, every 5 mins, when returning to app, and on reconnect
+    setTimeout(checkVersionAndUpdate, 1500);
+    setInterval(checkVersionAndUpdate, 5 * 60 * 1000);
+    document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') checkVersionAndUpdate();
+    });
+    window.addEventListener('online', checkVersionAndUpdate);
+
+    if (!document.querySelector('link[rel="manifest"]')) { var l = document.createElement('link'); l.rel = 'manifest'; l.href = '/manifest.json'; document.head.appendChild(l); }
+    if (!document.querySelector('meta[name="theme-color"]')) { var m = document.createElement('meta'); m.name = 'theme-color'; m.content = '#4f46e5'; document.head.appendChild(m); }
 })();
 
 /* ── Wrap & Enhance all <table> elements for Mobile Cards / Sticky Scroll ── */
