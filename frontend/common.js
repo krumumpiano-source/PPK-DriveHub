@@ -608,6 +608,38 @@ function renderNav() {
 }
 
 function renderInAppBrowserBanner() {
+    try {
+        var ua = navigator.userAgent || '';
+        var isInApp = /FBAN|FBAV|FB_IAB|Messenger|Line\//i.test(ua);
+        if (!isInApp) return;
+        if (sessionStorage.getItem('ppk_dismiss_inapp_banner') === '1') return;
+        if (document.getElementById('ppk-inapp-banner')) return;
+
+        var appName = /Line\//i.test(ua) ? 'LINE' : 'Messenger';
+        var banner = document.createElement('div');
+        banner.id = 'ppk-inapp-banner';
+        banner.className = 'ppk-inapp-banner';
+        banner.innerHTML =
+            '<div class="ppk-inapp-banner-text">' +
+            'กำลังเปิดผ่าน <strong>' + appName + '</strong> — แนะนำแตะ <strong>⋯</strong> มุมขวาบน เลือก <strong>"เปิดในเบราว์เซอร์"</strong> เพื่อใช้งานและพิมพ์เอกสารได้เต็มรูปแบบ' +
+            '</div>' +
+            '<button type="button" class="ppk-inapp-banner-close" aria-label="ปิดคำแนะนำ">✕</button>';
+        banner.querySelector('.ppk-inapp-banner-close').addEventListener('click', function () {
+            try { sessionStorage.setItem('ppk_dismiss_inapp_banner', '1'); } catch (_e) {}
+            banner.remove();
+        });
+        var mainArea = document.querySelector('.main-area');
+        var topbar = mainArea ? mainArea.querySelector('.topbar') : null;
+        if (mainArea && topbar && topbar.nextSibling) {
+            mainArea.insertBefore(banner, topbar.nextSibling);
+        } else if (mainArea) {
+            mainArea.insertBefore(banner, mainArea.firstChild);
+        } else {
+            document.body.insertBefore(banner, document.body.firstChild);
+        }
+    } catch (_e) { /* ignore */ }
+}
+
 /* ── Mandatory PWA Install Gate (when opened via LINE / Messenger chat) ── */
 var _ppkDeferredInstallPrompt = null;
 window.addEventListener('beforeinstallprompt', function (e) {
@@ -658,10 +690,6 @@ function initMandatoryInstallGate() {
         if (isStandalone) return;
 
         var ua = navigator.userAgent || '';
-        var isInApp = /FBAN|FBAV|FB_IAB|Messenger|Line\//i.test(ua);
-        if (!isInApp) return;
-        if (sessionStorage.getItem('ppk_dismiss_inapp_banner') === '1') return;
-        if (document.getElementById('ppk-inapp-banner')) return;
         var isLine = /Line\//i.test(ua);
         var isMessenger = /FBAN|FBAV|FB_IAB|Messenger|Instagram/i.test(ua);
         var isInAppChat = isLine || isMessenger;
@@ -669,27 +697,6 @@ function initMandatoryInstallGate() {
         var isAndroid = /Android/i.test(ua);
         var isMobile = isIOS || isAndroid || /Mobile/i.test(ua);
 
-        var appName = /Line\//i.test(ua) ? 'LINE' : 'Messenger';
-        var banner = document.createElement('div');
-        banner.id = 'ppk-inapp-banner';
-        banner.className = 'ppk-inapp-banner';
-        banner.innerHTML =
-            '<div class="ppk-inapp-banner-text">' +
-            '📱 กำลังเปิดผ่าน <strong>' + appName + '</strong> — แนะนำแตะ <strong>⋯</strong> มุมขวาบน เลือก <strong>"เปิดในเบราว์เซอร์"</strong> เพื่อใช้งานและพิมพ์เอกสารได้เต็มรูปแบบ' +
-            '</div>' +
-            '<button type="button" class="ppk-inapp-banner-close" aria-label="ปิดคำแนะนำ">✕</button>';
-        banner.querySelector('.ppk-inapp-banner-close').addEventListener('click', function () {
-            try { sessionStorage.setItem('ppk_dismiss_inapp_banner', '1'); } catch (_e) {}
-            banner.remove();
-        });
-        var mainArea = document.querySelector('.main-area');
-        var topbar = mainArea ? mainArea.querySelector('.topbar') : null;
-        if (mainArea && topbar && topbar.nextSibling) {
-            mainArea.insertBefore(banner, topbar.nextSibling);
-        } else if (mainArea) {
-            mainArea.insertBefore(banner, mainArea.firstChild);
-        } else {
-            document.body.insertBefore(banner, document.body.firstChild);
         var params = new URLSearchParams(window.location.search);
         var ref = document.referrer || '';
         var cameFromChat = params.get('install_required') === '1' ||
@@ -945,33 +952,6 @@ function renderFloatingQR() {
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', renderNav);
 else renderNav();
 
-/* ── PWA: register service worker + inject manifest ── */
-(function(){
-  if('serviceWorker' in navigator){
-    navigator.serviceWorker.register('/sw.js').then(function(reg){
-      // When a new SW takes control (after our v8→v9 cache strategy upgrade or any future update),
-      // reload once so the page picks up fresh JS/CSS immediately on mobile.
-      var refreshed=false;
-      navigator.serviceWorker.addEventListener('controllerchange',function(){
-        if(refreshed)return;
-        refreshed=true;
-        window.location.reload();
-      });
-      // If a waiting worker exists, tell it to activate immediately
-      if(reg.waiting)reg.waiting.postMessage({type:'SKIP_WAITING'});
-      reg.addEventListener('updatefound',function(){
-        var nw=reg.installing;
-        if(!nw)return;
-        nw.addEventListener('statechange',function(){
-          if(nw.state==='installed'&&navigator.serviceWorker.controller){
-            nw.postMessage({type:'SKIP_WAITING'});
-          }
-        });
-      });
-    }).catch(function(e){console.warn('SW registration failed',e)});
-  }
-  if(!document.querySelector('link[rel="manifest"]')){var l=document.createElement('link');l.rel='manifest';l.href='/manifest.json';document.head.appendChild(l)}
-  if(!document.querySelector('meta[name="theme-color"]')){var m=document.createElement('meta');m.name='theme-color';m.content='#6366f1';document.head.appendChild(m)}
 /* ── PWA: register service worker + inject manifest + Auto-Update system ── */
 (function () {
     var _swReg = null;
