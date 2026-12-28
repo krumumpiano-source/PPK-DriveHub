@@ -329,70 +329,42 @@
     <div class="login-body">
       <div id="alert-container"></div>
 
-      <!-- STEP 1: IDENTITY INPUT -->
-      <div id="step-identity" class="step-panel">
-        <form onsubmit="handleCheckIdentity(event); return false;">
-          <div class="form-group">
-            <label for="identityInput">อีเมลโรงเรียน หรือ ชื่อผู้ใช้งาน</label>
-            <input type="text" id="identityInput" required autocomplete="username" autofocus
-              placeholder="เช่น somchai@ppk.ac.th หรือ admin">
-            <small class="login-hint">
-              <b>ครูและบุคลากร:</b> ใช้อีเมล <b>@ppk.ac.th</b> เพื่อเข้าใช้งานหรือเปิดบัญชีใหม่ได้ทันที
-            </small>
-          </div>
-
-          <button type="submit" class="btn-action" id="nextBtn">
-            <span>ดำเนินการต่อ</span>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-          </button>
-        </form>
-
-        <div class="login-links" style="margin-top:16px;margin-bottom:4px;justify-content:center;gap:10px;">
-          <span>ยังไม่มีบัญชีผู้ใช้งาน?</span>
-          <a href="register.html" class="btn-register">สมัครสมาชิกใหม่</a>
-        </div>
-      </div>
-
-      <!-- STEP 2: LOGIN (PASSWORD OR PHONE NUMBER) -->
-      <div id="step-login" class="step-panel" style="display:none;">
-        <div class="user-preview-pill">
-          <div>
-            <strong id="userDisplayName">สมชาย ใจดี</strong>
-            <span id="userDisplayEmail" style="font-size:0.84em;color:var(--color-primary);">somchai@ppk.ac.th</span>
-          </div>
-          <a href="#" onclick="resetStep();return false;" style="font-size:0.85em;color:#0F6B5B;font-weight:600;">เปลี่ยน</a>
-        </div>
-
-        <div id="firstTimeLoginNotice" class="welcome-badge" style="display:none;margin-bottom:14px;">
-          <span>📱</span>
-          <span><b>เข้าใช้งานครั้งแรก:</b> ใช้เบอร์โทรศัพท์เป็นรหัสผ่านเริ่มต้น</span>
-        </div>
-
+      <!-- SINGLE-STEP LOGIN -->
+      <div id="step-login" class="step-panel">
         <form onsubmit="handleLogin(event); return false;">
+          <div class="form-group">
+            <label for="identityInput">อีเมล เบอร์โทรศัพท์ หรือชื่อผู้ใช้</label>
+            <input type="text" id="identityInput" required autocomplete="username" autofocus
+              placeholder="เช่น somchai@ppk.ac.th หรือ 0812345678">
+          </div>
+
           <div class="form-group">
             <label for="loginPassword" id="loginPasswordLabel">รหัสผ่าน</label>
             <div class="password-wrapper">
               <input type="password" id="loginPassword" required autocomplete="current-password"
                 placeholder="กรอกรหัสผ่านของคุณ">
-              <button type="button" class="toggle-password" id="toggleLoginPasswordBtn" onclick="togglePassword('loginPassword', this)" title="แสดง/ซ่อนรหัสผ่าน">👁️</button>
+              <button type="button" class="toggle-password" id="toggleLoginPasswordBtn" onclick="togglePassword('loginPassword', this)" aria-label="แสดงหรือซ่อนรหัสผ่าน" title="แสดง/ซ่อนรหัสผ่าน">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
             </div>
-            <small id="loginPasswordHelp" style="display:none;color:#0F6B5B;font-size:0.84em;margin-top:6px;line-height:1.4;">
-              💡 ใช้เบอร์โทรศัพท์มือถือ 9-10 หลัก เป็นรหัสผ่านเริ่มต้นสำหรับการเข้าสู่ระบบครั้งแรก
-            </small>
           </div>
 
           <div class="login-links" id="loginLinksRow">
-            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--color-text-muted);">
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--color-text-muted);font-weight:500;">
               <input type="checkbox" id="remember-me" checked> จำฉันไว้ในระบบ
             </label>
             <a href="forgot-password.html" id="forgotPasswordLink">ลืมรหัสผ่าน?</a>
           </div>
 
           <button type="submit" class="btn-action" id="loginBtn">
-            <span class="btn-icon">🔓</span>
             <span id="loginBtnText">เข้าสู่ระบบ</span>
           </button>
         </form>
+
+        <div class="login-links" style="margin-top:16px;margin-bottom:2px;justify-content:center;gap:8px;">
+          <span>ยังไม่มีบัญชีผู้ใช้งาน?</span>
+          <a href="register.html" class="btn-register">สมัครสมาชิกใหม่</a>
+        </div>
       </div>
 
       <!-- STEP 3: FIRST-TIME USER ONBOARDING / PROFILE COMPLETION -->
@@ -507,140 +479,35 @@
       document.getElementById('alert-container').innerHTML = '';
     }
 
+    var EYE_OPEN_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
+    var EYE_OFF_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+
     function togglePassword(inputId, btn) {
       var input = document.getElementById(inputId);
       if (input.type === 'password') {
         input.type = 'text';
-        btn.textContent = '🙈';
+        btn.innerHTML = EYE_OFF_SVG;
       } else {
         input.type = 'password';
-        btn.textContent = '👁️';
-      }
-    }
-
-    function resetStep() {
-      clearAlert();
-      document.getElementById('step-identity').style.display = 'block';
-      document.getElementById('step-login').style.display = 'none';
-      document.getElementById('step-onboard').style.display = 'none';
-      document.getElementById('loginPassword').value = '';
-      document.getElementById('identityInput').focus();
-    }
-
-    async function handleCheckIdentity(event) {
-      event.preventDefault();
-      clearAlert();
-      var inputVal = document.getElementById('identityInput').value.trim();
-      if (!inputVal) {
-        showAlert('กรุณาระบุอีเมลหรือชื่อผู้ใช้งาน', 'error');
-        return;
-      }
-
-      var nextBtn = document.getElementById('nextBtn');
-      nextBtn.disabled = true;
-      nextBtn.innerHTML = '<span>กำลังตรวจสอบ...</span>';
-
-      try {
-        var res = await API.checkIdentity(inputVal);
-        nextBtn.disabled = false;
-        nextBtn.innerHTML = '<span>ถัดไป</span><span class="btn-icon">➔</span>';
-
-        if (res.success && res.data) {
-          currentIdentityData = res.data;
-          document.getElementById('step-identity').style.display = 'none';
-          document.getElementById('step-onboard').style.display = 'none';
-          document.getElementById('step-login').style.display = 'block';
-
-          var pwInput = document.getElementById('loginPassword');
-          var pwLabel = document.getElementById('loginPasswordLabel');
-          var pwHelp = document.getElementById('loginPasswordHelp');
-          var toggleBtn = document.getElementById('toggleLoginPasswordBtn');
-          var firstTimeNotice = document.getElementById('firstTimeLoginNotice');
-          var forgotLink = document.getElementById('forgotPasswordLink');
-          var loginBtnText = document.getElementById('loginBtnText');
-
-          pwInput.value = '';
-
-          if (res.data.must_change_password || (res.data.user && res.data.user.must_change_password)) {
-            // CASE: User flagged to change password / set PIN on first login
-            var u = res.data.user || {};
-            document.getElementById('userDisplayName').textContent = u.display_name || u.username || inputVal;
-            document.getElementById('userDisplayEmail').textContent = u.email || u.username || inputVal;
-
-            firstTimeNotice.style.display = 'flex';
-            firstTimeNotice.innerHTML = '<span>🔐</span><div><strong>เข้าใช้งานครั้งแรก:</strong> กรุณากรอกรหัสผ่านเริ่มต้นหรือเบอร์โทรศัพท์ที่ลงทะเบียนไว้ เพื่อตั้งรหัสผ่านใหม่</div>';
-            pwLabel.textContent = 'รหัสผ่านเริ่มต้น / เบอร์โทรศัพท์';
-            pwInput.type = 'password';
-            pwInput.placeholder = 'กรอกรหัสผ่านเริ่มต้น หรือ เบอร์โทร 9-10 หลัก';
-            pwInput.value = '';
-            pwInput.removeAttribute('maxLength');
-            pwInput.removeAttribute('pattern');
-            pwHelp.style.display = 'none';
-            toggleBtn.style.display = 'block';
-            toggleBtn.textContent = '👁️';
-            forgotLink.style.display = 'inline';
-            loginBtnText.textContent = 'เข้าสู่ระบบเพื่อตั้งรหัสใหม่';
-            pwInput.focus();
-          } else if (res.data.is_first_time) {
-            // CASE: First-time @ppk.ac.th user -> Phone number login!
-            var displayName = res.data.user ? (res.data.user.display_name || res.data.user.username) : (res.data.suggested_name || inputVal);
-            document.getElementById('userDisplayName').textContent = displayName;
-            document.getElementById('userDisplayEmail').textContent = inputVal;
-
-            firstTimeNotice.style.display = 'flex';
-            pwLabel.textContent = 'เบอร์โทรศัพท์ของคุณ (ใช้เป็นรหัสผ่านเริ่มต้น)';
-            pwInput.type = 'tel';
-            pwInput.placeholder = 'เช่น 0812345678 (9-10 หลัก)';
-            pwInput.maxLength = 10;
-            pwInput.pattern = '[0-9]{9,10}';
-            pwHelp.style.display = 'block';
-            toggleBtn.style.display = 'none';
-            forgotLink.style.display = 'none';
-            loginBtnText.textContent = 'เข้าสู่ระบบและเริ่มใช้งาน';
-            pwInput.focus();
-          } else {
-            // CASE: Existing user (Admin / staff with normal password)
-            var u = res.data.user || {};
-            document.getElementById('userDisplayName').textContent = u.display_name || u.username || inputVal;
-            document.getElementById('userDisplayEmail').textContent = u.email || u.username || inputVal;
-
-            firstTimeNotice.style.display = 'none';
-            pwLabel.textContent = 'รหัสผ่าน';
-            pwInput.type = 'password';
-            pwInput.placeholder = 'กรอกรหัสผ่านของคุณ';
-            pwInput.removeAttribute('maxLength');
-            pwInput.removeAttribute('pattern');
-            pwHelp.style.display = 'none';
-            toggleBtn.style.display = 'block';
-            toggleBtn.textContent = '👁️';
-            forgotLink.style.display = 'inline';
-            loginBtnText.textContent = 'เข้าสู่ระบบ';
-            pwInput.focus();
-          }
-        } else {
-          showAlert(res.message || 'ไม่สามารถตรวจสอบข้อมูลได้', 'error');
-        }
-      } catch (err) {
-        nextBtn.disabled = false;
-        nextBtn.innerHTML = '<span>ถัดไป</span><span class="btn-icon">➔</span>';
-        showAlert(err.message || 'เกิดข้อผิดพลาดในการเชื่อมต่อ', 'error');
+        btn.innerHTML = EYE_OPEN_SVG;
       }
     }
 
     async function handleLogin(event) {
       event.preventDefault();
       clearAlert();
+      var username = document.getElementById('identityInput').value.trim();
       var password = document.getElementById('loginPassword').value.trim();
       var loginBtn = document.getElementById('loginBtn');
 
-      if (!password) {
-        showAlert('กรุณากรอกรหัสผ่านหรือเบอร์โทรศัพท์', 'error');
+      if (!username) {
+        showAlert('กรุณากรอกอีเมล เบอร์โทรศัพท์ หรือชื่อผู้ใช้', 'error');
         return;
       }
-
-      var username = (currentIdentityData && currentIdentityData.user && currentIdentityData.user.username) 
-        ? currentIdentityData.user.username 
-        : document.getElementById('identityInput').value.trim();
+      if (!password) {
+        showAlert('กรุณากรอกรหัสผ่าน', 'error');
+        return;
+      }
 
       loginBtn.disabled = true;
       loginBtn.innerHTML = '<span>กำลังเข้าสู่ระบบ...</span>';
@@ -661,53 +528,34 @@
             needs_onboarding: result.data.needs_onboarding,
             onboarding_completed: result.data.onboarding_completed,
             department: result.data.department || '',
-            phone: result.data.phone || password
+            phone: result.data.phone || ''
           });
 
-          // Check if onboarding required
           if (result.data.needs_onboarding || !result.data.onboarding_completed) {
-            // STEP 3: Switch to Onboarding Panel
             loginBtn.disabled = false;
-            loginBtn.innerHTML = '<span class="btn-icon">🔓</span><span id="loginBtnText">เข้าสู่ระบบ</span>';
-
+            loginBtn.innerHTML = '<span id="loginBtnText">เข้าสู่ระบบ</span>';
             document.getElementById('step-login').style.display = 'none';
             document.getElementById('step-onboard').style.display = 'block';
-
             document.getElementById('onboardEmail').value = result.data.email || username;
-            document.getElementById('onboardPhone').value = (result.data.phone || password).replace(/\D/g, '');
-
-            if (currentIdentityData && currentIdentityData.suggested_first_name) {
-              document.getElementById('onboardFirstName').value = currentIdentityData.suggested_first_name;
-              document.getElementById('onboardLastName').value = currentIdentityData.suggested_last_name || '';
-            } else if (currentIdentityData && currentIdentityData.suggested_name) {
-              var parts = currentIdentityData.suggested_name.split(' ');
-              document.getElementById('onboardFirstName').value = parts[0] || '';
-              document.getElementById('onboardLastName').value = parts.slice(1).join(' ') || '';
-            }
-
-            if (!document.getElementById('onboardFirstName').value) {
-              document.getElementById('onboardFirstName').focus();
-            } else {
-              document.getElementById('onboardDepartment').focus();
-            }
+            document.getElementById('onboardPhone').value = (result.data.phone || '').replace(/\D/g, '');
+            document.getElementById('onboardFirstName').focus();
             return;
           }
 
-          // Normal login redirect
           if (result.data.must_change_password) {
             window.location.href = 'change-password.html';
           } else {
             window.location.href = 'dashboard.html';
           }
         } else {
-          showAlert(result.message || 'รหัสผ่านหรือเบอร์โทรศัพท์ไม่ถูกต้อง', 'error');
+          showAlert(result.message || 'อีเมล/เบอร์โทรศัพท์ หรือรหัสผ่านไม่ถูกต้อง', 'error');
           loginBtn.disabled = false;
-          loginBtn.innerHTML = '<span class="btn-icon">🔓</span><span id="loginBtnText">เข้าสู่ระบบ</span>';
+          loginBtn.innerHTML = '<span id="loginBtnText">เข้าสู่ระบบ</span>';
         }
       } catch (err) {
         loginBtn.disabled = false;
-        loginBtn.innerHTML = '<span class="btn-icon">🔓</span><span id="loginBtnText">เข้าสู่ระบบ</span>';
-        showAlert(err.message || 'รหัสผ่านหรือเบอร์โทรศัพท์ไม่ถูกต้อง', 'error');
+        loginBtn.innerHTML = '<span id="loginBtnText">เข้าสู่ระบบ</span>';
+        showAlert(err.message || 'อีเมล/เบอร์โทรศัพท์ หรือรหัสผ่านไม่ถูกต้อง', 'error');
       }
     }
 

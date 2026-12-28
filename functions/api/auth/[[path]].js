@@ -15,9 +15,10 @@ export async function onRequest(context) {
 
   if (path === '/api/auth/login' && method === 'POST') {
     const body = await parseBody(request);
-    if (!body?.username || !body?.password) return error('กรุณากรอก username และ password');
+    if (!body?.username || !body?.password) return error('กรุณากรอกอีเมล/เบอร์โทรศัพท์ และรหัสผ่าน');
 
     const inputUsername = body.username.toLowerCase().trim();
+    const cleanPhoneInput = inputUsername.replace(/\D/g, '');
     const inputPassword = body.password.trim();
 
     let user = await dbFirst(env.DB,
@@ -25,8 +26,15 @@ export async function onRequest(context) {
       [inputUsername, inputUsername]
     );
 
+    if (!user && cleanPhoneInput.length >= 9 && cleanPhoneInput.length <= 10) {
+      user = await dbFirst(env.DB,
+        "SELECT * FROM users WHERE REPLACE(REPLACE(COALESCE(phone, ''), '-', ''), ' ', '') = ? AND active = 1",
+        [cleanPhoneInput]
+      );
+    }
+
     if (!user) {
-      return error('username/email หรือ password ไม่ถูกต้อง', 401);
+      return error('อีเมล/เบอร์โทรศัพท์ หรือรหัสผ่านไม่ถูกต้อง', 401);
     }
 
     // User exists, verify password
@@ -43,7 +51,7 @@ export async function onRequest(context) {
     }
 
     if (!valid) {
-      return error('username/email หรือ password ไม่ถูกต้อง', 401);
+      return error('อีเมล/เบอร์โทรศัพท์ หรือรหัสผ่านไม่ถูกต้อง', 401);
     }
 
     // Create session (8 hours)
