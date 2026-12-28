@@ -970,6 +970,25 @@ else renderNav();
         } catch (_e) { /* ignore */ }
     }
 
+    // Clean temporary cache-busting query param (_v) after hard refresh
+    try {
+        var curUrl = new URL(window.location.href);
+        if (curUrl.searchParams.has('_v')) {
+            curUrl.searchParams.delete('_v');
+            window.history.replaceState({}, '', curUrl.toString());
+        }
+    } catch (_e) {}
+
+    function hardReloadWithVersion(newVersion) {
+        try {
+            var nextUrl = new URL(window.location.href);
+            nextUrl.searchParams.set('_v', newVersion || String(Date.now()));
+            window.location.replace(nextUrl.toString());
+        } catch (_e) {
+            window.location.reload();
+        }
+    }
+
     function applyAutoUpdate(newVersion) {
         if (_reloading) return;
         try {
@@ -977,16 +996,20 @@ else renderNav();
             if (newVersion) sessionStorage.setItem('ppk_updating_to', newVersion);
         } catch (_e) {}
         _reloading = true;
-        showUpdateToast('🔄 พบอัปเดตเวอร์ชันใหม่ กำลังอัปเดตอัตโนมัติ...');
+        showUpdateToast('พบอัปเดตเวอร์ชันใหม่ กำลังล้างแคชและอัปเดตอัตโนมัติ...');
 
         var finish = function () {
             try {
                 if (newVersion) localStorage.setItem('ppk_app_version', newVersion);
             } catch (_e) {}
             setTimeout(function () {
-                window.location.reload();
-            }, 800);
+                hardReloadWithVersion(newVersion);
+            }, 600);
         };
+
+        if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+            try { navigator.serviceWorker.controller.postMessage({ type: 'CLEAR_CACHES' }); } catch (_e) {}
+        }
 
         if ('caches' in window) {
             caches.keys().then(function (names) {
@@ -1023,8 +1046,8 @@ else renderNav();
             navigator.serviceWorker.addEventListener('controllerchange', function () {
                 if (_reloading) return;
                 _reloading = true;
-                showUpdateToast('🔄 อัปเดตเวอร์ชันใหม่เรียบร้อย กำลังรีเฟรช...');
-                setTimeout(function () { window.location.reload(); }, 600);
+                showUpdateToast('อัปเดตเวอร์ชันใหม่เรียบร้อย กำลังรีเฟรช...');
+                setTimeout(function () { hardReloadWithVersion(String(Date.now())); }, 500);
             });
             if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
             reg.addEventListener('updatefound', function () {
@@ -1039,16 +1062,19 @@ else renderNav();
         }).catch(function (e) { console.warn('SW registration failed', e); });
     }
 
-    // Check for updates automatically: on load, every 5 mins, when returning to app, and on reconnect
-    setTimeout(checkVersionAndUpdate, 1500);
-    setInterval(checkVersionAndUpdate, 5 * 60 * 1000);
+    // Check for updates automatically: on load, every 3 mins, when returning from background/bfcache, and on reconnect
+    setTimeout(checkVersionAndUpdate, 1200);
+    setInterval(checkVersionAndUpdate, 3 * 60 * 1000);
     document.addEventListener('visibilitychange', function () {
         if (document.visibilityState === 'visible') checkVersionAndUpdate();
+    });
+    window.addEventListener('pageshow', function (e) {
+        if (e.persisted) checkVersionAndUpdate();
     });
     window.addEventListener('online', checkVersionAndUpdate);
 
     if (!document.querySelector('link[rel="manifest"]')) { var l = document.createElement('link'); l.rel = 'manifest'; l.href = '/manifest.json'; document.head.appendChild(l); }
-    if (!document.querySelector('meta[name="theme-color"]')) { var m = document.createElement('meta'); m.name = 'theme-color'; m.content = '#4f46e5'; document.head.appendChild(m); }
+    if (!document.querySelector('meta[name="theme-color"]')) { var m = document.createElement('meta'); m.name = 'theme-color'; m.content = '#0369A1'; document.head.appendChild(m); }
 })();
 
 /* ── Wrap & Enhance all <table> elements for Mobile Cards / Sticky Scroll ── */
