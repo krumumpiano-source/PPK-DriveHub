@@ -1544,6 +1544,10 @@ body.qr-page .content { padding: clamp(14px, 3vw, 20px); }
 
   .btn-sm,
   .btn-icon,
+  .btn-print,
+  .toggle-password,
+  .date-mode-pill,
+  .date-range-pill,
   .chip,
   .pbtn,
   .wsb,
@@ -1769,6 +1773,24 @@ body.qr-page .content { padding: clamp(14px, 3vw, 20px); }
 
 @media (max-width: 380px) {
   .sidebar { --sidebar-w: 100vw; width: 100vw; }
+}
+
+/* ── TOUCH TARGETS ON ALL TOUCH DEVICES (incl. Windows Tablet & iPad Landscape) ── */
+@media (pointer: coarse) {
+  .btn-sm,
+  .btn-icon,
+  .btn-print,
+  .toggle-password,
+  .date-mode-pill,
+  .date-range-pill,
+  .chip,
+  .pbtn,
+  .wsb,
+  .calendar-nav-btn,
+  .report-tab,
+  .tab-btn {
+    min-height: 44px;
+  }
 }
 
 /* ── PAGE FOOTER ────────────────────────────────────────── */

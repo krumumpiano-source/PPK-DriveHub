@@ -571,7 +571,7 @@
         let filteredResponses = [];
         let evaluatedDrivers = JSON.parse(localStorage.getItem('ppk_evaluated_drivers') || '{}');
         let isAdminUser = false;
-        let currentUser = null;
+        var currentUser = window.currentUser || null;
         let detailModalInstance = null;
 
         const nicknameMap = {
