@@ -6,7 +6,6 @@ const PUBLIC_PATHS = [
   '/api/auth/check-identity',
   '/api/auth/forgot-password',
   '/api/auth/reset-password',
-  '/api/auth/line',             // LINE Login OAuth + callback
   '/api/setup',
   '/api/check/daily',           // QR ตรวจสภาพ+แจ้งซ่อม
   '/api/usage/record',          // QR บันทึกใช้รถ

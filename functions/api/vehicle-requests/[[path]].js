@@ -2,7 +2,7 @@
 import {
   dbAll, dbFirst, dbRun, generateUUID, now, success, error,
   parseBody, requirePermission, writeAuditLog,
-  createNotification, sendLineMessage, uploadToR2, sendEmailViaGAS,
+  createNotification, uploadToR2, sendEmailViaGAS,
   sendRequestCreatedEmail, sendRequestCancelledEmail, sendRequestApprovedEmail
 } from '../../_helpers.js';
 
@@ -562,12 +562,6 @@ export async function onRequest(context) {
         `คิววันที่ ${row.date} ไป${row.destination} — รถ: ${carLabel}${isPooled}${notifyNotes}`);
     }
     const _closeQueueUrl = `https://ppk-drivehub.pages.dev/qr-usage-record.html?type=return&car_id=${body.assigned_car_id}&queue_id=${queueId}`;
-
-    if (driverCheck && driverCheck.line_id) {
-      await sendLineMessage(env, driverCheck.line_id, 
-        `🔔 จัดคิวงานเรียบร้อย${isPooled}\n📅 ${row.date} (${timeStart}-${timeEnd})\n🚗 รถ: ${carLabel}\n📍 ปลายทาง: ${row.destination}\n📋 ขอโดย: ${row.requester_name}${notifyNotes}`
-      );
-    }
 
     // Get requester email and send confirmation
     const requester = await dbFirst(env.DB, 'SELECT email, display_name, first_name FROM users WHERE id = ?', [row.requester_id]);

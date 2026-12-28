@@ -230,16 +230,6 @@
       border-color: #0A593E;
     }
 
-    .btn-line-action {
-      background: #06C755;
-      border-color: #06C755;
-      color: #FFFFFF;
-    }
-    .btn-line-action:hover {
-      background: #05B04B;
-      border-color: #05B04B;
-    }
-
     .divider {
       display: flex;
       align-items: center;
@@ -357,17 +347,10 @@
           </button>
         </form>
 
-        <div class="login-links" style="margin-top:14px;margin-bottom:4px;justify-content:center;gap:10px;">
+        <div class="login-links" style="margin-top:16px;margin-bottom:4px;justify-content:center;gap:10px;">
           <span>ยังไม่มีบัญชีผู้ใช้งาน?</span>
           <a href="register.html" class="btn-register">สมัครสมาชิกใหม่</a>
         </div>
-
-        <div class="divider"><span>หรือเข้าใช้งานด้วยช่องทางอื่น</span></div>
-
-        <button type="button" class="btn-action btn-line-action" onclick="window.location.href='/api/auth/line'">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 5.82 2 10.5c0 2.9 1.72 5.45 4.35 6.97-.19.71-.69 2.57-.79 2.97-.12.5.18.49.38.36.16-.1 2.52-1.71 3.54-2.4.81.12 1.65.18 2.52.18 5.52 0 10-3.82 10-8.08C22 5.82 17.52 2 12 2z"/></svg>
-          <span>เข้าสู่ระบบด้วย LINE</span>
-        </button>
       </div>
 
       <!-- STEP 2: LOGIN (PASSWORD OR PHONE NUMBER) -->
@@ -795,33 +778,6 @@
         showAlert(err.message || 'เกิดข้อผิดพลาดในการบันทึกข้อมูล', 'error');
       }
     }
-
-    // Handle LINE login callback via URL params
-    window.onload = function() {
-      var urlParams = new URLSearchParams(window.location.search);
-      var token = urlParams.get('token');
-      var userStr = urlParams.get('user');
-      var err = urlParams.get('error');
-
-      if (err === 'line_not_linked') {
-        showAlert('บัญชี LINE นี้ยังไม่ได้ผูกกับระบบ กรุณาติดต่อแอดมิน', 'error');
-      }
-
-      if (token && userStr) {
-        try {
-          var userObj = JSON.parse(decodeURIComponent(userStr));
-          API.setToken(token, true);
-          API.setUser(userObj);
-          if (userObj.must_change_password) {
-            window.location.href = 'change-password.html';
-          } else {
-            window.location.href = 'dashboard.html';
-          }
-        } catch (e) {
-          console.error(e);
-        }
-      }
-    };
   </script>
 
   <footer class="login-footer">
