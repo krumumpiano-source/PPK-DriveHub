@@ -42,18 +42,76 @@
     .fuel-panel { display: none; }
     .fuel-panel.active { display: block; }
 
+    .fuel-stepper {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .fuel-step-pill {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 6px;
+      min-height: 40px;
+      background: #FFFFFF;
+      border: 1.5px solid var(--color-border);
+      border-radius: var(--radius-md);
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--color-text-light);
+      cursor: pointer;
+      transition: border-color 0.14s, background 0.14s, color 0.14s;
+    }
+    .fuel-step-pill.active {
+      border-color: var(--color-primary);
+      background: var(--color-primary-bg);
+      color: var(--color-primary-dark);
+    }
+    .fuel-step-pill.done {
+      border-color: #AEE3CF;
+      background: var(--color-bg-success);
+      color: #0A593E;
+    }
+    .fuel-step-dot {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--color-bg-lighter);
+      color: var(--color-text-muted);
+      font-size: 0.72rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .fuel-step-pill.active .fuel-step-dot {
+      background: var(--color-primary);
+      color: #FFFFFF;
+    }
+    .fuel-step-pill.done .fuel-step-dot {
+      background: var(--color-success);
+      color: #FFFFFF;
+    }
+
+    .fuel-step-pane { display: none; }
+    .fuel-step-pane.active { display: block; }
+
     .fuel-card {
       background: #FFFFFF;
       border: 1px solid var(--color-border);
       border-radius: var(--radius-lg);
-      padding: 16px 18px;
-      margin-bottom: 12px;
+      padding: 16px;
+      margin-bottom: 10px;
     }
     .fuel-card-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
       margin-bottom: 12px;
       padding-bottom: 8px;
       border-bottom: 1px solid var(--color-border-light);
@@ -62,38 +120,59 @@
       font-size: 0.94rem;
       font-weight: 700;
       color: var(--color-text);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .fuel-step-num {
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      background: var(--color-primary-bg);
-      color: var(--color-primary-dark);
-      font-size: 0.76rem;
-      font-weight: 700;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
     }
 
     .fuel-grid-2 {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px 14px;
+      gap: 10px 12px;
     }
-    .fuel-grid-3 {
+    .fuel-row-compact {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 12px 14px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
     }
-    .fuel-card .form-group { margin-bottom: 0; }
-    .fuel-card .form-group + .form-group { margin-top: 12px; }
-    .fuel-grid-2 .form-group + .form-group,
-    .fuel-grid-3 .form-group + .form-group { margin-top: 0; }
+    .fuel-row-datetime {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 10px;
+    }
+    .fuel-card .form-group { margin-bottom: 10px; }
+    .fuel-card .form-group:last-child { margin-bottom: 0; }
+    .fuel-row-compact .form-group,
+    .fuel-row-datetime .form-group,
+    .fuel-grid-2 .form-group { margin-bottom: 0; }
+
+    .fuel-nav-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .fuel-nav-footer .btn { flex: 1; min-height: 46px; }
+    .fuel-nav-footer .btn-back { flex: 0 0 auto; min-width: 104px; }
+
+    .fuel-mini-summary {
+      background: var(--color-primary-bg);
+      border: 1px solid var(--color-primary-lighter);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.84rem;
+      color: var(--color-primary-dark);
+    }
+    .fuel-mini-summary strong { font-size: 1rem; font-variant-numeric: tabular-nums; }
+
+    @media (max-width: 600px) {
+      .fuel-grid-2 { grid-template-columns: 1fr; }
+      .fuel-card { padding: 14px; }
+      .fuel-step-pill { font-size: 0.74rem; padding: 7px 4px; gap: 4px; }
+    }
 
     .help-text {
       font-size: 0.76rem;
@@ -228,14 +307,20 @@
     </div>
 
     <div id="panelForm" class="fuel-panel active">
+    <div class="fuel-stepper" aria-label="ขั้นตอนการบันทึก">
+      <button type="button" class="fuel-step-pill active" id="stepPill1" onclick="goFuelStep(1)"><span class="fuel-step-dot">1</span><span>รถ/ผู้เบิก</span></button>
+      <button type="button" class="fuel-step-pill" id="stepPill2" onclick="goFuelStep(2)"><span class="fuel-step-dot">2</span><span>น้ำมัน/ไมล์</span></button>
+      <button type="button" class="fuel-step-pill" id="stepPill3" onclick="goFuelStep(3)"><span class="fuel-step-dot">3</span><span>ใบเสร็จ</span></button>
+    </div>
+
     <form id="fuelRecordForm">
-      <!-- การ์ด 1: รถ วันเวลา และผู้เบิก -->
-      <div class="fuel-card">
-        <div class="fuel-card-head">
-          <div class="fuel-card-title"><span class="fuel-step-num">1</span> รถ วันเวลา และผู้เบิก</div>
-          <button type="button" class="btn btn-secondary btn-sm" onclick="setDefaultDateTime()">ใช้เวลาตอนนี้</button>
-        </div>
-        <div class="fuel-grid-2">
+      <!-- ขั้นที่ 1: รถ วันเวลา และผู้เบิก -->
+      <div class="fuel-step-pane active" id="fuelStep1">
+        <div class="fuel-card">
+          <div class="fuel-card-head">
+            <div class="fuel-card-title">1. รถ วันเวลา และผู้เบิก</div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="setDefaultDateTime()">เวลาตอนนี้</button>
+          </div>
           <div class="form-group">
             <label for="carId">เลขทะเบียนรถ <span class="required">*</span></label>
             <select id="carId" required onchange="loadLastMileage(this.value)">
@@ -252,130 +337,137 @@
               <input type="checkbox" id="useManualDriver" onchange="toggleDriverManual()"> พิมพ์ชื่อผู้เบิกเอง
             </label>
           </div>
-          <div class="form-group">
-            <label for="date">วันที่เติม <span class="required">*</span></label>
-            <input type="date" id="date" required>
-            <div id="dateThaiDisplay" class="help-text"></div>
+          <div class="fuel-row-datetime">
+            <div class="form-group">
+              <label for="date">วันที่เติม <span class="required">*</span></label>
+              <input type="date" id="date" required>
+              <div id="dateThaiDisplay" style="display:none;"></div>
+            </div>
+            <div class="form-group">
+              <label for="time">เวลา <span class="required">*</span></label>
+              <input type="time" id="time" required step="60">
+            </div>
           </div>
-          <div class="form-group">
-            <label for="time">เวลาที่เติม <span class="required">*</span></label>
-            <input type="time" id="time" required step="60">
-          </div>
+        </div>
+        <div class="fuel-nav-footer">
+          <button type="button" class="btn btn-primary" onclick="nextFuelStep(2)">ถัดไป: ระบุน้ำมันและไมล์ →</button>
         </div>
       </div>
 
-      <!-- การ์ด 2: ยอดเติมน้ำมันและเลขไมล์ -->
-      <div class="fuel-card">
-        <div class="fuel-card-head">
-          <div class="fuel-card-title"><span class="fuel-step-num">2</span> ปริมาณน้ำมัน ยอดเงิน และเลขไมล์</div>
-          <button type="button" class="btn btn-secondary btn-sm" onclick="openFuelTypeModal()">จัดการประเภทน้ำมัน</button>
-        </div>
-        <div class="fuel-grid-2" style="margin-bottom:12px;">
+      <!-- ขั้นที่ 2: ยอดเติมน้ำมันและเลขไมล์ -->
+      <div class="fuel-step-pane" id="fuelStep2">
+        <div class="fuel-card">
+          <div class="fuel-card-head">
+            <div class="fuel-card-title">2. ปริมาณน้ำมัน ยอดเงิน และเลขไมล์</div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="openFuelTypeModal()">จัดการ</button>
+          </div>
           <div class="form-group">
             <label for="fuelType">ประเภทน้ำมัน <span class="required">*</span></label>
             <select id="fuelType" required>
               <option value="">-- เลือกประเภทน้ำมัน --</option>
             </select>
           </div>
-          <div class="form-group">
-            <label for="mileageBefore">เลขไมล์รถขณะเติม (กม.) <span class="required">*</span></label>
-            <input type="number" id="mileageBefore" inputmode="numeric" min="0" required placeholder="กรอกเลขไมล์หน้าปัด" oninput="updateFuelLiveBar()">
-            <div class="help-text" id="lastMileageHint" style="display:none;"></div>
+          <div class="fuel-row-compact" style="margin-bottom:10px;">
+            <div class="form-group">
+              <label for="liters">ปริมาณ (ลิตร) <span class="required">*</span></label>
+              <input type="number" id="liters" inputmode="decimal" step="0.01" min="0" required placeholder="0.00" oninput="onFuelNumberInput('liters')">
+            </div>
+            <div class="form-group">
+              <label for="pricePerLiter">ราคา/ลิตร (บาท) <span class="required">*</span></label>
+              <input type="number" id="pricePerLiter" inputmode="decimal" step="0.01" min="0" required placeholder="0.00" oninput="onFuelNumberInput('price')">
+            </div>
           </div>
+          <div class="fuel-row-compact">
+            <div class="form-group">
+              <label for="amount">เงินรวม (บาท) <span class="required">*</span></label>
+              <input type="number" id="amount" inputmode="decimal" step="0.01" min="0" required placeholder="0.00" oninput="onFuelNumberInput('amount')">
+            </div>
+            <div class="form-group">
+              <label for="mileageBefore">เลขไมล์ (กม.) <span class="required">*</span></label>
+              <input type="number" id="mileageBefore" inputmode="numeric" min="0" required placeholder="เลขไมล์หน้าปัด" oninput="updateFuelLiveBar()">
+            </div>
+          </div>
+          <div class="help-text" id="lastMileageHint" style="display:none;margin-top:6px;"></div>
+          <div class="calc-bar" id="fuelCalcBar">
+            <span id="fuelCalcText">พิมพ์ลิตรและราคา ระบบคำนวณยอดรวมให้อัตโนมัติ</span>
+            <button type="button" class="btn btn-info btn-sm" onclick="autoFillFuelAmount()">คำนวณ</button>
+          </div>
+          <div id="amountError" style="display:none;color:var(--color-danger-dark);font-size:0.84rem;margin-top:6px;font-weight:600;"></div>
         </div>
-
-        <div class="fuel-grid-3">
-          <div class="form-group">
-            <label for="liters">ปริมาณ (ลิตร) <span class="required">*</span></label>
-            <input type="number" id="liters" inputmode="decimal" step="0.01" min="0" required placeholder="0.00" oninput="onFuelNumberInput('liters')">
-          </div>
-          <div class="form-group">
-            <label for="pricePerLiter">ราคา/ลิตร (บาท) <span class="required">*</span></label>
-            <input type="number" id="pricePerLiter" inputmode="decimal" step="0.01" min="0" required placeholder="0.00" oninput="onFuelNumberInput('price')">
-          </div>
-          <div class="form-group">
-            <label for="amount">จำนวนเงินรวม (บาท) <span class="required">*</span></label>
-            <input type="number" id="amount" inputmode="decimal" step="0.01" min="0" required placeholder="0.00" oninput="onFuelNumberInput('amount')">
-          </div>
-        </div>
-        <div class="calc-bar" id="fuelCalcBar">
-          <span id="fuelCalcText">พิมพ์ปริมาณและราคาต่อลิตร ระบบจะช่วยคำนวณยอดรวมให้อัตโนมัติ</span>
-          <button type="button" class="btn btn-info btn-sm" onclick="autoFillFuelAmount()">คำนวณยอดรวม</button>
-        </div>
-        <div id="amountError" style="display:none;color:var(--color-danger-dark);font-size:0.84rem;margin-top:6px;font-weight:600;"></div>
-      </div>
-
-      <!-- การ์ด 3: แหล่งเบิกจ่ายและแนบใบเสร็จ -->
-      <div class="fuel-card">
-        <div class="fuel-card-head">
-          <div class="fuel-card-title"><span class="fuel-step-num">3</span> การเบิกจ่ายและรูปใบเสร็จ</div>
-        </div>
-        <div class="fuel-grid-2" style="margin-bottom:12px;">
-          <div class="form-group">
-            <label for="expenseType">แหล่งเบิกจ่าย <span class="required">*</span></label>
-            <select id="expenseType" required>
-              <option value="">-- เลือกแหล่งเบิกจ่าย --</option>
-              <option value="procurement">เบิกน้ำมันปกติด้วยใบสั่งจ่ายน้ำมัน</option>
-              <option value="official_travel">เติมระหว่างทางด้วยงบไปราชการ</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="purpose">วัตถุประสงค์ <span class="required">*</span></label>
-            <select id="purpose" required onchange="togglePurposeDetail()">
-              <option value="">-- เลือกวัตถุประสงค์ --</option>
-              <option value="school_passenger">ภารกิจโดยสารของโรงเรียน</option>
-              <option value="official_document">รับส่งเอกสารทางราชการ</option>
-              <option value="other">อื่นๆ</option>
-            </select>
-          </div>
-        </div>
-        <div class="form-group" id="purposeDetailGroup" style="display:none;margin-bottom:12px;">
-          <label for="purposeDetail">ระบุรายละเอียดวัตถุประสงค์ <span class="required">*</span></label>
-          <input type="text" id="purposeDetail" placeholder="ระบุรายละเอียด...">
-        </div>
-        <div class="form-group">
-          <label>แนบรูปใบเสร็จรับเงิน <span class="required">*</span></label>
-          <div class="file-upload" onclick="document.getElementById('receiptImage').click()">
-            <input type="file" id="receiptImage" accept="image/*">
-            <div class="file-upload-cta">แตะเพื่อถ่ายรูปหรือเลือกรูปใบเสร็จ (บังคับแนบ)</div>
-            <div class="file-preview" id="receiptImagePreview"></div>
-          </div>
+        <div class="fuel-nav-footer">
+          <button type="button" class="btn btn-secondary btn-back" onclick="goFuelStep(1)">← ย้อนกลับ</button>
+          <button type="button" class="btn btn-primary" onclick="nextFuelStep(3)">ถัดไป: แนบใบเสร็จ →</button>
         </div>
       </div>
 
-      <!-- ข้อมูลเอกสารเพิ่มเติม (พับเก็บได้) -->
-      <details class="fuel-optional">
-        <summary>
-          <span>ข้อมูลเอกสารเพิ่มเติม (ไม่บังคับ — เลขที่ใบเสร็จ, ปั๊มน้ำมัน, ผู้อนุมัติ)</span>
-          <span style="font-size:0.8rem;color:var(--color-primary);">แตะเพื่อกรอก ▾</span>
-        </summary>
-        <div class="fuel-optional-body">
-          <div class="fuel-grid-3">
+      <!-- ขั้นที่ 3: การเบิกจ่าย แนบใบเสร็จ และบันทึก -->
+      <div class="fuel-step-pane" id="fuelStep3">
+        <div class="fuel-mini-summary">
+          <span id="step3SummaryText">สรุปยอดเติมน้ำมัน</span>
+          <strong id="liveTotalDisplay">0.00 บาท</strong>
+        </div>
+        <div class="fuel-card">
+          <div class="fuel-card-head">
+            <div class="fuel-card-title">3. การเบิกจ่ายและรูปใบเสร็จ</div>
+          </div>
+          <div class="fuel-grid-2" style="margin-bottom:10px;">
             <div class="form-group">
-              <label for="documentNumber">เลขที่ใบเสร็จ / Sales Slip</label>
-              <input type="text" id="documentNumber" placeholder="เช่น INV-2569-0001">
+              <label for="expenseType">แหล่งเบิกจ่าย <span class="required">*</span></label>
+              <select id="expenseType" required>
+                <option value="procurement" selected>เบิกน้ำมันปกติด้วยใบสั่งจ่ายน้ำมัน</option>
+                <option value="official_travel">เติมระหว่างทางด้วยงบไปราชการ</option>
+              </select>
             </div>
             <div class="form-group">
-              <label for="gasStationName">สถานีบริการน้ำมัน</label>
-              <input type="text" id="gasStationName" placeholder="เช่น ปตท. สาขาพะเยา">
+              <label for="purpose">วัตถุประสงค์ <span class="required">*</span></label>
+              <select id="purpose" required onchange="togglePurposeDetail()">
+                <option value="school_passenger" selected>ภารกิจโดยสารของโรงเรียน</option>
+                <option value="official_document">รับส่งเอกสารทางราชการ</option>
+                <option value="other">อื่นๆ</option>
+              </select>
             </div>
-            <div class="form-group">
+          </div>
+          <div class="form-group" id="purposeDetailGroup" style="display:none;margin-bottom:10px;">
+            <label for="purposeDetail">ระบุรายละเอียดวัตถุประสงค์ <span class="required">*</span></label>
+            <input type="text" id="purposeDetail" placeholder="ระบุรายละเอียด...">
+          </div>
+          <div class="form-group">
+            <label>แนบรูปใบเสร็จรับเงิน <span class="required">*</span></label>
+            <div class="file-upload" onclick="document.getElementById('receiptImage').click()">
+              <input type="file" id="receiptImage" accept="image/*">
+              <div class="file-upload-cta">แตะเพื่อถ่ายรูปหรือเลือกรูปใบเสร็จ (บังคับแนบ)</div>
+              <div class="file-preview" id="receiptImagePreview"></div>
+            </div>
+          </div>
+        </div>
+
+        <details class="fuel-optional">
+          <summary>
+            <span>ข้อมูลเอกสารเพิ่มเติม (ไม่บังคับ)</span>
+            <span style="font-size:0.8rem;color:var(--color-primary);">แตะเพื่อกรอก ▾</span>
+          </summary>
+          <div class="fuel-optional-body">
+            <div class="fuel-grid-2">
+              <div class="form-group">
+                <label for="documentNumber">เลขที่ใบเสร็จ / Sales Slip</label>
+                <input type="text" id="documentNumber" placeholder="เช่น INV-2569-0001">
+              </div>
+              <div class="form-group">
+                <label for="gasStationName">สถานีบริการน้ำมัน</label>
+                <input type="text" id="gasStationName" placeholder="เช่น ปตท. สาขาพะเยา">
+              </div>
+            </div>
+            <div class="form-group" style="margin-top:10px;">
               <label for="signedSupplyChief">หัวหน้าพัสดุผู้อนุมัติ</label>
               <input type="text" id="signedSupplyChief" placeholder="ชื่อ-สกุล (ถ้ามี)">
             </div>
           </div>
-        </div>
-      </details>
+        </details>
 
-      <!-- แถบสรุปและปุ่มบันทึก -->
-      <div class="fuel-submit-bar">
-        <div class="fuel-live-total">
-          <span>ยอดเติมน้ำมันครั้งนี้</span>
-          <strong id="liveTotalDisplay">0.00 บาท</strong>
-        </div>
-        <div class="btn-row">
-          <button type="button" class="btn btn-secondary" id="cancelBtn">ล้างฟอร์ม</button>
-          <button type="submit" class="btn btn-primary btn-lg">บันทึกการเติมน้ำมัน</button>
+        <div class="fuel-nav-footer">
+          <button type="button" class="btn btn-secondary btn-back" onclick="goFuelStep(2)">← ย้อนกลับ</button>
+          <button type="button" class="btn btn-secondary" id="cancelBtn" style="flex:0 0 auto;display:none;">ล้างฟอร์ม</button>
+          <button type="submit" class="btn btn-primary">บันทึกการเติมน้ำมัน</button>
         </div>
       </div>
     </form>
@@ -677,6 +769,49 @@
         e.preventDefault();
         submitFuelRecord();
       });
+    }
+
+    var _currentFuelStep = 1;
+    function goFuelStep(step) {
+      _currentFuelStep = step;
+      [1, 2, 3].forEach(function (n) {
+        var pane = document.getElementById('fuelStep' + n);
+        var pill = document.getElementById('stepPill' + n);
+        if (pane) pane.classList.toggle('active', n === step);
+        if (pill) {
+          pill.classList.toggle('active', n === step);
+          pill.classList.toggle('done', n < step);
+        }
+      });
+      if (step === 3) {
+        updateFuelLiveBar();
+        var carSel = document.getElementById('carId');
+        var carText = (carSel && carSel.selectedIndex > 0) ? carSel.options[carSel.selectedIndex].text.split(' ')[0] : 'ยังไม่เลือกรถ';
+        var l = parseFloat(document.getElementById('liters').value) || 0;
+        var sumEl = document.getElementById('step3SummaryText');
+        if (sumEl) sumEl.textContent = carText + (l > 0 ? ' · ' + l.toFixed(2) + ' ลิตร' : '');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function nextFuelStep(target) {
+      if (target === 2) {
+        if (!document.getElementById('carId').value) {
+          showAlert('กรุณาเลือกเลขทะเบียนรถก่อนครับ', 'error');
+          return;
+        }
+      } else if (target === 3) {
+        if (!document.getElementById('fuelType').value) {
+          showAlert('กรุณาเลือกประเภทน้ำมันก่อนครับ', 'error');
+          return;
+        }
+        if (!(parseFloat(document.getElementById('liters').value) > 0) || !(parseFloat(document.getElementById('amount').value) > 0)) {
+          showAlert('กรุณากรอกปริมาณลิตรและจำนวนเงินก่อนครับ', 'error');
+          return;
+        }
+      }
+      document.getElementById('alertContainer').innerHTML = '';
+      goFuelStep(target);
     }
 
     function switchFuelTab(tab) {
