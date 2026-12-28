@@ -274,27 +274,78 @@
 
     .legend {
       display: flex;
-      gap: 20px;
+      gap: 12px;
       flex-wrap: wrap;
-      margin-bottom: 20px;
-      padding: 15px;
-      background: var(--color-bg-light);
+      margin-bottom: 10px;
+      padding: 6px 12px;
+      background: #FFFFFF;
+      border: 1px solid var(--color-border);
       border-radius: var(--radius-md);
     }
 
     .legend-item {
       display: flex;
       align-items: center;
-      gap: 8px;
-      font-size: 0.9em;
+      gap: 6px;
+      font-size: 0.76rem;
+      color: var(--color-text-muted);
+      font-weight: 500;
     }
 
     .legend-color {
-      width: 24px;
-      height: 24px;
-      border-radius: 4px;
-      border: 2px solid #ddd;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 1px solid rgba(15, 23, 42, 0.15);
+      flex-shrink: 0;
     }
+
+    .qm-chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .qm-chip {
+      min-height: 34px;
+      padding: 4px 10px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--color-border);
+      background: #FFFFFF;
+      color: var(--color-text);
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s, color 0.12s;
+    }
+    .qm-chip:hover,
+    .qm-chip.active {
+      background: var(--color-primary-bg);
+      border-color: var(--color-primary);
+      color: var(--color-primary-dark);
+    }
+    .qm-opt-details {
+      background: #FFFFFF;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      margin-top: 10px;
+      overflow: hidden;
+    }
+    .qm-opt-details summary {
+      list-style: none;
+      padding: 10px 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--color-text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .qm-opt-details summary::-webkit-details-marker { display: none; }
+    .qm-opt-details[open] summary { border-bottom: 1px solid var(--color-border-light); }
+    .qm-opt-body { padding: 12px; }
 
     .legend-color.past {
       background: var(--color-bg-gray);
@@ -1081,14 +1132,14 @@
       <!-- Actions Bar -->
       <div class="actions-bar">
         <div class="calendar-nav">
-          <button class="calendar-nav-btn" onclick="changeMonth(-1)">‹ เดือนก่อน</button>
+          <button class="calendar-nav-btn" onclick="changeMonth(-1)">‹ ก่อนหน้า</button>
           <button class="calendar-nav-btn" onclick="goToToday()">วันนี้</button>
-          <button class="calendar-nav-btn" onclick="changeMonth(1)">เดือนถัดไป ›</button>
+          <button class="calendar-nav-btn" onclick="changeMonth(1)">ถัดไป ›</button>
         </div>
         <div class="calendar-month-year" id="monthYear"></div>
-        <div style="display: flex; gap: 10px;">
-          <button class="btn btn-success" id="addQueueBtn" onclick="openCreateModal()">➕ เพิ่มคิว</button>
-          <button class="btn btn-secondary" onclick="loadQueues()">🔄 รีเฟรช</button>
+        <div style="display: flex; gap: 8px;">
+          <button class="btn btn-primary" id="addQueueBtn" onclick="openCreateModal()">+ เพิ่มคิว</button>
+          <button class="btn btn-secondary" onclick="loadQueues()">รีเฟรช</button>
         </div>
       </div>
 
@@ -1127,7 +1178,7 @@
             <input type="date" id="ganttDate" class="form-control" style="width:150px; text-align:center;" onchange="loadGantt()">
             <button class="btn btn-secondary" onclick="changeGanttDate(1)">วันถัดไป ›</button>
           </div>
-          <button class="btn btn-success" onclick="openCreateModal()">➕ เพิ่มคิว</button>
+          <button class="btn btn-primary" onclick="openCreateModal()">+ เพิ่มคิว</button>
         </div>
         <div style="overflow-x:auto; background:white; border:1px solid #eee; border-radius:8px;">
           <div id="ganttChart" style="min-width:800px; padding:20px;">
@@ -1141,7 +1192,7 @@
   <div id="createModal" class="modal-overlay" onclick="if(event.target === this) closeCreateModal()">
     <div class="modal" onclick="event.stopPropagation()">
       <div class="modal-header">
-        <span>➕ สร้างคิวใหม่</span>
+        <span>สร้างคิวรถใหม่</span>
         <button class="modal-close" onclick="closeCreateModal()" title="ปิด">×</button>
       </div>
       <form id="createQueueForm" onsubmit="handleCreateSubmit(event); return false;">
@@ -1149,7 +1200,7 @@
         <div class="stepper-container" id="createStepper">
           <div class="step-indicator active" onclick="goToCreateStep(1)" id="createStepInd1">
             <div class="step-circle">1</div>
-            <div class="step-label">ข้อมูลพื้นฐาน</div>
+            <div class="step-label">วันและเวลา</div>
           </div>
           <div class="step-indicator" onclick="goToCreateStep(2)" id="createStepInd2">
             <div class="step-circle">2</div>
@@ -1162,19 +1213,23 @@
         </div>
         
         <div class="form-section form-step active" id="createStep1">
-          <div class="form-section-title">📋 ข้อมูลพื้นฐาน</div>
+          <div class="form-section-title">1. วันและเวลาเดินทาง</div>
 
           <div class="form-group">
-            <label>ประเภทการสร้างคิว <span class="required">*</span></label>
             <div class="date-type-selector">
-              <button type="button" class="date-type-btn active" onclick="setDateType('single')">📅 วันเดียว</button>
-              <button type="button" class="date-type-btn" onclick="setDateType('range')">📆 ช่วงวันที่</button>
-              <button type="button" class="date-type-btn" onclick="setDateType('weekly')">🔄 รายสัปดาห์</button>
+              <button type="button" class="date-type-btn active" onclick="setDateType('single')">วันเดียว</button>
+              <button type="button" class="date-type-btn" onclick="setDateType('range')">ช่วงวันที่</button>
+              <button type="button" class="date-type-btn" onclick="setDateType('weekly')">รายสัปดาห์</button>
             </div>
           </div>
 
           <div id="singleDateGroup" class="form-group">
-            <label>วันที่ <span class="required">*</span></label>
+            <label>วันที่เดินทาง <span class="required">*</span></label>
+            <div class="qm-chip-row">
+              <button type="button" class="qm-chip" onclick="setQuickCreateDateOffset(0,this)">วันนี้</button>
+              <button type="button" class="qm-chip" onclick="setQuickCreateDateOffset(1,this)">พรุ่งนี้</button>
+              <button type="button" class="qm-chip" onclick="setQuickCreateDateOffset(2,this)">มะรืนนี้</button>
+            </div>
             <input type="date" id="create_date" required>
           </div>
 
@@ -1220,7 +1275,6 @@
           </div>
 
           <div class="quick-time-bar">
-            <span style="font-size:0.82rem; color:var(--color-text-muted); font-weight:600;">⚡ เวลาที่ใช้บ่อย:</span>
             <button type="button" class="quick-time-btn" onclick="setQuickCreateTime('08:00','16:30')">ทั้งวัน (08:00-16:30)</button>
             <button type="button" class="quick-time-btn" onclick="setQuickCreateTime('08:00','12:00')">ครึ่งเช้า (08:00-12:00)</button>
             <button type="button" class="quick-time-btn" onclick="setQuickCreateTime('13:00','16:30')">ครึ่งบ่าย (13:00-16:30)</button>
@@ -1233,29 +1287,22 @@
             <div>
               <label>เวลาสิ้นสุด</label>
               <input type="time" id="create_time_end">
-              <div class="help-text">ไม่บังคับ</div>
             </div>
           </div>
         </div>
 
         <div class="form-section form-step" id="createStep2">
-          <div class="form-section-title">🚗 ขั้นตอนที่ 2: เลือกรถและพนักงานขับรถ (ปุ่มสีเขียว = ว่างพร้อมใช้งาน)</div>
-
-          <div class="auto-suggest-bar">
-            <div style="flex:1; min-width:0;">
-              <div style="font-weight:700; color:var(--color-brand-deep); font-size:0.98rem;">✨ ไม่แน่ใจว่าจะจัดคันไหนหรือคนขับคนไหน?</div>
-              <div style="font-size:0.84rem; color:var(--color-primary);">กดปุ่มขวาเพื่อเลือก <strong>รถที่ว่าง</strong> และ <strong>คนขับที่ว่าง</strong> ให้อัตโนมัติทันที</div>
-            </div>
-            <button type="button" class="auto-suggest-btn" onclick="autoSelectAvailableForCreate()">
-              ✨ เลือกรถและคนขับที่ว่างให้อัตโนมัติ
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+            <div class="form-section-title" style="margin-bottom:0;">2. เลือกรถและคนขับ (สีเขียว = ว่าง)</div>
+            <button type="button" class="btn btn-primary btn-sm" onclick="autoSelectAvailableForCreate()">
+              จัดรถ + คนขับว่างอัตโนมัติ
             </button>
           </div>
           
           <div class="selection-card vehicle-card">
             <div class="selection-card-header">
-              <span class="selection-card-title">🚗 เลือกรถ</span>
+              <span class="selection-card-title">เลือกรถ</span>
               <span class="required">*</span>
-              <span class="selection-card-hint">(คลิกเพื่อเลือก / คลิกซ้ำเพื่อยกเลิก)</span>
             </div>
             <input type="hidden" id="create_car_id" required onchange="updateCarWarning('create_car_id', 'createCarWarning'); checkCreatePassengerCount();">
             <div id="create_car_grid" class="select-btn-grid"></div>
@@ -1274,22 +1321,21 @@
 
           <div class="selection-card driver-card">
             <div class="selection-card-header">
-              <span class="selection-card-title">👤 เลือกพนักงานขับรถ</span>
+              <span class="selection-card-title">เลือกพนักงานขับรถ</span>
               <span class="required">*</span>
-              <span class="selection-card-hint">(คลิกเพื่อเลือก / คลิกซ้ำเพื่อยกเลิก)</span>
             </div>
             <input type="hidden" id="create_driver_id" required>
             
             <div class="driver-group-section">
               <div class="driver-group-header">
-                <span class="driver-badge primary-badge">🟢 พนักงานขับรถหลัก</span>
+                <span class="driver-badge primary-badge">พนักงานขับรถหลัก</span>
               </div>
               <div id="create_driver_grid_primary" class="select-btn-grid"></div>
             </div>
 
-            <div class="driver-group-section" style="margin-top: 14px;">
+            <div class="driver-group-section" style="margin-top: 10px;">
               <div class="driver-group-header">
-                <span class="driver-badge reserve-badge">🔄 พนักงานขับรถสำรอง / อื่นๆ</span>
+                <span class="driver-badge reserve-badge">พนักงานขับรถสำรอง / อื่นๆ</span>
               </div>
               <div id="create_driver_grid_reserve" class="select-btn-grid"></div>
             </div>
@@ -1297,37 +1343,51 @@
         </div>
 
         <div class="form-section form-step" id="createStep3">
-          <div class="form-section-title">📝 ข้อมูลการใช้งาน</div>
-          <div class="form-group">
-            <label>ผู้ขอใช้รถ <span class="required">*</span></label>
-            <input type="text" id="create_requested_by" list="requesterSuggestions" required placeholder="ชื่อผู้ขอใช้รถ">
+          <div class="form-section-title">3. ผู้ขอ จุดหมาย และภารกิจ</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>ผู้ขอใช้รถ <span class="required">*</span></label>
+              <input type="text" id="create_requested_by" list="requesterSuggestions" required placeholder="ชื่อผู้ขอใช้รถ">
+            </div>
+            <div class="form-group">
+              <label>ผู้โดยสาร (คน) <span class="required">*</span></label>
+              <div class="qm-chip-row" style="margin-bottom:5px;">
+                <button type="button" class="qm-chip" onclick="quickSetCreatePax(1)">1</button>
+                <button type="button" class="qm-chip" onclick="quickSetCreatePax(2)">2</button>
+                <button type="button" class="qm-chip" onclick="quickSetCreatePax(4)">4</button>
+                <button type="button" class="qm-chip" onclick="quickSetCreatePax(8)">8</button>
+                <button type="button" class="qm-chip" onclick="quickSetCreatePax(10)">10</button>
+              </div>
+              <input type="number" id="create_passenger_count" min="0" required placeholder="จำนวนคน"
+                oninput="checkCreatePassengerCount()">
+              <div id="createPassengerWarning"
+                style="display: none; color: var(--color-warning); font-size: 0.84em; margin-top: 4px; font-weight: 600;"></div>
+            </div>
           </div>
-          <div class="form-group">
-            <label>เบอร์โทรผู้ขอใช้รถ</label>
-            <input type="tel" id="create_requester_phone" placeholder="เช่น 081-234-5678">
-          </div>
-          <div class="form-group">
-            <label>จำนวนผู้โดยสาร <span class="required">*</span></label>
-            <input type="number" id="create_passenger_count" min="0" required placeholder="จำนวนผู้โดยสาร"
-              oninput="checkCreatePassengerCount()">
-            <div id="createPassengerWarning"
-              style="display: none; color: var(--color-warning); font-size: 0.9em; margin-top: 5px; font-weight: 600;"></div>
-          </div>
+
           <div class="form-group">
             <label>จุดหมายปลายทาง <span class="required">*</span></label>
-            <input type="text" id="create_destination" required placeholder="ระบุจุดหมายปลายทาง">
+            <div class="qm-chip-row">
+              <button type="button" class="qm-chip" onclick="quickSetCreateDest('สพม.พะเยา')">สพม.พะเยา</button>
+              <button type="button" class="qm-chip" onclick="quickSetCreateDest('ศาลากลาง จ.พะเยา')">ศาลากลาง</button>
+              <button type="button" class="qm-chip" onclick="quickSetCreateDest('มหาวิทยาลัยพะเยา')">ม.พะเยา</button>
+              <button type="button" class="qm-chip" onclick="quickSetCreateDest('จ.เชียงราย')">เชียงราย</button>
+              <button type="button" class="qm-chip" onclick="quickSetCreateDest('สนามบินเชียงราย')">สนามบิน ชร.</button>
+              <button type="button" class="qm-chip" onclick="quickSetCreateDest('จ.เชียงใหม่')">เชียงใหม่</button>
+            </div>
+            <input type="text" id="create_destination" required placeholder="แตะเลือกด้านบน หรือพิมพ์จุดหมาย">
           </div>
+
           <div class="form-group">
-            <label>ภารกิจ <span class="required">*</span></label>
-            <textarea id="create_mission" rows="3" required placeholder="ระบุภารกิจหรือวัตถุประสงค์"></textarea>
-          </div>
-          <div class="form-group">
-            <label>หมายเหตุ</label>
-            <textarea id="create_notes" rows="2" placeholder="หมายเหตุเพิ่มเติม (ถ้ามี)"></textarea>
-          </div>
-          <div class="form-group">
-            <label>ประเภทภารกิจ</label>
-            <select id="create_purpose_category">
+            <label>ประเภทภารกิจ / รายละเอียด <span class="required">*</span></label>
+            <div class="qm-chip-row">
+              <button type="button" class="qm-chip" onclick="quickSetCreatePurpose('ราชการปกติ','ไปราชการ')">ราชการปกติ</button>
+              <button type="button" class="qm-chip" onclick="quickSetCreatePurpose('ประชุม','เข้าร่วมประชุม')">ประชุม</button>
+              <button type="button" class="qm-chip" onclick="quickSetCreatePurpose('อบรม','เข้าร่วมอบรม')">อบรม</button>
+              <button type="button" class="qm-chip" onclick="quickSetCreatePurpose('ศึกษาดูงาน','นำนักเรียนศึกษาดูงาน')">ศึกษาดูงาน</button>
+              <button type="button" class="qm-chip" onclick="quickSetCreatePurpose('อื่นๆ','รับ-ส่งนักเรียน')">รับ-ส่งนักเรียน</button>
+            </div>
+            <select id="create_purpose_category" style="display:none;">
               <option value="">-- ไม่ระบุ --</option>
               <option value="ราชการปกติ">ราชการปกติ</option>
               <option value="ประชุม">ประชุม</option>
@@ -1335,11 +1395,31 @@
               <option value="ศึกษาดูงาน">ศึกษาดูงาน</option>
               <option value="อื่นๆ">อื่นๆ</option>
             </select>
+            <textarea id="create_mission" rows="2" required placeholder="ระบุภารกิจหรือวัตถุประสงค์"></textarea>
           </div>
-          <div class="form-group">
-            <label>เลขที่คำสั่งเดินทาง</label>
-            <input type="text" id="create_travel_order_number" placeholder="เช่น คส. 123/2568">
-          </div>
+
+          <details class="qm-opt-details">
+            <summary>
+              <span>ข้อมูลเพิ่มเติม (ไม่บังคับ — เบอร์โทรผู้ขอ, เลขที่คำสั่ง, หมายเหตุ)</span>
+              <span style="color:var(--color-primary);">แตะเพื่อกรอก ▾</span>
+            </summary>
+            <div class="qm-opt-body">
+              <div class="form-row">
+                <div class="form-group">
+                  <label>เบอร์โทรผู้ขอใช้รถ</label>
+                  <input type="tel" id="create_requester_phone" placeholder="เช่น 081-234-5678">
+                </div>
+                <div class="form-group">
+                  <label>เลขที่คำสั่งเดินทาง</label>
+                  <input type="text" id="create_travel_order_number" placeholder="เช่น คส. 123/2569">
+                </div>
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label>หมายเหตุ</label>
+                <textarea id="create_notes" rows="2" placeholder="หมายเหตุเพิ่มเติม (ถ้ามี)"></textarea>
+              </div>
+            </div>
+          </details>
         </div>
 
         <div id="createProgressContainer" style="display: none;">
@@ -1353,10 +1433,10 @@
 
         
         <div class="stepper-footer" id="createStepperFooter">
-          <button type="button" class="btn btn-secondary" onclick="prevCreateStep()" id="createBtnPrev" style="display: none;">⬅️ ถอยกลับ</button>
+          <button type="button" class="btn btn-secondary" onclick="prevCreateStep()" id="createBtnPrev" style="display: none;">ย้อนกลับ</button>
           <button type="button" class="btn btn-secondary" onclick="closeCreateModal()" id="createBtnCancel">ยกเลิก</button>
-          <button type="button" class="btn btn-primary" onclick="nextCreateStep()" id="createBtnNext" style="display: none;">ถัดไป ➡️</button>
-          <button type="submit" class="btn btn-primary" id="createSubmitBtn" style="margin-left: auto; font-size: 1.05rem; padding: 12px 28px;">💾 บันทึกสร้างคิวรถ</button>
+          <button type="button" class="btn btn-primary" onclick="nextCreateStep()" id="createBtnNext" style="display: none;">ถัดไป</button>
+          <button type="submit" class="btn btn-primary" id="createSubmitBtn" style="margin-left: auto; font-size: 0.98rem; padding: 10px 24px;">บันทึกสร้างคิวรถ</button>
         </div>
                 
       </form>
@@ -2259,6 +2339,44 @@
         refreshLiveButtonAvailability('create');
         refreshLiveButtonAvailability('edit');
       }
+    }
+
+    function setQuickCreateDateOffset(daysOffset, btn) {
+      var d = new Date();
+      d.setDate(d.getDate() + daysOffset);
+      var iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      var el = document.getElementById('create_date');
+      if (el) {
+        el.value = iso;
+        if (el._flatpickr) el._flatpickr.setDate(iso, true);
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      if (btn && btn.parentElement) {
+        btn.parentElement.querySelectorAll('.qm-chip').forEach(function (c) { c.classList.toggle('active', c === btn); });
+      }
+      if (typeof refreshLiveButtonAvailability === 'function') {
+        refreshLiveButtonAvailability('create');
+      }
+    }
+
+    function quickSetCreatePax(n) {
+      var el = document.getElementById('create_passenger_count');
+      if (el) {
+        el.value = String(n);
+        if (typeof checkCreatePassengerCount === 'function') checkCreatePassengerCount();
+      }
+    }
+
+    function quickSetCreateDest(dest) {
+      var el = document.getElementById('create_destination');
+      if (el) el.value = dest;
+    }
+
+    function quickSetCreatePurpose(cat, defaultMission) {
+      var catEl = document.getElementById('create_purpose_category');
+      if (catEl) catEl.value = cat;
+      var mEl = document.getElementById('create_mission');
+      if (mEl && (!mEl.value || !mEl.value.trim())) mEl.value = defaultMission;
     }
 
     function setQuickCreateTime(start, end) {
