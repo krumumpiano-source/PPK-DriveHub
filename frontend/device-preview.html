@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Device Preview Studio — PPK DriveHub</title>
+  <link rel="stylesheet" href="common.css?v=20261228_field1">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-family);
+      background: #EEF2F5;
+      color: var(--color-text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Top Studio Toolbar ── */
+    .studio-bar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: #FFFFFF;
+      border-bottom: 1px solid var(--color-border);
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .studio-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--color-text);
+      padding-right: 12px;
+      border-right: 1px solid var(--color-border);
+      white-space: nowrap;
+    }
+    .studio-brand-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      background: var(--color-primary);
+      color: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .studio-brand-dot svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 2; fill: none; }
+
+    .studio-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      flex-wrap: wrap;
+    }
+    .studio-select {
+      width: auto !important;
+      min-width: 210px;
+      min-height: 36px !important;
+      padding: 6px 32px 6px 10px !important;
+      font-size: 0.85rem !important;
+      font-weight: 600;
+      border-radius: 6px !important;
+    }
+    .seg-group {
+      display: inline-flex;
+      background: #F1F5F9;
+      border: 1px solid var(--color-border);
+      border-radius: 7px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--color-text-muted);
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.14s, color 0.14s;
+    }
+    .seg-btn:hover { color: var(--color-text); }
+    .seg-btn.active {
+      background: #FFFFFF;
+      color: var(--color-primary-dark);
+      box-shadow: 0 1px 2px rgba(15,23,42,0.08);
+    }
+
+    .studio-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      min-height: 34px;
+      border-radius: 6px;
+      border: 1px solid var(--color-border);
+      background: #FFFFFF;
+      color: var(--color-text);
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      text-decoration: none;
+      transition: background 0.14s, border-color 0.14s;
+    }
+    .studio-btn:hover { background: #F8FAFC; border-color: #B8C4D0; text-decoration: none; }
+    .studio-btn-primary {
+      background: var(--color-primary);
+      border-color: var(--color-primary);
+      color: #FFFFFF;
+    }
+    .studio-btn-primary:hover { background: var(--color-primary-dark); border-color: var(--color-primary-dark); color: #FFFFFF; }
+
+    /* ── Quick Page Strip ── */
+    .quick-strip {
+      background: #FFFFFF;
+      border-bottom: 1px solid var(--color-border);
+      padding: 6px 18px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .quick-strip::-webkit-scrollbar { display: none; }
+    .quick-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--color-border);
+      background: #F8FAFC;
+      color: var(--color-text-muted);
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.12s;
+    }
+    .quick-pill:hover { border-color: var(--color-primary); color: var(--color-primary); }
+    .quick-pill.active {
+      background: var(--color-primary-bg);
+      border-color: var(--color-primary);
+      color: var(--color-primary-dark);
+    }
+
+    .studio-tip {
+      margin-left: auto;
+      font-size: 0.75rem;
+      color: var(--color-text-light);
+      white-space: nowrap;
+    }
+
+    /* ── Stage Canvas ── */
+    .stage {
+      flex: 1;
+      padding: 24px 20px 48px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 28px;
+    }
+
+    /* ── Device Card Wrapper ── */
+    .device-unit {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .device-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      gap: 10px;
+      padding: 0 4px;
+    }
+    .device-name {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--color-text);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .device-dim {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--color-text-light);
+      background: #FFFFFF;
+      border: 1px solid var(--color-border);
+      padding: 2px 7px;
+      border-radius: 5px;
+    }
+
+    /* ── Scaled Viewport Shell ── */
+    .device-bezel {
+      background: #182026;
+      padding: 12px;
+      border-radius: 28px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
+      border: 2px solid #2C363F;
+      position: relative;
+    }
+    .device-bezel.bezel-android {
+      border-radius: 22px;
+      padding: 10px;
+    }
+    .device-bezel.bezel-tablet {
+      border-radius: 22px;
+      padding: 14px;
+    }
+    .device-bezel.bezel-desktop {
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      border-radius: 10px;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    /* Top Notch / Camera / Browser Chrome */
+    .bezel-top-ios {
+      height: 22px;
+      background: #FFFFFF;
+      border-radius: 18px 18px 0 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      color: #0F172A;
+      position: relative;
+    }
+    .bezel-top-ios::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 5px;
+      transform: translateX(-50%);
+      width: 64px;
+      height: 14px;
+      background: #0F172A;
+      border-radius: 999px;
+    }
+
+    .bezel-top-android {
+      height: 20px;
+      background: #FFFFFF;
+      border-radius: 14px 14px 0 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      color: #0F172A;
+      position: relative;
+    }
+    .bezel-top-android::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 5px;
+      transform: translateX(-50%);
+      width: 10px;
+      height: 10px;
+      background: #0F172A;
+      border-radius: 50%;
+    }
+
+    .bezel-top-desktop {
+      height: 32px;
+      background: #F1F5F9;
+      border-bottom: 1px solid #DCE2E8;
+      display: flex;
+      align-items: center;
+      padding: 0 12px;
+      gap: 8px;
+    }
+    .win-dots { display: flex; gap: 5px; }
+    .win-dots span { width: 10px; height: 10px; border-radius: 50%; display: block; }
+    .win-dots span:nth-child(1) { background: #EF4444; }
+    .win-dots span:nth-child(2) { background: #F59E0B; }
+    .win-dots span:nth-child(3) { background: #10B981; }
+    .win-url {
+      flex: 1;
+      max-width: 420px;
+      margin: 0 auto;
+      background: #FFFFFF;
+      border: 1px solid #D8E0E8;
+      border-radius: 5px;
+      padding: 3px 10px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--color-text-light);
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .screen-clip {
+      overflow: hidden;
+      background: #FFFFFF;
+      position: relative;
+    }
+    .bezel-ios .screen-clip { border-radius: 0 0 18px 18px; }
+    .bezel-android .screen-clip { border-radius: 0 0 14px 14px; }
+    .bezel-tablet .screen-clip { border-radius: 10px; }
+
+    .screen-clip iframe {
+      border: none;
+      display: block;
+      transform-origin: top left;
+      background: #FFFFFF;
+    }
+  </style>
+</head>
+<body>
+  <header class="studio-bar">
+    <div class="studio-brand">
+      <span class="studio-brand-dot">
+        <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+      </span>
+      <span>PPK DriveHub Preview</span>
+    </div>
+
+    <div class="studio-controls">
+      <select id="pageSelect" class="studio-select" aria-label="เลือกหน้าที่ต้องการดู">
+        <option value="login.html">เข้าสู่ระบบ (login.html)</option>
+        <option value="dashboard.html">หน้าแรก / แดชบอร์ด (dashboard.html)</option>
+        <option value="queue-manage.html">จัดการคิวรถ (queue-manage.html)</option>
+        <option value="vehicle-request.html?v=2">ขอใช้รถ (vehicle-request.html)</option>
+        <option value="qr-hub.html">QR Hub ภาคสนาม (qr-hub.html)</option>
+        <option value="qr-scan.html">สแกน QR (qr-scan.html)</option>
+        <option value="repair.html">งานซ่อมบำรุง (repair.html)</option>
+        <option value="fuel-record.html">บันทึกเติมน้ำมัน (fuel-record.html)</option>
+        <option value="fuel-ledger.html">ทะเบียนควบคุมน้ำมัน (fuel-ledger.html)</option>
+        <option value="vehicles.html">ข้อมูลรถ (vehicles.html)</option>
+        <option value="drivers.html">ข้อมูลคนขับ (drivers.html)</option>
+        <option value="evaluate-trip.html">ประเมินโดยผู้ใช้บริการ (evaluate-trip.html)</option>
+        <option value="reports.html">รายงานและสถิติ (reports.html)</option>
+      </select>
+
+      <div class="seg-group" id="modeGroup">
+        <button type="button" class="seg-btn active" data-mode="all">เทียบทุกเครื่อง</button>
+        <button type="button" class="seg-btn" data-mode="iphone">iPhone</button>
+        <button type="button" class="seg-btn" data-mode="android">Android</button>
+        <button type="button" class="seg-btn" data-mode="ipad">iPad</button>
+        <button type="button" class="seg-btn" data-mode="tablet">Android Tablet</button>
+        <button type="button" class="seg-btn" data-mode="desktop">Desktop</button>
+      </div>
+
+      <button type="button" class="studio-btn" id="rotateBtn" title="สลับแนวตั้ง / แนวนอน">หมุนจอ (แนวตั้ง)</button>
+      <button type="button" class="studio-btn studio-btn-primary" id="reloadBtn">รีเฟรชทุกจอ</button>
+      <a class="studio-btn" id="openDirectBtn" href="login.html" target="_blank">เปิดแท็บเต็ม ↗</a>
+    </div>
+  </header>
+
+  <div class="quick-strip" id="quickStrip">
+    <button type="button" class="quick-pill active" data-page="login.html">Login</button>
+    <button type="button" class="quick-pill" data-page="dashboard.html">Dashboard</button>
+    <button type="button" class="quick-pill" data-page="queue-manage.html">จัดคิวรถ</button>
+    <button type="button" class="quick-pill" data-page="vehicle-request.html?v=2">ขอใช้รถ</button>
+    <button type="button" class="quick-pill" data-page="qr-hub.html">QR Hub</button>
+    <button type="button" class="quick-pill" data-page="qr-scan.html">สแกน QR</button>
+    <button type="button" class="quick-pill" data-page="repair.html">งานซ่อม</button>
+    <button type="button" class="quick-pill" data-page="vehicles.html">ข้อมูลรถ</button>
+    <button type="button" class="quick-pill" data-page="evaluate-trip.html">ประเมิน</button>
+    <span class="studio-tip">ล็อกอินแค่จอเดียว แล้วกด "รีเฟรชทุกจอ" จะล็อกอินพร้อมกันทุกเครื่องครับ</span>
+  </div>
+
+  <main class="stage" id="stage"></main>
+
+  <script>
+    var DEVICES = [
+      { id: 'iphone',  name: 'iPhone 15 Pro',          w: 393,  h: 852,  bezel: 'ios',     allScale: 0.72, focusScale: 0.92 },
+      { id: 'android', name: 'Android (Galaxy / Pixel)', w: 360,  h: 800,  bezel: 'android', allScale: 0.76, focusScale: 0.94 },
+      { id: 'ipad',    name: 'iPad Air',               w: 820,  h: 1180, bezel: 'tablet',  allScale: 0.50, focusScale: 0.74 },
+      { id: 'tablet',  name: 'Android Tablet',         w: 800,  h: 1280, bezel: 'tablet',  allScale: 0.48, focusScale: 0.70 },
+      { id: 'desktop', name: 'Desktop (1440×900)',     w: 1440, h: 900,  bezel: 'desktop', allScale: 0.62, focusScale: 0.85 }
+    ];
+
+    var state = {
+      page: 'login.html',
+      mode: 'all',
+      landscape: false
+    };
+
+    var stage = document.getElementById('stage');
+    var pageSelect = document.getElementById('pageSelect');
+    var openDirectBtn = document.getElementById('openDirectBtn');
+    var rotateBtn = document.getElementById('rotateBtn');
+
+    function renderStage() {
+      var list = state.mode === 'all'
+        ? DEVICES
+        : DEVICES.filter(function(d) { return d.id === state.mode; });
+
+      var html = '';
+      list.forEach(function(dev) {
+        var canRotate = dev.id !== 'desktop';
+        var w = (canRotate && state.landscape) ? dev.h : dev.w;
+        var h = (canRotate && state.landscape) ? dev.w : dev.h;
+
+        var scale = state.mode === 'all' ? dev.allScale : dev.focusScale;
+        // Clamp scale to fit current browser viewport width
+        var maxAvailW = Math.max(320, window.innerWidth - 72);
+        if (w * scale > maxAvailW) {
+          scale = +(maxAvailW / w).toFixed(3);
+        }
+
+        var boxW = Math.round(w * scale);
+        var boxH = Math.round(h * scale);
+
+        var topChrome = '';
+        if (dev.bezel === 'ios') {
+          topChrome = '<div class="bezel-top-ios"><span>09:41</span><span>5G 100%</span></div>';
+        } else if (dev.bezel === 'android') {
+          topChrome = '<div class="bezel-top-android"><span>09:41</span><span>5G 100%</span></div>';
+        } else if (dev.bezel === 'desktop') {
+          topChrome = '<div class="bezel-top-desktop">' +
+            '<div class="win-dots"><span></span><span></span><span></span></div>' +
+            '<div class="win-url">http://127.0.0.1:8788/' + state.page + '</div>' +
+            '</div>';
+        }
+
+        html += '<section class="device-unit">' +
+          '<div class="device-meta">' +
+            '<span class="device-name">' + dev.name + '</span>' +
+            '<span class="device-dim">' + w + ' × ' + h + 'px · ' + Math.round(scale * 100) + '%</span>' +
+          '</div>' +
+          '<div class="device-bezel bezel-' + dev.bezel + '">' +
+            topChrome +
+            '<div class="screen-clip" style="width:' + boxW + 'px;height:' + boxH + 'px;">' +
+              '<iframe src="' + state.page + '" ' +
+                'style="width:' + w + 'px;height:' + h + 'px;transform:scale(' + scale + ');" ' +
+                'title="' + dev.name + ' Preview"></iframe>' +
+            '</div>' +
+          '</div>' +
+        '</section>';
+      });
+
+      stage.innerHTML = html;
+      openDirectBtn.href = state.page;
+    }
+
+    function setPage(p) {
+      state.page = p;
+      pageSelect.value = p;
+      document.querySelectorAll('.quick-pill').forEach(function(btn) {
+        btn.classList.toggle('active', btn.getAttribute('data-page') === p);
+      });
+      renderStage();
+    }
+
+    pageSelect.addEventListener('change', function() {
+      setPage(pageSelect.value);
+    });
+
+    document.getElementById('quickStrip').addEventListener('click', function(e) {
+      var btn = e.target.closest('.quick-pill');
+      if (!btn) return;
+      setPage(btn.getAttribute('data-page'));
+    });
+
+    document.getElementById('modeGroup').addEventListener('click', function(e) {
+      var btn = e.target.closest('.seg-btn');
+      if (!btn) return;
+      state.mode = btn.getAttribute('data-mode');
+      document.querySelectorAll('#modeGroup .seg-btn').forEach(function(b) {
+        b.classList.toggle('active', b === btn);
+      });
+      renderStage();
+    });
+
+    rotateBtn.addEventListener('click', function() {
+      state.landscape = !state.landscape;
+      rotateBtn.textContent = state.landscape ? 'หมุนจอ (แนวนอน)' : 'หมุนจอ (แนวตั้ง)';
+      renderStage();
+    });
+
+    document.getElementById('reloadBtn').addEventListener('click', function() {
+      renderStage();
+    });
+
+    window.addEventListener('resize', function() {
+      renderStage();
+    });
+
+    renderStage();
+  </script>
+</body>
+</html>
