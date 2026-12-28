@@ -75,26 +75,22 @@
       padding: 2px 4px;
     }
 
-    /* 1-Tap Horizontal Chip Strip */
+    /* Clean Wrapping 1-Tap Chip Grid (Zero clipped half-words) */
     .chip-strip {
       display: flex;
+      flex-wrap: wrap;
       gap: 6px;
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-      scrollbar-width: none;
-      padding-bottom: 2px;
     }
-    .chip-strip::-webkit-scrollbar { display: none; }
     .tap-chip {
       flex: 0 0 auto;
-      min-height: 38px;
-      padding: 6px 12px;
+      min-height: 36px;
+      padding: 5px 10px;
       border-radius: var(--radius-md);
       border: 1.5px solid var(--color-border);
       background: var(--color-bg-light);
       color: var(--color-text);
       font-family: inherit;
-      font-size: 0.82rem;
+      font-size: 0.78rem;
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
@@ -109,11 +105,29 @@
       border-color: var(--color-primary);
       color: #FFFFFF;
     }
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 5px;
+      margin-top: 6px;
+    }
     .tap-chip.preset {
+      width: 100%;
       min-height: 34px;
-      padding: 4px 10px;
-      font-size: 0.76rem;
+      padding: 4px 2px;
+      font-size: 0.74rem;
       font-variant-numeric: tabular-nums;
+      text-align: center;
+    }
+    /* Remove ugly native number spinners for crisp fintech look */
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+      appearance: textfield;
     }
 
     /* Segmented 1-Tap Pills */
@@ -383,12 +397,12 @@
               <input type="number" id="amount" inputmode="decimal" step="0.01" min="0" required placeholder="0.00" oninput="onFuelNumberInput('amount')">
             </div>
           </div>
-          <div class="chip-strip" style="margin-top:6px;">
+          <div class="preset-grid">
             <button type="button" class="tap-chip preset" onclick="quickSetAmount(500)">500฿</button>
             <button type="button" class="tap-chip preset" onclick="quickSetAmount(1000)">1,000฿</button>
             <button type="button" class="tap-chip preset" onclick="quickSetAmount(1500)">1,500฿</button>
             <button type="button" class="tap-chip preset" onclick="quickSetAmount(2000)">2,000฿</button>
-            <button type="button" class="tap-chip preset" onclick="autoFillFuelAmount()" style="color:var(--color-primary);">คำนวณอัตโนมัติ</button>
+            <button type="button" class="tap-chip preset" onclick="autoFillFuelAmount()" style="color:var(--color-primary);border-color:var(--color-primary-lighter);background:var(--color-primary-bg);">คำนวณ</button>
           </div>
           <div id="amountError" style="display:none;color:var(--color-danger-dark);font-size:0.78rem;margin-top:4px;font-weight:600;"></div>
         </div>
