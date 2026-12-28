@@ -40,15 +40,27 @@
     .action-bar { display:flex;gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap; }
     .action-bar .btn { font-size:.85rem;padding:8px 16px; }
     .stats-grid { display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px; }
-    .stat-card { background:white;border:1px solid var(--color-border);border-radius:var(--radius-lg);box-shadow:var(--shadow-sm);padding:16px 14px;position:relative;overflow:hidden; }
-    .stat-card::before { content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--gradient-primary); }
-    .stat-card.warn::before { background:linear-gradient(90deg,#f59e0b,#d97706); }
-    .stat-card.danger::before { background:linear-gradient(90deg,#ef4444,#dc2626); }
-    .stat-card.success::before { background:linear-gradient(90deg,#10b981,#059669); }
-    .stat-card h3 { font-size:.72rem;font-weight:700;color:var(--color-text-muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px; }
-    .stat-card .value { font-size:1.8rem;font-weight:700;color:var(--color-primary);line-height:1.1;margin-bottom:3px; }
+    .stat-card { background:white;border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:14px 16px;position:relative; }
+    .stat-card h3 { font-size:.76rem;font-weight:600;color:var(--color-text-light);margin-bottom:6px; }
+    .stat-card .value { font-size:1.65rem;font-weight:700;color:var(--color-text);line-height:1.15;margin-bottom:3px;font-variant-numeric:tabular-nums; }
+    .stat-card.primary .value { color:var(--color-primary); }
+    .stat-card.success .value { color:var(--color-success); }
+    .stat-card.warn .value { color:var(--color-warning); }
+    .stat-card.danger .value { color:var(--color-danger); }
     .stat-card .unit { font-size:.78rem;color:var(--color-text-light); }
-    .stat-card .sub { font-size:.78rem;color:var(--color-text-muted);margin-top:4px; }
+    .stat-card .sub { font-size:.78rem;color:var(--color-text-muted);margin-top:4px;line-height:1.4; }
+    .exec-charts-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px; }
+    .exec-chart-card { background:#FFFFFF;border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:16px;min-width:0; }
+    .exec-chart-title { font-size:.92rem;font-weight:700;color:var(--color-text);margin-bottom:4px; }
+    .exec-chart-sub { font-size:.78rem;color:var(--color-text-light);margin-bottom:12px; }
+    .exec-chart-wrap { position:relative;height:260px;width:100%; }
+    .exec-alert-strip { display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:14px; }
+    .exec-alert-item { background:#FFFFFF;border:1px solid var(--color-border);border-radius:var(--radius-md);padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px; }
+    .exec-alert-item.is-warn { background:var(--color-bg-warning);border-color:#F6D59A;color:var(--color-warning-dark); }
+    .exec-alert-item.is-danger { background:var(--color-bg-danger);border-color:#F7C2BE;color:var(--color-danger-dark); }
+    .exec-alert-item.is-ok { background:var(--color-bg-success);border-color:#AEE3CF;color:#0A593E; }
+    .exec-alert-num { font-size:1.25rem;font-weight:700;font-variant-numeric:tabular-nums; }
+    @media(max-width:900px){ .exec-charts-grid{grid-template-columns:1fr;} }
     .report-section { background:white;border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:0;margin-bottom:14px;box-shadow:var(--shadow-sm);overflow:hidden; }
     .section-header { display:flex;align-items:center;justify-content:space-between;padding:14px 18px 12px;border-bottom:1px solid var(--color-border);background:var(--color-bg-lighter,#f8f9fa); }
     .section-title { font-size:.95rem;font-weight:700;color:var(--color-text); }
@@ -101,21 +113,22 @@
 <body>
   <div class="container">
     <div class="header">
-      <h1>📊 รายงาน</h1>
-      <p>ระบบจัดการยานพาหนะโรงเรียนพะเยาพิทยาคม 2569</p>
+      <h1>รายงานและสถิติผู้บริหาร</h1>
+      <p>สรุปภาพรวมงบประมาณ ประสิทธิภาพการใช้งานกองรถ เชื้อเพลิง ซ่อมบำรุง และประเด็นต้องติดตาม</p>
     </div>
     <div id="navigation"></div>
     <div class="content">
       <div id="alertContainer"></div>
 
       <div class="report-tabs">
-        <button class="report-tab active" onclick="switchTab('trips',this)">🚗 การใช้งานรถ</button>
-        <button class="report-tab" onclick="switchTab('drivers',this)">👤 พนักงานขับรถ</button>
-        <button class="report-tab" onclick="switchTab('fuel',this)">⛽ เชื้อเพลิง</button>
-        <button class="report-tab" onclick="switchTab('repairs',this)">🔧 ซ่อมบำรุง</button>
-        <button class="report-tab" onclick="switchTab('analytics',this)">📈 วิเคราะห์ความคุ้มค่า</button>
-        <button class="report-tab" onclick="switchTab('permit',this)">📝 เสนอเซ็นอนุมัติ</button>
-        <button class="report-tab" onclick="switchTab('word',this)">📄 เอกสาร Word</button>
+        <button class="report-tab active" onclick="switchTab('executive',this)">ภาพรวมผู้บริหาร</button>
+        <button class="report-tab" onclick="switchTab('trips',this)">การใช้งานรถ</button>
+        <button class="report-tab" onclick="switchTab('drivers',this)">พนักงานขับรถ</button>
+        <button class="report-tab" onclick="switchTab('fuel',this)">เชื้อเพลิง</button>
+        <button class="report-tab" onclick="switchTab('repairs',this)">ซ่อมบำรุง</button>
+        <button class="report-tab" onclick="switchTab('analytics',this)">วิเคราะห์ความคุ้มค่า</button>
+        <button class="report-tab" onclick="switchTab('permit',this)">เสนอเซ็นอนุมัติ</button>
+        <button class="report-tab" onclick="switchTab('word',this)">เอกสาร Word</button>
       </div>
 
       <div class="filter-panel">
@@ -162,9 +175,9 @@
       </div>
 
       <div class="action-bar">
-        <button class="btn btn-secondary" onclick="loadReport()">🔃 รีเฟรช</button>
-        <button class="btn btn-primary" onclick="exportExcel()">📊 Export Excel</button>
-        <button class="btn btn-secondary" onclick="printReport()">🖨️ พิมพ์ / PDF</button>
+        <button class="btn btn-secondary" onclick="loadReport()">รีเฟรชข้อมูล</button>
+        <button class="btn btn-primary" onclick="exportExcel()">ส่งออก Excel</button>
+        <button class="btn btn-secondary" onclick="printReport()">พิมพ์ / PDF</button>
       </div>
 
       <div id="reportLoading" class="loading-state" style="display:none">กำลังโหลดข้อมูล...</div>
@@ -173,10 +186,11 @@
   </div>
 
   <script>
-    var currentTab = 'trips';
-    var dateMode = 'day';
+    var currentTab = 'executive';
+    var dateMode = 'month';
     var rangeMode = 'single';
     var _lastPayload = null;
+    var _execCharts = [];
 
     /* ═══ เกณฑ์มาตรฐานอัตราสิ้นเปลือง (กม./ลิตร) ── ตรงกับ fuel-ledger.html ═══
        แก้ไขค่า default หรือเพิ่มทะเบียนรถแต่ละคันได้ที่นี่ */
@@ -204,6 +218,12 @@
       var ym = today.getFullYear() + '-' + pad(today.getMonth() + 1);
       document.getElementById('monthFrom').value = ym;
       document.getElementById('monthTo').value = ym;
+      // Default to current month for executive clarity
+      document.querySelectorAll('.date-mode-pill').forEach(function(p){
+        p.classList.toggle('active', p.textContent.trim() === 'เดือน');
+      });
+      document.getElementById('filter-day').style.display = 'none';
+      document.getElementById('filter-month').style.display = '';
       loadCarFilter();
       loadDriverFilter();
       updateFilterVisibility();
@@ -487,6 +507,7 @@
       _lastPayload=null;
       try {
         var html='';
+        if (currentTab==='executive') html=await renderExecutiveOverview();
         if (currentTab==='trips')   html=await renderTrips();
         if (currentTab==='drivers') html=await renderDrivers();
         if (currentTab==='fuel')    html=await renderFuel();
@@ -495,14 +516,246 @@
         if (currentTab==='word')    html=renderWordTab();
         if (currentTab==='analytics') html=await renderAnalytics();
         document.getElementById('reportContent').innerHTML=html;
+        if (currentTab==='executive' && window._renderExecChartsFn) { setTimeout(window._renderExecChartsFn, 50); }
         if (currentTab==='word') { setTimeout(_wUpdateLabel, 50); }
         if (currentTab==='analytics' && window.renderAnalyticsCharts) { setTimeout(window.renderAnalyticsCharts, 50); }
       } catch(e) {
         console.error(e);
-        document.getElementById('reportContent').innerHTML=emptyState('⚠️','โหลดข้อมูลไม่สำเร็จ: '+(e.message||''));
+        document.getElementById('reportContent').innerHTML=emptyState('!','โหลดข้อมูลไม่สำเร็จ: '+(e.message||''));
       } finally {
         document.getElementById('reportLoading').style.display='none';
       }
+    }
+
+    /* ═══ TAB 0: ภาพรวมผู้บริหาร (Executive Management Overview) ═══ */
+    async function renderExecutiveOverview() {
+      var range = getDateRange();
+      var q = buildQuery({ date_from: range.date_from, date_to: range.date_to });
+      var results = await Promise.all([
+        API.get('/api/reports/dashboard').catch(function(){ return {}; }),
+        API.get('/api/reports/vehicles' + q).catch(function(){ return {}; }),
+        API.get('/api/reports/trips' + q).catch(function(){ return {}; }),
+        API.get('/api/reports/fuel' + q).catch(function(){ return {}; }),
+        API.get('/api/reports/repairs' + q).catch(function(){ return {}; }),
+        API.get('/api/reports/driver-summary' + q).catch(function(){ return {}; })
+      ]);
+
+      var dash = (results[0] && results[0].data) ? results[0].data : {};
+      var vehicles = (results[1] && Array.isArray(results[1].data)) ? results[1].data : [];
+      var tripsPayload = (results[2] && results[2].data) ? results[2].data : {};
+      var fuelPayload = (results[3] && results[3].data) ? results[3].data : {};
+      var repPayload = (results[4] && results[4].data) ? results[4].data : {};
+      var drvPayload = (results[5] && results[5].data) ? results[5].data : {};
+
+      var tripRecs = preprocessTripsWithGaps(tripsPayload.records || []);
+      var tripSum = tripsPayload.summary || {};
+      var fuelSum = fuelPayload.summary || {};
+      var repRecs = repPayload.records || [];
+      var repSum = repPayload.summary || {};
+      var drivers = drvPayload.drivers || [];
+
+      // Compute accurate distance & mileage completeness per vehicle & overall
+      var totalKm = 0, missingRec = 0, anomalyTrips = 0;
+      var kmByCar = {};
+      tripRecs.forEach(function(rec) {
+        if (!rec._synthetic && (!rec.actual_departure || !rec.actual_return)) missingRec++;
+        if (rec.mileage_start != null && rec.mileage_end != null && rec.mileage_end >= rec.mileage_start) {
+          var d = rec.mileage_end - rec.mileage_start;
+          totalKm += d;
+          var plate = rec.license_plate || '-';
+          kmByCar[plate] = (kmByCar[plate] || 0) + d;
+        }
+        var issues = detectMileageAnomalies(rec, null);
+        if (issues.length) anomalyTrips++;
+      });
+
+      var totalFuelCost = Number(fuelSum.total_amount || 0);
+      var totalFuelLiters = Number(fuelSum.total_liters || 0);
+      var totalRepairCost = Number(repSum.total_cost || repRecs.reduce(function(s, r){ return s + Number(r.grand_total || r.cost || 0); }, 0));
+      var totalSpend = totalFuelCost + totalRepairCost;
+      var fuelPct = totalSpend > 0 ? Math.round((totalFuelCost / totalSpend) * 100) : 0;
+      var repPct = totalSpend > 0 ? (100 - fuelPct) : 0;
+      var costPerKm = totalKm > 0 ? (totalSpend / totalKm) : 0;
+
+      var avgKpl = Number(fuelSum.avg_consumption || 0);
+      if (!avgKpl && totalFuelLiters > 0 && totalKm > 0) avgKpl = totalKm / totalFuelLiters;
+      var fuelAnomalies = Number(fuelSum.anomaly_count || 0);
+
+      var vehInfo = dash.vehicles || {};
+      var totalVeh = Number(vehInfo.total || vehicles.length || 0);
+      var activeVeh = Number(vehInfo.active || vehicles.filter(function(v){ return v.status === 'active'; }).length || 0);
+      var maintVeh = Number(vehInfo.in_maintenance || 0);
+      var readinessPct = totalVeh > 0 ? Math.round((activeVeh / totalVeh) * 100) : 0;
+
+      var openRepairs = Number((dash.repairs_active && dash.repairs_active.total) || 0);
+      var unresolvedAlerts = Number(dash.alerts_unresolved || 0);
+      var totalTrips = Number(tripSum.total || tripRecs.filter(function(t){ return !t._synthetic; }).length || 0);
+      var completedTrips = Number(tripSum.completed || 0);
+      var completeRate = totalTrips > 0 ? Math.round((completedTrips / totalTrips) * 100) : 0;
+
+      // Prepare vehicle scorecard data
+      var scorecard = vehicles.map(function(v) {
+        var fCost = Number(v.total_fuel_cost || 0);
+        var rCost = Number(v.total_repair_cost || 0);
+        var sumCost = fCost + rCost;
+        var km = kmByCar[v.license_plate] || 0;
+        var cpk = km > 0 ? (sumCost / km) : 0;
+        var kpl = v.avg_consumption ? Number(v.avg_consumption) : (Number(v.total_fuel_liters || 0) > 0 && km > 0 ? km / Number(v.total_fuel_liters) : 0);
+        var thr = getKplThreshold(v.license_plate);
+        var flags = [];
+        if (v.status === 'maintenance' || v.status === 'under_repair') flags.push('กำลังซ่อม');
+        if (kpl > 0 && kpl < thr) flags.push('สิ้นเปลืองสูง');
+        if (rCost > 10000) flags.push('ค่าซ่อมสูง');
+        return {
+          license_plate: v.license_plate || '-',
+          model: ((v.brand || '') + ' ' + (v.model || '')).trim() || '-',
+          status: v.status || 'active',
+          trips: Number(v.trip_count || 0),
+          km: km,
+          liters: Number(v.total_fuel_liters || 0),
+          fuel_cost: fCost,
+          repair_count: Number(v.repair_count || 0),
+          repair_cost: rCost,
+          total_cost: sumCost,
+          cost_per_km: cpk,
+          kpl: kpl,
+          flags: flags
+        };
+      }).sort(function(a, b) { return b.total_cost - a.total_cost || b.trips - a.trips; });
+
+      _lastPayload = { tab: 'executive', payload: { scorecard: scorecard, drivers: drivers }, range: range };
+      var rl = getRangeLabel();
+
+      // 1. 6-KPI Executive Strip
+      var h = '<div class="stats-grid">';
+      h += statCard('ค่าใช้จ่ายรวมทั้งกองรถ', fmtMoney(totalSpend), 'บาท', 'น้ำมัน ' + fuelPct + '% (' + fmtMoney(totalFuelCost) + ') · ซ่อม ' + repPct + '% (' + fmtMoney(totalRepairCost) + ')', 'primary');
+      h += statCard('ต้นทุนเฉลี่ยต่อกิโลเมตร', costPerKm > 0 ? costPerKm.toFixed(2) : '-', 'บาท / กม.', totalKm > 0 ? 'คำนวณจากระยะทางจริง ' + fmtNum(totalKm) + ' กม.' : 'ยังไม่มีข้อมูลระยะทางในช่วงนี้');
+      h += statCard('ภารกิจและระยะทางรวม', fmtNum(totalTrips), 'เที่ยว · ' + fmtNum(totalKm) + ' กม.', 'เสร็จสิ้น ' + fmtNum(completedTrips) + ' เที่ยว (' + completeRate + '%)', 'success');
+      h += statCard('อัตราสิ้นเปลืองเฉลี่ย', avgKpl > 0 ? avgKpl.toFixed(2) : '-', 'กม. / ลิตร', 'น้ำมันรวม ' + fmtNum(totalFuelLiters.toFixed(1)) + ' ลิตร (เกณฑ์ ≥ 10 กม./ลิตร)', avgKpl > 0 && avgKpl < 10 ? 'warn' : '');
+      h += statCard('ความพร้อมใช้งานกองรถ', readinessPct + '%', activeVeh + ' / ' + totalVeh + ' คันพร้อมใช้', maintVeh > 0 ? 'กำลังซ่อมบำรุง ' + maintVeh + ' คัน' : 'รถทุกคันพร้อมปฏิบัติงาน', readinessPct < 80 ? 'warn' : 'success');
+      var totalIssues = anomalyTrips + fuelAnomalies + unresolvedAlerts + openRepairs;
+      h += statCard('ประเด็นต้องติดตาม', fmtNum(totalIssues), 'รายการ', 'ไมล์ผิดปกติ ' + anomalyTrips + ' · น้ำมัน ' + fuelAnomalies + ' · งานซ่อมค้าง ' + openRepairs, totalIssues > 0 ? 'warn' : 'success');
+      h += '</div>';
+
+      // 2. Management Action Alert Strip
+      h += '<div class="exec-alert-strip">';
+      h += '<div class="exec-alert-item ' + (missingRec > 0 ? 'is-warn' : 'is-ok') + '"><div><strong>วินัยการบันทึกไมล์</strong><div style="font-size:.76rem;opacity:.85;">เที่ยวที่ขาดบันทึกเวลาออกหรือกลับ</div></div><span class="exec-alert-num">' + fmtNum(missingRec) + '</span></div>';
+      h += '<div class="exec-alert-item ' + (fuelAnomalies > 0 ? 'is-danger' : 'is-ok') + '"><div><strong>รายการน้ำมันผิดปกติ</strong><div style="font-size:.76rem;opacity:.85;">อัตราสิ้นเปลืองหรือยอดเติมต้องตรวจ</div></div><span class="exec-alert-num">' + fmtNum(fuelAnomalies) + '</span></div>';
+      h += '<div class="exec-alert-item ' + (openRepairs > 0 ? 'is-warn' : 'is-ok') + '"><div><strong>งานซ่อมรอดำเนินการ</strong><div style="font-size:.76rem;opacity:.85;">ใบแจ้งซ่อมที่ยังไม่ปิดงาน</div></div><span class="exec-alert-num">' + fmtNum(openRepairs) + '</span></div>';
+      h += '<div class="exec-alert-item ' + (unresolvedAlerts > 0 ? 'is-danger' : 'is-ok') + '"><div><strong>แจ้งเตือนตรวจสภาพ</strong><div style="font-size:.76rem;opacity:.85;">รายการผิดปกติจากการตรวจประจำวัน</div></div><span class="exec-alert-num">' + fmtNum(unresolvedAlerts) + '</span></div>';
+      h += '</div>';
+
+      // 3. Visual Charts (Cost Structure & Utilization by Vehicle)
+      if (scorecard.length > 0) {
+        h += '<div class="exec-charts-grid">'
+          + '<div class="exec-chart-card"><div class="exec-chart-title">โครงสร้างค่าใช้จ่ายรายคัน (บาท)</div><div class="exec-chart-sub">เปรียบเทียบค่าน้ำมันและค่าซ่อมบำรุง' + (rl ? ' · ' + rl : '') + '</div><div class="exec-chart-wrap"><canvas id="execCostChart"></canvas></div></div>'
+          + '<div class="exec-chart-card"><div class="exec-chart-title">ปริมาณการใช้งานรายคัน (จำนวนเที่ยว / ระยะทาง)</div><div class="exec-chart-sub">ตรวจสอบสมดุลการจัดสรรรถแต่ละคัน</div><div class="exec-chart-wrap"><canvas id="execUtilChart"></canvas></div></div>'
+          + '</div>';
+      }
+
+      // 4. Vehicle Performance Scorecard Table
+      h += '<div class="report-section"><div class="section-header"><span class="section-title">สรุปประสิทธิภาพและต้นทุนรายคัน' + (rl ? ' (' + rl + ')' : '') + '</span><span style="font-size:.8rem;color:var(--color-text-light);">' + scorecard.length + ' คัน</span></div>';
+      if (!scorecard.length) {
+        h += emptyState('-', 'ไม่พบข้อมูลยานพาหนะในช่วงเวลาที่เลือก');
+      } else {
+        h += '<div class="section-body"><table class="report-table"><thead><tr>'
+          + '<th>ทะเบียนรถ</th><th>รุ่น / ยี่ห้อ</th><th>สถานะ</th><th style="text-align:right">เที่ยว</th><th style="text-align:right">ระยะทาง (กม.)</th>'
+          + '<th style="text-align:right">ค่าน้ำมัน (บาท)</th><th style="text-align:right">ค่าซ่อม (บาท)</th><th style="text-align:right">รวมค่าใช้จ่าย</th>'
+          + '<th style="text-align:right">บาท/กม.</th><th>อัตราสิ้นเปลือง</th><th>ข้อสังเกตบริหาร</th>'
+          + '</tr></thead><tbody>';
+        scorecard.forEach(function(v) {
+          h += '<tr>'
+            + '<td><span class="plate-badge">' + htmlEsc(v.license_plate) + '</span></td>'
+            + '<td>' + htmlEsc(v.model) + '</td>'
+            + '<td>' + statusBadge(v.status) + '</td>'
+            + '<td style="text-align:right" class="tabular-nums">' + fmtNum(v.trips) + '</td>'
+            + '<td style="text-align:right" class="tabular-nums">' + (v.km > 0 ? fmtNum(v.km) : '-') + '</td>'
+            + '<td style="text-align:right" class="tabular-nums">' + fmtMoney(v.fuel_cost) + '</td>'
+            + '<td style="text-align:right" class="tabular-nums">' + fmtMoney(v.repair_cost) + (v.repair_count > 0 ? ' <small style="color:var(--color-text-light)">(' + v.repair_count + ')</small>' : '') + '</td>'
+            + '<td style="text-align:right;font-weight:700;" class="tabular-nums">' + fmtMoney(v.total_cost) + '</td>'
+            + '<td style="text-align:right" class="tabular-nums">' + (v.cost_per_km > 0 ? v.cost_per_km.toFixed(2) : '-') + '</td>'
+            + '<td>' + (v.kpl > 0 ? kplReportBadge(v.kpl, v.license_plate) : '<span style="color:var(--color-text-light)">-</span>') + '</td>'
+            + '<td>' + (v.flags.length ? v.flags.map(function(fl){ return '<span class="badge badge-yellow">' + fl + '</span>'; }).join(' ') : '<span class="badge badge-green">ปกติ</span>') + '</td>'
+            + '</tr>';
+        });
+        h += '</tbody><tfoot><tr>'
+          + '<td colspan="3">รวมทั้งกองรถ (' + scorecard.length + ' คัน)</td>'
+          + '<td style="text-align:right">' + fmtNum(scorecard.reduce(function(s,v){return s+v.trips;},0)) + '</td>'
+          + '<td style="text-align:right">' + fmtNum(totalKm) + '</td>'
+          + '<td style="text-align:right">' + fmtMoney(totalFuelCost) + '</td>'
+          + '<td style="text-align:right">' + fmtMoney(totalRepairCost) + '</td>'
+          + '<td style="text-align:right">' + fmtMoney(totalSpend) + '</td>'
+          + '<td style="text-align:right">' + (costPerKm > 0 ? costPerKm.toFixed(2) : '-') + '</td>'
+          + '<td colspan="2">' + (avgKpl > 0 ? 'เฉลี่ย ' + avgKpl.toFixed(2) + ' กม./ลิตร' : '-') + '</td>'
+          + '</tr></tfoot></table></div>';
+      }
+      h += '</div>';
+
+      // 5. Driver Workload Summary (Top Drivers)
+      if (drivers.length > 0) {
+        h += '<div class="report-section"><div class="section-header"><span class="section-title">สรุปภาระงานพนักงานขับรถ' + (rl ? ' (' + rl + ')' : '') + '</span><span style="font-size:.8rem;color:var(--color-text-light);">' + drivers.length + ' คน</span></div>'
+          + '<div class="section-body"><table class="report-table"><thead><tr>'
+          + '<th>พนักงานขับรถ</th><th style="text-align:right">จำนวนเที่ยว</th><th style="text-align:right">เสร็จสิ้น</th><th style="text-align:right">ระยะทางรวม (กม.)</th><th style="text-align:right">วันลา</th><th>สถานะ</th>'
+          + '</tr></thead><tbody>';
+        drivers.forEach(function(d) {
+          h += '<tr>'
+            + '<td style="font-weight:600">' + htmlEsc(d.name || d.driver_name || '-') + '</td>'
+            + '<td style="text-align:right" class="tabular-nums">' + fmtNum(d.total_trips || d.trips || 0) + '</td>'
+            + '<td style="text-align:right" class="tabular-nums">' + fmtNum(d.completed_trips || d.completed || 0) + '</td>'
+            + '<td style="text-align:right" class="tabular-nums">' + fmtNum(d.total_km || 0) + '</td>'
+            + '<td style="text-align:right" class="tabular-nums">' + fmtNum(d.leave_days || 0) + '</td>'
+            + '<td>' + (d.fatigue_flag ? '<span class="badge badge-yellow">งานหนัก</span>' : '<span class="badge badge-green">ปกติ</span>') + '</td>'
+            + '</tr>';
+        });
+        h += '</tbody></table></div></div>';
+      }
+
+      // Register chart renderer
+      window._renderExecChartsFn = function() {
+        _execCharts.forEach(function(ch){ try { ch.destroy(); } catch(_e){} });
+        _execCharts = [];
+        if (typeof Chart === 'undefined' || !scorecard.length) return;
+        var top = scorecard.slice(0, 10);
+        var labels = top.map(function(v){ return v.license_plate; });
+        var c1 = document.getElementById('execCostChart');
+        if (c1) {
+          _execCharts.push(new Chart(c1.getContext('2d'), {
+            type: 'bar',
+            data: {
+              labels: labels,
+              datasets: [
+                { label: 'ค่าน้ำมัน (บาท)', data: top.map(function(v){ return Math.round(v.fuel_cost); }), backgroundColor: '#0284C7', borderRadius: 4 },
+                { label: 'ค่าซ่อมบำรุง (บาท)', data: top.map(function(v){ return Math.round(v.repair_cost); }), backgroundColor: '#D97706', borderRadius: 4 }
+              ]
+            },
+            options: {
+              responsive: true, maintainAspectRatio: false,
+              scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } },
+              plugins: { legend: { position: 'bottom' } }
+            }
+          }));
+        }
+        var c2 = document.getElementById('execUtilChart');
+        if (c2) {
+          _execCharts.push(new Chart(c2.getContext('2d'), {
+            type: 'bar',
+            data: {
+              labels: labels,
+              datasets: [
+                { label: 'จำนวนเที่ยว', data: top.map(function(v){ return v.trips; }), backgroundColor: '#0369A1', borderRadius: 4 }
+              ]
+            },
+            options: {
+              indexAxis: 'y',
+              responsive: true, maintainAspectRatio: false,
+              scales: { x: { beginAtZero: true, ticks: { precision: 0 } } },
+              plugins: { legend: { display: false } }
+            }
+          }));
+        }
+      };
+
+      return h;
     }
 
     /* ═══ TAB 1: การใช้งานรถ ═══════════════════════════════════════ */
@@ -817,10 +1070,34 @@
       if (!_lastPayload) { alert('ยังไม่มีข้อมูล'); return; }
       var t=_lastPayload.tab, p=_lastPayload.payload, r=_lastPayload.range;
       var ds=(r.date_from||'all')+'_'+(r.date_to||'all');
+      if (t==='executive') return exportExecutiveExcel(p,ds);
       if (t==='trips')   return exportTripsExcel(p,ds);
       if (t==='drivers') return exportDriversExcel(p,ds);
       if (t==='fuel')    return exportFuelExcel(p,ds);
       if (t==='repairs') return exportRepairsExcel(p,ds);
+    }
+
+    function exportExecutiveExcel(p, ds) {
+      var list = (p && p.scorecard) ? p.scorecard : [];
+      if (!list.length) { alert('ไม่มีข้อมูล'); return; }
+      var hdr = ['ทะเบียนรถ', 'รุ่น/ยี่ห้อ', 'สถานะ', 'จำนวนเที่ยว', 'ระยะทาง (กม.)', 'น้ำมัน (ลิตร)', 'ค่าน้ำมัน (บาท)', 'จำนวนซ่อม', 'ค่าซ่อม (บาท)', 'รวมค่าใช้จ่าย (บาท)', 'บาท/กม.', 'อัตราสิ้นเปลือง (กม./ลิตร)', 'ข้อสังเกตบริหาร'];
+      var rows = list.map(function(v) {
+        return [
+          v.license_plate, v.model, v.status, v.trips, v.km,
+          Number(v.liters || 0).toFixed(2), Number(v.fuel_cost || 0).toFixed(2),
+          v.repair_count, Number(v.repair_cost || 0).toFixed(2), Number(v.total_cost || 0).toFixed(2),
+          v.cost_per_km > 0 ? v.cost_per_km.toFixed(2) : '-',
+          v.kpl > 0 ? v.kpl.toFixed(2) : '-',
+          v.flags.length ? v.flags.join(', ') : 'ปกติ'
+        ];
+      });
+      if (typeof ExportUtils !== 'undefined' && ExportUtils.exportCSV) {
+        ExportUtils.exportCSV([hdr].concat(rows), 'executive_fleet_report_' + ds + '.csv');
+      } else {
+        var csv = '\uFEFF' + [hdr].concat(rows).map(function(r){ return r.map(function(c){ return '"' + String(c).replace(/"/g, '""') + '"'; }).join(','); }).join('\n');
+        var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'executive_fleet_report_' + ds + '.csv'; a.click();
+      }
     }
 
     function exportTripsExcel(p,ds) {
