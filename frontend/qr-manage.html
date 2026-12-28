@@ -143,7 +143,7 @@
     .stat-card .stat-value {
       font-size: 28px;
       font-weight: 700;
-      color: #0369A1;
+      color: var(--color-primary);
     }
 
     .stat-card .stat-label {
@@ -518,7 +518,7 @@
         var hubUrl = buildDriverHubUrl(d);
 
         card.innerHTML =
-          '<div style="font-size:11px;font-weight:600;color:#0369A1;margin-bottom:4px;">🪪 บัตรประจำตัวพนักงานขับรถ</div>' +
+          '<div style="font-size:11px;font-weight:600;color:var(--color-primary);margin-bottom:4px;">🪪 บัตรประจำตัวพนักงานขับรถ</div>' +
           '<div class="qr-card-title">' + title + '</div>' +
           '<div class="qr-card-sub">' + sub + statusBadge + '</div>' +
           '<div class="qr-code-wrapper"><div id="dqr-' + d.id + '"></div></div>' +
@@ -581,7 +581,7 @@
         var hubUrl = buildDriverHubUrl(d);
 
         item.innerHTML =
-          '<div style="font-size:12px;font-weight:700;color:#0369A1;margin-bottom:4px;">โรงเรียนพะเยาพิทยาคม — บัตรประจำตัวคนขับ</div>' +
+          '<div style="font-size:12px;font-weight:700;color:var(--color-primary);margin-bottom:4px;">โรงเรียนพะเยาพิทยาคม — บัตรประจำตัวคนขับ</div>' +
           '<div class="print-item-title">' + title + '</div>' +
           '<div class="print-item-sub">' + sub + '</div>' +
           '<div id="pdqr-' + d.id + '" style="display:inline-block;margin:8px 0;"></div>' +

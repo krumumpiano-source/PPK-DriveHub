@@ -331,7 +331,7 @@ export async function onRequest(context) {
         if (finalQueueId) {
           const qRow = await dbFirst(env.DB, 'SELECT requester_id, requested_by, destination, date FROM queue WHERE id = ?', [finalQueueId]);
           if (qRow && qRow.requester_id) {
-            const surveyUrl = `https://ppk-drivehub.pages.dev/qr-survey.html?queue_id=${finalQueueId}`;
+            const surveyUrl = `${url.origin}/qr-survey.html?queue_id=${finalQueueId}`;
             await createNotification(env.DB, qRow.requester_id, 'survey', `เดินทางเสร็จสิ้น โปรดประเมินคนขับ`,
               `การเดินทางวันที่ ${qRow.date} ไป${qRow.destination || ''} เสร็จสิ้นแล้ว โปรดให้คะแนนและประเมินพนักงานขับรถได้ที่นี่: ${surveyUrl}`);
           }

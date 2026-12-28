@@ -436,7 +436,7 @@
         } else if (dev.bezel === 'desktop') {
           topChrome = '<div class="bezel-top-desktop">' +
             '<div class="win-dots"><span></span><span></span><span></span></div>' +
-            '<div class="win-url">http://127.0.0.1:8788/' + state.page + '</div>' +
+            '<div class="win-url">' + window.location.origin + '/' + state.page + '</div>' +
             '</div>';
         }
 

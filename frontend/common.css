@@ -9,6 +9,7 @@
   --color-primary-light: #38BDF8;
   --color-primary-lighter: #BAE6FD;
   --color-primary-bg: #E0F2FE;
+  --color-brand-deep: #0C4A6E;
   --color-secondary: #0284C7;
   --color-secondary-dark: #0369A1;
 
@@ -1912,7 +1913,7 @@ body.qr-page .content { padding: clamp(14px, 3vw, 20px); }
   position: fixed;
   inset: 0;
   z-index: 999999;
-  background: #0C4A6E;
+  background: var(--color-brand-deep);
   display: flex;
   align-items: center;
   justify-content: center;

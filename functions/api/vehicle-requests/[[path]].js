@@ -561,7 +561,7 @@ export async function onRequest(context) {
       await createNotification(env.DB, driverUser.id, 'queue', `มีคิวใหม่${isPooled}`,
         `คิววันที่ ${row.date} ไป${row.destination} — รถ: ${carLabel}${isPooled}${notifyNotes}`);
     }
-    const _closeQueueUrl = `https://ppk-drivehub.pages.dev/qr-usage-record.html?type=return&car_id=${body.assigned_car_id}&queue_id=${queueId}`;
+    const _closeQueueUrl = `${url.origin}/qr-usage-record.html?type=return&car_id=${body.assigned_car_id}&queue_id=${queueId}`;
 
     // Get requester email and send confirmation
     const requester = await dbFirst(env.DB, 'SELECT email, display_name, first_name FROM users WHERE id = ?', [row.requester_id]);
