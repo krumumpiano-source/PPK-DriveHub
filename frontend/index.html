@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>PPK DriveHub</title>
-    <link rel="stylesheet" href="common.css">
+    <link rel="stylesheet" href="common.css?v=20261228_field1">
     <script src="config.js"></script>
     <script>window.API_BASE_URL = CONFIG.API_BASE_URL;</script>
     <script src="js/api.js"></script>
@@ -28,15 +28,19 @@
                             u.must_change_password = false;
                             u.mustChangePassword = false;
                             API.setUser(u);
+                            window.location.href = 'dashboard.html';
                             window.location.href = 'dashboard.html' + qs;
                             return;
                         }
                     } catch(e) {}
+                    window.location.href = 'change-password.html';
                     window.location.href = 'change-password.html' + qs;
                 } else {
+                    window.location.href = 'dashboard.html';
                     window.location.href = 'dashboard.html' + qs;
                 }
             } else {
+                window.location.href = 'login.html';
                 window.location.href = 'login.html' + qs;
             }
         })();

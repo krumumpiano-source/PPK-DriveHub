@@ -10,8 +10,8 @@
     window.API_BASE_URL = CONFIG.API_BASE_URL; // ใช้ค่าจาก config.js
     window.currentPage = 'register';
   </script>
-  <link rel="stylesheet" href="common.css">
-  <script src="js/api.js"></script><script src="common.js"></script>
+  <link rel="stylesheet" href="common.css?v=20261228_field1">
+  <script src="js/api.js"></script><script src="common.js?v=20261228_field1"></script>
   <style>
     * {
       margin: 0;
@@ -21,38 +21,43 @@
 
     body {
       font-family: var(--font-family);
-      background: var(--gradient-primary);
+      background: var(--color-bg-light);
       min-height: 100vh;
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 20px;
+      color: var(--color-text);
     }
 
     .register-container {
-      background: white;
-      border-radius: var(--radius-2xl);
-      box-shadow: var(--shadow-container);
-      max-width: 550px;
+      background: #FFFFFF;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-md);
+      max-width: 540px;
       width: 100%;
       overflow: hidden;
     }
 
     .register-header {
-      background: var(--gradient-primary);
-      color: white;
-      padding: 30px;
+      background: #FFFFFF;
+      color: var(--color-text);
+      padding: 26px 28px 18px;
       text-align: center;
+      border-bottom: 1px solid var(--color-border-light);
     }
 
     .register-header h1 {
-      font-size: 1.8em;
-      margin-bottom: 10px;
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: var(--color-text);
     }
 
     .register-header p {
-      font-size: 0.95em;
-      opacity: 0.95;
+      font-size: 0.86rem;
+      color: var(--color-text-light);
     }
 
     .register-body {

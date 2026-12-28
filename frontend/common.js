@@ -159,6 +159,50 @@ function initMenu() {
 }
 initMenu();
 
+/* ── CRISP VECTOR SVG ICON SYSTEM (Lucide-style 1.8px stroke) ── */
+var _PPK_ICONS = {
+    'home': '<path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/>',
+    'file-plus': '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/>',
+    'calendar': '<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
+    'clipboard': '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6"/><path d="M9 16h4"/>',
+    'qr': '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3z"/><path d="M20 14v3h-3"/><path d="M14 20h7"/>',
+    'fuel': '<path d="M3 22V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/><path d="M15 10h2a2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h0a1 1 0 0 0 1-1v-7l-3-3"/><path d="M2 22h14"/><rect x="6" y="8" width="6" height="4" rx="0.5"/>',
+    'receipt': '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1z"/><path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/>',
+    'book': '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+    'wrench': '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+    'bell': '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+    'search-check': '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="m8.5 11 1.7 1.7 3.3-3.4"/>',
+    'alert': '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+    'star': '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+    'scale': '<path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/>',
+    'file-text': '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/>',
+    'bar-chart': '<line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/>',
+    'trending-up': '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
+    'truck': '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',
+    'car': '<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>',
+    'user': '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+    'users': '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+    'shield': '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+    'key': '<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/>',
+    'settings': '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+    'gauge': '<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
+    'history': '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+    'database': '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/>',
+    'help': '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+    'logout': '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',
+    'menu': '<line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/>',
+    'chevron-down': '<polyline points="6 9 12 15 18 9"/>',
+    'arrow-left': '<line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>',
+    'check-circle': '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>',
+    'login': '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/>'
+};
+
+window.PPKIcon = function(name, extraClass) {
+    var body = _PPK_ICONS[name] || _PPK_ICONS['file-text'];
+    return '<span class="ppk-ico' + (extraClass ? ' ' + extraClass : '') + '" aria-hidden="true">' +
+        '<svg viewBox="0 0 24 24">' + body + '</svg></span>';
+};
+
 function renderQROnlyNavigation() {
     var carQuery = '';
     try {
@@ -168,13 +212,15 @@ function renderQROnlyNavigation() {
     } catch (e) {}
     var loggedIn = checkAuth();
     return '<div class="nav">' +
-        (carQuery ? '<a class="nav-btn" href="qr-hub.html' + carQuery + '" data-page="qr-hub">🚐 หน้าหลักรถ</a>' : '<a class="nav-btn" href="qr-scan.html" data-page="qr-scan">📷 สแกน QR</a>') +
-        '<a class="nav-btn" href="qr-usage-record.html' + carQuery + '" data-page="qr-usage-record">🚗 ใช้รถ</a>' +
-        '<a class="nav-btn" href="qr-fuel-record.html' + carQuery + '" data-page="qr-fuel-record">⛽ น้ำมัน</a>' +
-        '<a class="nav-btn" href="qr-daily-check.html' + carQuery + '" data-page="qr-daily-check">🔧 ตรวจสภาพ</a>' +
+        (carQuery
+            ? '<a class="nav-btn" href="qr-hub.html' + carQuery + '" data-page="qr-hub">' + PPKIcon('truck', 'ppk-ico-sm') + ' หน้าหลักรถ</a>'
+            : '<a class="nav-btn" href="qr-scan.html" data-page="qr-scan">' + PPKIcon('qr', 'ppk-ico-sm') + ' สแกน QR</a>') +
+        '<a class="nav-btn" href="qr-usage-record.html' + carQuery + '" data-page="qr-usage-record">' + PPKIcon('car', 'ppk-ico-sm') + ' ใช้รถ</a>' +
+        '<a class="nav-btn" href="qr-fuel-record.html' + carQuery + '" data-page="qr-fuel-record">' + PPKIcon('fuel', 'ppk-ico-sm') + ' น้ำมัน</a>' +
+        '<a class="nav-btn" href="qr-daily-check.html' + carQuery + '" data-page="qr-daily-check">' + PPKIcon('wrench', 'ppk-ico-sm') + ' ตรวจสภาพ</a>' +
         (loggedIn
-            ? '<a class="nav-btn" href="dashboard.html" style="background:#4338ca;color:white;border-color:#6366f1;">🏠 แอปหลัก</a>'
-            : '<a class="nav-btn" href="login.html" style="background:#4338ca;color:white;border-color:#6366f1;">🔐 เข้าสู่ระบบ</a>') +
+            ? '<a class="nav-btn nav-btn-app" href="dashboard.html">' + PPKIcon('home', 'ppk-ico-sm') + ' แอปหลัก</a>'
+            : '<a class="nav-btn nav-btn-app" href="login.html">' + PPKIcon('login', 'ppk-ico-sm') + ' เข้าสู่ระบบ</a>') +
         '</div>';
 }
 
@@ -188,36 +234,36 @@ function renderMobileBottomNav() {
     var items = [];
     if (isDriver && !hasPermission(['admin', 'super_admin'])) {
         items = [
-            { href: 'dashboard.html', page: 'dashboard', icon: '🏠', label: 'หน้าแรก' },
-            { href: 'driver-history.html', page: 'driver-history', icon: '📋', label: 'คิว/ลางาน' },
-            { href: 'qr-scan.html', page: 'qr-scan', icon: '📷', label: 'สแกน QR', cls: 'mbn-qr' },
-            { href: 'repair.html', page: 'repair', icon: '🔧', label: 'แจ้งซ่อม' }
+            { href: 'dashboard.html', page: 'dashboard', icon: 'home', label: 'หน้าแรก' },
+            { href: 'driver-history.html', page: 'driver-history', icon: 'clipboard', label: 'คิว/ลางาน' },
+            { href: 'qr-scan.html', page: 'qr-scan', icon: 'qr', label: 'สแกน QR', cls: 'mbn-qr' },
+            { href: 'repair.html', page: 'repair', icon: 'wrench', label: 'แจ้งซ่อม' }
         ];
     } else if (hasQueue || hasPermission(['admin', 'super_admin'])) {
         items = [
-            { href: 'dashboard.html', page: 'dashboard', icon: '🏠', label: 'หน้าแรก' },
-            { href: 'queue-manage.html', page: 'queue,queue-calendar', icon: '📅', label: 'จัดคิว' },
-            { href: 'vehicle-request.html?v=2', page: 'vehicle-request', icon: '📝', label: 'ขอใช้รถ' },
-            { href: hasRepair ? 'repair.html' : 'reports.html', page: hasRepair ? 'repair' : 'reports', icon: hasRepair ? '🔧' : '📊', label: hasRepair ? 'งานซ่อม' : 'รายงาน' }
+            { href: 'dashboard.html', page: 'dashboard', icon: 'home', label: 'หน้าแรก' },
+            { href: 'queue-manage.html', page: 'queue,queue-calendar', icon: 'calendar', label: 'จัดคิว' },
+            { href: 'vehicle-request.html?v=2', page: 'vehicle-request', icon: 'file-plus', label: 'ขอใช้รถ' },
+            { href: hasRepair ? 'repair.html' : 'reports.html', page: hasRepair ? 'repair' : 'reports', icon: hasRepair ? 'wrench' : 'bar-chart', label: hasRepair ? 'งานซ่อม' : 'รายงาน' }
         ];
     } else {
         items = [
-            { href: 'dashboard.html', page: 'dashboard', icon: '🏠', label: 'หน้าแรก' },
-            { href: 'vehicle-request.html?v=2', page: 'vehicle-request', icon: '📝', label: 'ขอใช้รถ' },
-            { href: 'evaluate-trip.html', page: 'evaluate-trip', icon: '⭐', label: 'ประเมิน' },
-            { href: 'notifications.html', page: 'notifications', icon: '🔔', label: 'แจ้งเตือน' }
+            { href: 'dashboard.html', page: 'dashboard', icon: 'home', label: 'หน้าแรก' },
+            { href: 'vehicle-request.html?v=2', page: 'vehicle-request', icon: 'file-plus', label: 'ขอใช้รถ' },
+            { href: 'evaluate-trip.html', page: 'evaluate-trip', icon: 'star', label: 'ประเมิน' },
+            { href: 'notifications.html', page: 'notifications', icon: 'bell', label: 'แจ้งเตือน' }
         ];
     }
 
     var html = '<nav class="mobile-bottom-nav" id="mobile-bottom-nav" aria-label="เมนูหลักมือถือ">';
     items.forEach(function (it) {
         html += '<a class="mbn-item' + (it.cls ? ' ' + it.cls : '') + '" href="' + it.href + '" data-page="' + it.page + '">' +
-            '<span class="mbn-icon">' + it.icon + '</span>' +
+            '<span class="mbn-icon">' + PPKIcon(it.icon) + '</span>' +
             '<span class="mbn-label">' + it.label + '</span>' +
             '</a>';
     });
     html += '<button type="button" class="mbn-item" id="mbn-more-btn" data-sidebar-toggle="1" aria-label="เมนูทั้งหมด">' +
-        '<span class="mbn-icon">&#9776;</span>' +
+        '<span class="mbn-icon">' + PPKIcon('menu') + '</span>' +
         '<span class="mbn-label">เมนู</span>' +
         '</button>';
     html += '</nav>';
@@ -226,7 +272,7 @@ function renderMobileBottomNav() {
 
 function _sidebarItem(href, page, icon, label) {
     return '<a class="sidebar-item" href="' + href + '" data-page="' + page + '">' +
-        '<span class="si-icon">' + icon + '</span>' +
+        '<span class="si-icon">' + PPKIcon(icon) + '</span>' +
         '<span class="si-label">' + label + '</span>' +
         '</a>';
 }
@@ -235,12 +281,12 @@ function _sidebarSection(title) {
     return '<div class="sidebar-section-title">' + title + '</div>';
 }
 
-function _sidebarGroupBegin(id, title, icon = '📁') {
+function _sidebarGroupBegin(id, title, icon) {
     return '<div class="sidebar-group" id="sg-' + id + '">' +
            '<button type="button" class="sidebar-group-header" aria-expanded="false" onclick="toggleSidebarGroup(\'' + id + '\')">' +
-           '<span class="si-icon">' + icon + '</span>' +
+           '<span class="si-icon">' + PPKIcon(icon || 'clipboard') + '</span>' +
            '<span class="si-label">' + title + '</span>' +
-           '<span class="si-chevron">▼</span>' +
+           '<span class="si-chevron">' + PPKIcon('chevron-down') + '</span>' +
            '</button>' +
            '<div class="sidebar-group-content" id="sg-content-' + id + '">';
 }
@@ -279,7 +325,7 @@ function renderNavigation() {
     var nav = '';
     // Brand
     nav += '<a class="sidebar-brand" href="dashboard.html">' +
-        '<div class="sidebar-brand-icon">🚐</div>' +
+        '<div class="sidebar-brand-icon">' + PPKIcon('truck') + '</div>' +
         '<div class="sidebar-brand-text">' +
         '<div class="sidebar-brand-title">PPK DriveHub</div>' +
         '<div class="sidebar-brand-sub">ระบบจัดการยานพาหนะ</div>' +
@@ -296,8 +342,8 @@ function renderNavigation() {
     nav += '<nav class="sidebar-nav">';
 
     // ── หน้าแรกและขอใช้รถ ──
-    nav += _sidebarItem('dashboard.html', 'dashboard', '🏠', 'หน้าแรก');
-    if (user.role !== 'driver') nav += _sidebarItem('vehicle-request.html?v=2', 'vehicle-request', '📝', 'ขอใช้รถ');
+    nav += _sidebarItem('dashboard.html', 'dashboard', 'home', 'หน้าแรก');
+    if (user.role !== 'driver') nav += _sidebarItem('vehicle-request.html?v=2', 'vehicle-request', 'file-plus', 'ขอใช้รถ');
 
     // ── 1. คิวและการใช้รถ ──
     var hasQueue = hasModulePermission('queue', 'edit') || hasPermission(['admin']);
@@ -308,53 +354,53 @@ function renderNavigation() {
     var canScanQR = hasUsage || hasRepair || user.role === 'driver' || hasPermission(['admin']);
 
     if (hasQueue || hasUsage || hasHistory || canScanQR) {
-        nav += _sidebarGroupBegin('queue', 'คิวและการใช้รถ', '📅');
-        if (hasQueue) nav += _sidebarItem('queue-manage.html', 'queue', '📅', 'จัดการคิวรถ');
-        if (hasUsage) nav += _sidebarItem('usage-log.html', 'usage-log', '📝', 'บันทึกการใช้รถ');
-        if (hasHistory) nav += _sidebarItem('driver-history.html', 'driver-history', '📋', 'คิวและประวัติส่วนตัว');
-        if (canScanQR) nav += _sidebarItem('qr-scan.html', 'qr-scan', '📱', 'สแกน QR Code');
+        nav += _sidebarGroupBegin('queue', 'คิวและการใช้รถ', 'calendar');
+        if (hasQueue) nav += _sidebarItem('queue-manage.html', 'queue', 'calendar', 'จัดการคิวรถ');
+        if (hasUsage) nav += _sidebarItem('usage-log.html', 'usage-log', 'clipboard', 'บันทึกการใช้รถ');
+        if (hasHistory) nav += _sidebarItem('driver-history.html', 'driver-history', 'history', 'คิวและประวัติส่วนตัว');
+        if (canScanQR) nav += _sidebarItem('qr-scan.html', 'qr-scan', 'qr', 'สแกน QR Code');
         nav += _sidebarGroupEnd();
     }
 
     // ── 2. ระบบน้ำมัน ──
     if (hasModulePermission('fuel', 'view') || hasPermission(['admin'])) {
-        nav += _sidebarGroupBegin('fuel', 'ระบบน้ำมัน', '⛽');
-        nav += _sidebarItem('fuel-record.html', 'fuel-record', '⛽', 'บันทึกเติมน้ำมัน');
-        nav += _sidebarItem('fuel-reconcile.html', 'fuel-reconcile', '📄', 'เปรียบเทียบบิลน้ำมัน');
-        nav += _sidebarItem('fuel-ledger.html', 'fuel-ledger', '📒', 'ทะเบียนควบคุมน้ำมัน');
+        nav += _sidebarGroupBegin('fuel', 'ระบบน้ำมัน', 'fuel');
+        nav += _sidebarItem('fuel-record.html', 'fuel-record', 'fuel', 'บันทึกเติมน้ำมัน');
+        nav += _sidebarItem('fuel-reconcile.html', 'fuel-reconcile', 'receipt', 'เปรียบเทียบบิลน้ำมัน');
+        nav += _sidebarItem('fuel-ledger.html', 'fuel-ledger', 'book', 'ทะเบียนควบคุมน้ำมัน');
         nav += _sidebarGroupEnd();
     }
 
     // ── 3. ระบบซ่อม ──
     if (hasRepair || isDriver) {
-        nav += _sidebarGroupBegin('repair', 'ระบบซ่อมและตรวจสภาพ', '🔧');
+        nav += _sidebarGroupBegin('repair', 'ระบบซ่อมและตรวจสภาพ', 'wrench');
         if (hasRepair) {
-            nav += _sidebarItem('repair.html', 'repair', '🔧', 'งานซ่อม');
-            nav += _sidebarItem('repair-history.html', 'repair-history', '📋', 'ประวัติซ่อม');
-            nav += _sidebarItem('maintenance-alerts.html', 'maintenance-alerts', '🔔', 'แจ้งเตือนครบกำหนด');
-            nav += _sidebarItem('repair-inspection.html', 'repair-inspection', '🔍', 'ตรวจสภาพ');
+            nav += _sidebarItem('repair.html', 'repair', 'wrench', 'งานซ่อม');
+            nav += _sidebarItem('repair-history.html', 'repair-history', 'history', 'ประวัติซ่อม');
+            nav += _sidebarItem('maintenance-alerts.html', 'maintenance-alerts', 'bell', 'แจ้งเตือนครบกำหนด');
+            nav += _sidebarItem('repair-inspection.html', 'repair-inspection', 'search-check', 'ตรวจสภาพ');
         } else if (isDriver) {
-            nav += _sidebarItem('repair.html', 'repair', '🔧', 'แจ้งซ่อม');
+            nav += _sidebarItem('repair.html', 'repair', 'wrench', 'แจ้งซ่อม');
         }
-        nav += _sidebarItem('incident.html', 'incident', '🚨', 'รายงานเหตุการณ์');
+        nav += _sidebarItem('incident.html', 'incident', 'alert', 'รายงานเหตุการณ์');
         nav += _sidebarGroupEnd();
     }
 
     // ── 4. ระบบประเมิน ──
-    nav += _sidebarGroupBegin('evaluation', 'ระบบประเมิน', '⭐');
-    nav += _sidebarItem('evaluation-guide.html', 'evaluation-guide', '📖', 'เกณฑ์และคำอธิบาย');
-    nav += _sidebarItem('evaluate-trip.html', 'evaluate-trip', '📝', 'ประเมินโดยผู้ใช้บริการ');
-    nav += _sidebarItem('driver-performance.html', 'driver-performance', '⚖️', 'ประเมินโดยกรรมการ/สถิติ');
-    nav += _sidebarItem('print-executive-summary.html', 'print-executive-summary', '📑', 'สรุปผลประเมินเสนอ ผอ.');
+    nav += _sidebarGroupBegin('evaluation', 'ระบบประเมิน', 'star');
+    nav += _sidebarItem('evaluation-guide.html', 'evaluation-guide', 'book', 'เกณฑ์และคำอธิบาย');
+    nav += _sidebarItem('evaluate-trip.html', 'evaluate-trip', 'file-plus', 'ประเมินโดยผู้ใช้บริการ');
+    nav += _sidebarItem('driver-performance.html', 'driver-performance', 'scale', 'ประเมินโดยกรรมการ/สถิติ');
+    nav += _sidebarItem('print-executive-summary.html', 'print-executive-summary', 'file-text', 'สรุปผลประเมินเสนอ ผอ.');
     nav += _sidebarGroupEnd();
 
     // ── 5. รายงานและสถิติ ──
     if (hasModulePermission('reports', 'view') || hasPermission(['admin'])) {
-        nav += _sidebarGroupBegin('reports', 'รายงานและสถิติ', '📊');
-        nav += _sidebarItem('reports.html', 'reports', '📊', 'รายงานและสถิติ');
-        nav += _sidebarItem('vehicle-timeline.html', 'vehicle-timeline', '🚗', 'ไทม์ไลน์รถ');
-        nav += _sidebarItem('executive-dashboard.html', 'executive-dashboard', '📈', 'Dashboard ผู้บริหาร');
-        nav += _sidebarItem('basic-info.html', 'basic-info', '📋', 'ข้อมูลรถและพนักงาน');
+        nav += _sidebarGroupBegin('reports', 'รายงานและสถิติ', 'bar-chart');
+        nav += _sidebarItem('reports.html', 'reports', 'bar-chart', 'รายงานและสถิติ');
+        nav += _sidebarItem('vehicle-timeline.html', 'vehicle-timeline', 'car', 'ไทม์ไลน์รถ');
+        nav += _sidebarItem('executive-dashboard.html', 'executive-dashboard', 'trending-up', 'Dashboard ผู้บริหาร');
+        nav += _sidebarItem('basic-info.html', 'basic-info', 'clipboard', 'ข้อมูลรถและพนักงาน');
         nav += _sidebarGroupEnd();
     }
 
@@ -362,55 +408,55 @@ function renderNavigation() {
     var hasVehicles = hasModulePermission('vehicles', 'view') || hasPermission(['admin']);
     var hasDrivers = hasModulePermission('drivers', 'view') || hasPermission(['admin']);
     if (hasVehicles || hasDrivers) {
-        nav += _sidebarGroupBegin('fleet', 'ยานพาหนะและคนขับ', '🚙');
-        if (hasVehicles) nav += _sidebarItem('vehicles.html', 'vehicles', '🚙', 'ข้อมูลรถ');
-        if (hasDrivers) nav += _sidebarItem('drivers.html', 'drivers', '👷', 'ข้อมูลพนักงานขับรถ');
-        if (hasVehicles) nav += _sidebarItem('tax-insurance.html', 'tax-insurance', '📄', 'ภาษี/ประกัน/ตรอ.');
-        if (hasVehicles) nav += _sidebarItem('qr-manage.html', 'qr-manage', '📱', 'จัดการ QR Code');
+        nav += _sidebarGroupBegin('fleet', 'ยานพาหนะและคนขับ', 'truck');
+        if (hasVehicles) nav += _sidebarItem('vehicles.html', 'vehicles', 'truck', 'ข้อมูลรถ');
+        if (hasDrivers) nav += _sidebarItem('drivers.html', 'drivers', 'users', 'ข้อมูลพนักงานขับรถ');
+        if (hasVehicles) nav += _sidebarItem('tax-insurance.html', 'tax-insurance', 'file-text', 'ภาษี/ประกัน/ตรอ.');
+        if (hasVehicles) nav += _sidebarItem('qr-manage.html', 'qr-manage', 'qr', 'จัดการ QR Code');
         nav += _sidebarGroupEnd();
     }
 
     // ── 6. ตั้งค่าส่วนตัว ──
-    nav += _sidebarGroupBegin('profile', 'ตั้งค่าส่วนตัว', '👤');
-    nav += _sidebarItem('profile.html', 'profile', '👤', 'โปรไฟล์ของฉัน');
-    nav += _sidebarItem('notifications.html', 'notifications', '🔔', 'การแจ้งเตือน');
-    nav += _sidebarItem('change-password.html', 'change-password', '🔑', 'เปลี่ยนรหัสผ่าน');
+    nav += _sidebarGroupBegin('profile', 'ตั้งค่าส่วนตัว', 'user');
+    nav += _sidebarItem('profile.html', 'profile', 'user', 'โปรไฟล์ของฉัน');
+    nav += _sidebarItem('notifications.html', 'notifications', 'bell', 'การแจ้งเตือน');
+    nav += _sidebarItem('change-password.html', 'change-password', 'key', 'เปลี่ยนรหัสผ่าน');
     nav += _sidebarGroupEnd();
 
     // ── 7. ผู้ดูแลระบบ ──
     if (hasPermission(['admin', 'super_admin'])) {
-        nav += _sidebarGroupBegin('admin', 'ผู้ดูแลระบบ', '🛡️');
+        nav += _sidebarGroupBegin('admin', 'ผู้ดูแลระบบ', 'shield');
         
-        nav += '<div class="sidebar-sub-label" style="padding-left: 20px;">ผู้ใช้งาน</div>';
-        nav += _sidebarItem('user-management.html', 'user-management', '👥', 'จัดการผู้ใช้');
+        nav += '<div class="sidebar-sub-label">ผู้ใช้งาน</div>';
+        nav += _sidebarItem('user-management.html', 'user-management', 'users', 'จัดการผู้ใช้');
 
-        nav += '<div class="sidebar-sub-label" style="padding-left: 20px;">ระบบ</div>';
-        nav += _sidebarItem('admin-settings.html', 'settings', '⚙️', 'ตั้งค่าระบบ');
-        nav += _sidebarItem('mileage-correction.html', 'mileage-correction', '🔧', 'แก้ไขเลขไมล์');
-        nav += _sidebarItem('audit-log.html', 'audit-log', '📜', 'บันทึกกิจกรรม');
-        nav += _sidebarItem('backup-recovery.html', 'backup-recovery', '💾', 'สำรอง/กู้คืน');
+        nav += '<div class="sidebar-sub-label">ระบบ</div>';
+        nav += _sidebarItem('admin-settings.html', 'settings', 'settings', 'ตั้งค่าระบบ');
+        nav += _sidebarItem('mileage-correction.html', 'mileage-correction', 'gauge', 'แก้ไขเลขไมล์');
+        nav += _sidebarItem('audit-log.html', 'audit-log', 'history', 'บันทึกกิจกรรม');
+        nav += _sidebarItem('backup-recovery.html', 'backup-recovery', 'database', 'สำรอง/กู้คืน');
         nav += _sidebarGroupEnd();
 
         // ── ดูมุมมองตามบทบาท ──
         nav += '<div class="sidebar-divider"></div>';
         nav += '<div class="sidebar-section-title">ดูมุมมองตามบทบาท</div>';
         nav += '<div class="role-preview-group">';
-        nav += '<button class="role-preview-btn" onclick="previewRole(\'admin\')"><span class="rp-icon">🛡️</span>ผู้ดูแลระบบ</button>';
-        nav += '<button class="role-preview-btn" onclick="previewRole(\'manager\')"><span class="rp-icon">📋</span>ผู้จัดการ</button>';
-        nav += '<button class="role-preview-btn" onclick="previewRole(\'driver\')"><span class="rp-icon">🚗</span>พนักงานขับรถ</button>';
-        nav += '<button class="role-preview-btn" onclick="previewRole(\'requester\')"><span class="rp-icon">📝</span>ผู้ขอใช้รถ</button>';
+        nav += '<button class="role-preview-btn" onclick="previewRole(\'admin\')"><span class="rp-icon">' + PPKIcon('shield') + '</span>ผู้ดูแลระบบ</button>';
+        nav += '<button class="role-preview-btn" onclick="previewRole(\'manager\')"><span class="rp-icon">' + PPKIcon('clipboard') + '</span>ผู้จัดการ</button>';
+        nav += '<button class="role-preview-btn" onclick="previewRole(\'driver\')"><span class="rp-icon">' + PPKIcon('car') + '</span>พนักงานขับรถ</button>';
+        nav += '<button class="role-preview-btn" onclick="previewRole(\'requester\')"><span class="rp-icon">' + PPKIcon('file-plus') + '</span>ผู้ขอใช้รถ</button>';
         nav += '</div>';
     }
 
     // ── ช่วยเหลือ ──
-    nav += _sidebarGroupBegin('help', 'ช่วยเหลือ', '❓');
-    nav += _sidebarItem('user-guide.html', 'user-guide', '📖', 'วิธีใช้งาน');
-    nav += _sidebarItem('glossary.html', 'glossary', '📚', 'อภิธานศัพท์');
+    nav += _sidebarGroupBegin('help', 'ช่วยเหลือ', 'help');
+    nav += _sidebarItem('user-guide.html', 'user-guide', 'book', 'วิธีใช้งาน');
+    nav += _sidebarItem('glossary.html', 'glossary', 'file-text', 'อภิธานศัพท์');
     nav += _sidebarGroupEnd();
 
     nav += '<div class="sidebar-divider"></div>';
     nav += '<a class="sidebar-item sidebar-item-logout" href="#" onclick="logout();return false;">' +
-        '<span class="si-icon">🚪</span><span class="si-label">ออกจากระบบ</span></a>';
+        '<span class="si-icon">' + PPKIcon('logout') + '</span><span class="si-label">ออกจากระบบ</span></a>';
 
     nav += '</nav>';
     return nav;
@@ -504,11 +550,12 @@ function renderNav() {
     // Build topbar
     var user = getCurrentUser();
     var initials = user ? (user.full_name || user.display_name || user.username || '?').charAt(0).toUpperCase() : '?';
-    var pageTitle = headerEl ? (headerEl.querySelector('h1') || {}).textContent || document.title : document.title;
+    var rawPageTitle = headerEl ? (headerEl.querySelector('h1') || {}).textContent || document.title : document.title;
+    var pageTitle = rawPageTitle.replace(/^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F\u200D\s]+/u, '').trim() || rawPageTitle;
     var topbar = document.createElement('div');
     topbar.className = 'topbar';
     topbar.innerHTML =
-        '<button class="topbar-hamburger" id="topbar-hamburger" aria-label="เมนู">&#9776;</button>' +
+        '<button class="topbar-hamburger" id="topbar-hamburger" aria-label="เมนู">' + PPKIcon('menu') + '</button>' +
         '<div class="topbar-title">' + escapeHtml(pageTitle) + '</div>' +
         '<div class="topbar-user">' +
         '<a href="profile.html" class="topbar-avatar" title="โปรไฟล์ของฉัน" style="text-decoration:none;">' + escapeHtml(initials) + '</a>' +
@@ -556,9 +603,11 @@ function renderNav() {
     setActiveMenu();
     renderFloatingQR();
     renderImpersonationBanner();
+    renderInAppBrowserBanner();
     updateMobileQueuePendingBadge();
 }
 
+function renderInAppBrowserBanner() {
 /* ── Mandatory PWA Install Gate (when opened via LINE / Messenger chat) ── */
 var _ppkDeferredInstallPrompt = null;
 window.addEventListener('beforeinstallprompt', function (e) {
@@ -609,6 +658,10 @@ function initMandatoryInstallGate() {
         if (isStandalone) return;
 
         var ua = navigator.userAgent || '';
+        var isInApp = /FBAN|FBAV|FB_IAB|Messenger|Line\//i.test(ua);
+        if (!isInApp) return;
+        if (sessionStorage.getItem('ppk_dismiss_inapp_banner') === '1') return;
+        if (document.getElementById('ppk-inapp-banner')) return;
         var isLine = /Line\//i.test(ua);
         var isMessenger = /FBAN|FBAV|FB_IAB|Messenger|Instagram/i.test(ua);
         var isInAppChat = isLine || isMessenger;
@@ -616,6 +669,27 @@ function initMandatoryInstallGate() {
         var isAndroid = /Android/i.test(ua);
         var isMobile = isIOS || isAndroid || /Mobile/i.test(ua);
 
+        var appName = /Line\//i.test(ua) ? 'LINE' : 'Messenger';
+        var banner = document.createElement('div');
+        banner.id = 'ppk-inapp-banner';
+        banner.className = 'ppk-inapp-banner';
+        banner.innerHTML =
+            '<div class="ppk-inapp-banner-text">' +
+            '📱 กำลังเปิดผ่าน <strong>' + appName + '</strong> — แนะนำแตะ <strong>⋯</strong> มุมขวาบน เลือก <strong>"เปิดในเบราว์เซอร์"</strong> เพื่อใช้งานและพิมพ์เอกสารได้เต็มรูปแบบ' +
+            '</div>' +
+            '<button type="button" class="ppk-inapp-banner-close" aria-label="ปิดคำแนะนำ">✕</button>';
+        banner.querySelector('.ppk-inapp-banner-close').addEventListener('click', function () {
+            try { sessionStorage.setItem('ppk_dismiss_inapp_banner', '1'); } catch (_e) {}
+            banner.remove();
+        });
+        var mainArea = document.querySelector('.main-area');
+        var topbar = mainArea ? mainArea.querySelector('.topbar') : null;
+        if (mainArea && topbar && topbar.nextSibling) {
+            mainArea.insertBefore(banner, topbar.nextSibling);
+        } else if (mainArea) {
+            mainArea.insertBefore(banner, mainArea.firstChild);
+        } else {
+            document.body.insertBefore(banner, document.body.firstChild);
         var params = new URLSearchParams(window.location.search);
         var ref = document.referrer || '';
         var cameFromChat = params.get('install_required') === '1' ||
@@ -871,6 +945,33 @@ function renderFloatingQR() {
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', renderNav);
 else renderNav();
 
+/* ── PWA: register service worker + inject manifest ── */
+(function(){
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.register('/sw.js').then(function(reg){
+      // When a new SW takes control (after our v8→v9 cache strategy upgrade or any future update),
+      // reload once so the page picks up fresh JS/CSS immediately on mobile.
+      var refreshed=false;
+      navigator.serviceWorker.addEventListener('controllerchange',function(){
+        if(refreshed)return;
+        refreshed=true;
+        window.location.reload();
+      });
+      // If a waiting worker exists, tell it to activate immediately
+      if(reg.waiting)reg.waiting.postMessage({type:'SKIP_WAITING'});
+      reg.addEventListener('updatefound',function(){
+        var nw=reg.installing;
+        if(!nw)return;
+        nw.addEventListener('statechange',function(){
+          if(nw.state==='installed'&&navigator.serviceWorker.controller){
+            nw.postMessage({type:'SKIP_WAITING'});
+          }
+        });
+      });
+    }).catch(function(e){console.warn('SW registration failed',e)});
+  }
+  if(!document.querySelector('link[rel="manifest"]')){var l=document.createElement('link');l.rel='manifest';l.href='/manifest.json';document.head.appendChild(l)}
+  if(!document.querySelector('meta[name="theme-color"]')){var m=document.createElement('meta');m.name='theme-color';m.content='#6366f1';document.head.appendChild(m)}
 /* ── PWA: register service worker + inject manifest + Auto-Update system ── */
 (function () {
     var _swReg = null;

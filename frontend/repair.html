@@ -12,8 +12,8 @@
   </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
   <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.js"></script>
-  <link rel="stylesheet" href="common.css">
-  <script src="js/api.js"></script><script src="common.js"></script>
+  <link rel="stylesheet" href="common.css?v=20261228_field1">
+  <script src="js/api.js"></script><script src="common.js?v=20261228_field1"></script>
   <style>
     /* Horizontal Stepper */
     .stepper{display:flex;align-items:flex-start;margin:.75rem 0 .5rem;position:relative}
@@ -24,7 +24,7 @@
     .stepper-step.active::before{background:var(--color-primary)}
     .stepper-dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--color-border);background:#fff;display:flex;align-items:center;justify-content:center;font-size:.6rem;position:relative;z-index:1;transition:all .2s}
     .stepper-step.done .stepper-dot{background:var(--color-success);border-color:var(--color-success);color:#fff}
-    .stepper-step.active .stepper-dot{background:var(--color-primary);border-color:var(--color-primary);color:#fff;box-shadow:0 0 0 3px rgba(99,102,241,.18)}
+    .stepper-step.active .stepper-dot{background:var(--color-primary);border-color:var(--color-primary);color:#fff;box-shadow:0 0 0 3px rgba(15, 107, 91,.18)}
     .stepper-step.rejected .stepper-dot{background:var(--color-danger);border-color:var(--color-danger);color:#fff}
     .stepper-label{font-size:.68rem;margin-top:3px;color:var(--color-text-muted);text-align:center;line-height:1.2}
     .stepper-step.done .stepper-label{color:var(--color-success)}
@@ -56,8 +56,8 @@
     .status-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:.78rem;font-weight:500}
     .status-requested{background:#fef3c7;color:#92400e}
     .status-approved{background:#dbeafe;color:#1e40af}
-    .status-inspected{background:#e0e7ff;color:#3730a3}
-    .status-documented{background:#ede9fe;color:#5b21b6}
+    .status-inspected{background:#DCEEEB;color:#0A5245}
+    .status-documented{background:#DCEEEB;color:#0A5245}
     .status-repairing{background:#fce7f3;color:#9d174d}
     .status-completed{background:#d1fae5;color:#065f46}
     .status-rejected{background:#fee2e2;color:#991b1b}
@@ -84,7 +84,7 @@
     .h-card-type{display:inline-block;padding:2px 8px;border-radius:10px;font-size:.75rem;font-weight:600;white-space:nowrap}
     .h-card-type.t-repair{background:#fef3c7;color:#92400e}
     .h-card-type.t-scheduled_maintenance{background:#dbeafe;color:#1e40af}
-    .h-card-type.t-inspection{background:#ede9fe;color:#5b21b6}
+    .h-card-type.t-inspection{background:#DCEEEB;color:#0A5245}
     .h-card-type.t-other{background:#e5e7eb;color:#374151}
     .h-card-vehicle{font-size:.85rem;color:var(--color-text-muted);display:flex;align-items:center;gap:4px}
     .h-card-cost{font-weight:700;font-size:1rem;color:var(--color-primary);white-space:nowrap}
@@ -533,7 +533,7 @@
       var sm=STATUS_MAP[rp.status]||{label:rp.status,icon:'',cls:''};
       var borderColors={requested:'#f59e0b',approved:'#3b82f6',inspected:'#6366f1',documented:'#8b5cf6',repairing:'#ec4899',completed:'#10b981',rejected:'#ef4444'};
 
-      var html='<div class="repair-card" style="border-left:4px solid '+(borderColors[rp.status]||'var(--color-border)')+'">';
+      var html='<div class="repair-card" style="border: 1px solid var(--color-border)">';
       html+='<div class="repair-card-header">';
       html+='<div class="repair-card-title">'+escHtml(vLabel(rp.car_id, rp))+'</div>';
       html+=statusBadge(rp.status);
@@ -767,7 +767,7 @@
         var rp=r.data;
         var typeLabels={repair:'ซ่อมทั่วไป',scheduled_service:'เช็คระยะ/บำรุงรักษา',accident:'ซ่อมอุบัติเหตุ',insurance:'เคลมประกัน'};
         var html='<div style="margin-bottom:.75rem;display:flex;gap:8px;flex-wrap:wrap">'+statusBadge(rp.status || 'requested');
-        if(rp.service_type&&rp.service_type!=='repair') html+='<span class="status-badge" style="background:#e0e7ff;color:#3730a3">'+escHtml(typeLabels[rp.service_type]||rp.service_type)+'</span>';
+        if(rp.service_type&&rp.service_type!=='repair') html+='<span class="status-badge" style="background:#DCEEEB;color:#0A5245">'+escHtml(typeLabels[rp.service_type]||rp.service_type)+'</span>';
         html+='</div>';
         html+='<div class="detail-grid">';
         html+='<div class="detail-item"><label>รถ</label><span>'+escHtml(vLabel(rp.car_id, rp))+'</span></div>';
@@ -868,7 +868,7 @@
             <title>แบบฟอร์มแจ้งซ่อมยานพาหนะ</title>
             <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
             <style>
-                body { font-family: 'Sarabun', sans-serif; padding: 20px 40px; line-height: 1.5; color: #000; font-size: 15px; }
+                body { font-family: var(--font-family); padding: 20px 40px; line-height: 1.5; color: #000; font-size: 15px; }
                 .header { text-align: center; margin-bottom: 20px; border-bottom: 2px solid #000; padding-bottom: 10px; }
                 .header h1 { margin: 0; font-size: 24px; font-weight: 700; }
                 .header p { margin: 5px 0 0 0; font-size: 16px; }
@@ -991,7 +991,7 @@
             <meta charset="utf-8">
             <title>แบบฟอร์มแจ้งซ่อมยานพาหนะ</title>
             <style>
-                body { font-family: 'TH SarabunPSK', 'Sarabun', sans-serif; font-size: 16pt; color: black; }
+                body { font-family: 'TH SarabunPSK', var(--font-family); font-size: 16pt; color: black; }
                 table { width: 100%; border-collapse: collapse; margin-bottom: 10pt; }
                 td { vertical-align: top; padding: 4pt; }
                 .center { text-align: center; }

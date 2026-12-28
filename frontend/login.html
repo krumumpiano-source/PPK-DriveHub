@@ -7,8 +7,8 @@
   <title>เข้าสู่ระบบ / สมัครใช้งาน - PPK DriveHub</title>
   <script src="config.js"></script>
   <script>window.API_BASE_URL = CONFIG.API_BASE_URL; window.currentPage = 'login';</script>
-  <link rel="stylesheet" href="common.css?v=20261127">
-  <script src="js/api.js?v=20261127"></script><script src="common.js?v=20261127"></script>
+  <link rel="stylesheet" href="common.css?v=20261228_field1">
+  <script src="js/api.js?v=20261127"></script><script src="common.js?v=20261228_field1"></script>
   <style>
     * {
       margin: 0;
@@ -18,84 +18,84 @@
 
     body {
       font-family: var(--font-family);
-      background: var(--gradient-primary);
+      background: var(--color-bg-light);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       padding: 20px;
+      color: var(--color-text);
     }
 
     .login-container {
-      background: white;
-      border-radius: var(--radius-2xl);
-      box-shadow: 0 20px 60px rgba(0,0,0,0.25);
-      max-width: 450px;
+      background: #FFFFFF;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-md);
+      max-width: 430px;
       width: 100%;
       overflow: hidden;
-      animation: slideUp 0.4s ease-out;
-    }
-
-    @keyframes slideUp {
-      from { opacity: 0; transform: translateY(20px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; transform: scale(0.98); }
-      to { opacity: 1; transform: scale(1); }
     }
 
     .step-panel {
-      animation: fadeIn 0.3s ease-out;
+      animation: fadeIn 0.16s var(--ease);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
     }
 
     .login-header {
-      background: var(--gradient-primary);
-      color: white;
-      padding: 32px 28px 26px;
+      background: #FFFFFF;
+      color: var(--color-text);
+      padding: 28px 28px 20px;
       text-align: center;
+      border-bottom: 1px solid var(--color-border-light);
     }
 
     .login-header h1 {
-      font-size: 1.85em;
+      font-size: 1.45rem;
+      font-weight: 700;
       margin-bottom: 4px;
-      letter-spacing: -0.5px;
+      letter-spacing: -0.02em;
+      color: var(--color-text);
     }
 
     .login-header p {
-      font-size: 0.9em;
-      opacity: 0.92;
-      line-height: 1.4;
+      font-size: 0.85rem;
+      color: var(--color-text-light);
+      line-height: 1.45;
     }
 
     .login-body {
-      padding: 28px 26px 24px;
+      padding: 24px 28px 26px;
     }
 
     .form-group {
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
 
     .form-group label {
       display: block;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
       color: var(--color-text);
       font-weight: 600;
-      font-size: 0.92em;
+      font-size: 0.85rem;
     }
 
     .form-group input,
     .form-group select {
       width: 100%;
-      padding: 13px 16px;
-      border: 2px solid #e2e8f0;
+      padding: 11px 14px;
+      min-height: 46px;
+      border: 1.5px solid var(--color-border);
       border-radius: var(--radius-md);
-      font-size: 1rem;
-      transition: all 0.25s;
+      font-size: 0.95rem;
+      transition: border-color 0.14s, box-shadow 0.14s;
       font-family: inherit;
-      background: #f8fafc;
+      background: #FFFFFF;
       color: var(--color-text);
     }
 
@@ -103,8 +103,8 @@
     .form-group select:focus {
       outline: none;
       border-color: var(--color-primary);
-      box-shadow: 0 0 0 3px rgba(99,102,241,0.18);
-      background: #fff;
+      box-shadow: var(--shadow-focus);
+      background: #FFFFFF;
     }
 
     .password-wrapper {
@@ -124,9 +124,9 @@
       border: none;
       cursor: pointer;
       padding: 8px 10px;
-      font-size: 1.2em;
-      color: #94a3b8;
-      transition: color 0.2s;
+      font-size: 1.1rem;
+      color: var(--color-text-light);
+      transition: color 0.14s;
       border-radius: var(--radius-sm);
       line-height: 1;
     }
@@ -136,32 +136,32 @@
     }
 
     .user-preview-pill {
-      background: #eef2ff;
-      border: 1px solid #c7d2fe;
-      border-radius: var(--radius-lg);
+      background: var(--color-primary-bg);
+      border: 1px solid var(--color-primary-lighter);
+      border-radius: var(--radius-md);
       padding: 10px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 18px;
-      font-size: 0.9em;
-      color: #3730a3;
+      margin-bottom: 16px;
+      font-size: 0.88rem;
+      color: var(--color-primary-dark);
     }
 
     .user-preview-pill strong {
-      color: #1e1b4b;
+      color: var(--color-text);
       display: block;
-      font-size: 0.98em;
+      font-size: 0.95rem;
     }
 
     .welcome-badge {
-      background: #f0fdf4;
-      border: 1px solid #bbf7d0;
+      background: var(--color-bg-success);
+      border: 1px solid #AEE3CF;
       border-radius: var(--radius-md);
       padding: 10px 14px;
-      color: #166534;
-      font-size: 0.88em;
-      margin-bottom: 18px;
+      color: #0A593E;
+      font-size: 0.86rem;
+      margin-bottom: 16px;
       display: flex;
       align-items: center;
       gap: 8px;
@@ -171,14 +171,15 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 20px;
-      font-size: 0.88em;
+      margin-bottom: 16px;
+      font-size: 0.85rem;
+      color: var(--color-text-light);
     }
 
     .login-links a {
       color: var(--color-primary);
       text-decoration: none;
-      font-weight: 500;
+      font-weight: 600;
     }
 
     .login-links a:hover {
@@ -187,56 +188,71 @@
 
     .btn-action {
       width: 100%;
-      padding: 14px 20px;
-      background: linear-gradient(135deg, #4f46e5, #6366f1);
-      color: white;
-      border: none;
-      border-radius: 12px;
-      font-size: 1.05em;
-      font-weight: 700;
+      padding: 12px 18px;
+      min-height: 46px;
+      background: var(--color-primary);
+      color: #FFFFFF;
+      border: 1px solid var(--color-primary);
+      border-radius: var(--radius-md);
+      font-size: 0.95rem;
+      font-weight: 600;
       cursor: pointer;
-      transition: all 0.25s;
+      transition: background 0.14s, transform 0.1s;
       font-family: inherit;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 10px;
-      box-shadow: 0 4px 14px rgba(99,102,241,0.35);
+      gap: 8px;
     }
 
     .btn-action:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 8px 24px rgba(99,102,241,0.45);
+      background: var(--color-primary-dark);
+      border-color: var(--color-primary-dark);
+    }
+
+    .btn-action:active {
+      transform: translateY(1px);
     }
 
     .btn-action:disabled {
-      opacity: 0.6;
+      opacity: 0.55;
       cursor: not-allowed;
       transform: none;
     }
 
     .btn-success-action {
-      background: linear-gradient(135deg, #059669, #10b981);
-      box-shadow: 0 4px 14px rgba(16,185,129,0.35);
+      background: var(--color-success);
+      border-color: var(--color-success);
     }
 
     .btn-success-action:hover {
-      box-shadow: 0 8px 24px rgba(16,185,129,0.45);
+      background: #0A593E;
+      border-color: #0A593E;
+    }
+
+    .btn-line-action {
+      background: #06C755;
+      border-color: #06C755;
+      color: #FFFFFF;
+    }
+    .btn-line-action:hover {
+      background: #05B04B;
+      border-color: #05B04B;
     }
 
     .divider {
       display: flex;
       align-items: center;
       margin: 18px 0;
-      color: #94a3b8;
-      font-size: 0.82em;
+      color: var(--color-text-light);
+      font-size: 0.8rem;
     }
 
     .divider::before,
     .divider::after {
       content: '';
       flex: 1;
-      border-bottom: 1px solid #e2e8f0;
+      border-bottom: 1px solid var(--color-border-light);
     }
 
     .divider span {
@@ -244,52 +260,64 @@
     }
 
     .alert {
-      padding: 11px 14px;
+      padding: 10px 14px;
       border-radius: var(--radius-md);
       margin-bottom: 16px;
-      font-size: 0.88em;
-      line-height: 1.4;
+      font-size: 0.86rem;
+      line-height: 1.45;
     }
 
     .alert-error {
       background: var(--color-bg-danger);
       color: var(--color-danger-dark);
-      border: 1px solid #c62828;
+      border: 1px solid #F7C2BE;
     }
 
     .alert-success {
       background: var(--color-bg-success);
-      color: var(--color-secondary-dark);
-      border: 1px solid #2e7d32;
+      color: #0A593E;
+      border: 1px solid #AEE3CF;
     }
 
     .login-logo {
-      width: 76px;
-      height: 76px;
-      margin: 0 auto 14px;
-      background: rgba(255,255,255,0.18);
-      border-radius: 20px;
+      width: 48px;
+      height: 48px;
+      margin: 0 auto 12px;
+      background: var(--color-primary);
+      border-radius: var(--radius-lg);
       display: flex;
       align-items: center;
       justify-content: center;
-      backdrop-filter: blur(4px);
-      border: 2px solid rgba(255,255,255,0.25);
+      color: #FFFFFF;
     }
 
     .login-logo svg {
-      width: 44px;
-      height: 44px;
-      fill: white;
+      width: 26px;
+      height: 26px;
+      fill: none;
+      stroke: #FFFFFF;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
     }
 
     .login-footer {
-      margin-top: 20px;
+      margin-top: 18px;
       text-align: center;
-      color: rgba(255, 255, 255, 0.88);
-      font-size: 0.85em;
-      max-width: 440px;
+      color: var(--color-text-light);
+      font-size: 0.8rem;
+      max-width: 430px;
       line-height: 1.5;
     }
+
+    .login-hint {
+      color: var(--color-text-light);
+      font-size: 0.8rem;
+      display: block;
+      margin-top: 7px;
+      line-height: 1.45;
+    }
+    .login-hint b { color: var(--color-primary-dark); }
   </style>
 
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -302,10 +330,10 @@
   <div class="login-container">
     <div class="login-header">
       <div class="login-logo">
-        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.85 7h10.29l1.08 3.11H5.77L6.85 7zM19 17H5v-5h14v5z"/><circle cx="7.5" cy="14.5" r="1.5"/><circle cx="16.5" cy="14.5" r="1.5"/></svg>
+        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>
       </div>
       <h1>PPK DriveHub</h1>
-      <p>ระบบจัดการยานพาหนะ<br>โรงเรียนพะเยาพิทยาคม</p>
+      <p>ระบบบริหารจัดการยานพาหนะ โรงเรียนพะเยาพิทยาคม</p>
     </div>
 
     <div class="login-body">
@@ -315,29 +343,29 @@
       <div id="step-identity" class="step-panel">
         <form onsubmit="handleCheckIdentity(event); return false;">
           <div class="form-group">
-            <label for="identityInput">ใส่อีเมลโรงเรียน หรือ ชื่อผู้ใช้งาน</label>
+            <label for="identityInput">อีเมลโรงเรียน หรือ ชื่อผู้ใช้งาน</label>
             <input type="text" id="identityInput" required autocomplete="username" autofocus
               placeholder="เช่น somchai@ppk.ac.th หรือ admin">
-            <small style="color:#4f46e5;font-size:0.84em;display:block;margin-top:7px;line-height:1.4;">
-              💡 <b>ครูและบุคลากร:</b> ใส่อีเมล <b>@ppk.ac.th</b> เพื่อเข้าใช้งานหรือเปิดบัญชีใหม่ได้ทันที
+            <small class="login-hint">
+              <b>ครูและบุคลากร:</b> ใช้อีเมล <b>@ppk.ac.th</b> เพื่อเข้าใช้งานหรือเปิดบัญชีใหม่ได้ทันที
             </small>
           </div>
 
           <button type="submit" class="btn-action" id="nextBtn">
-            <span>ถัดไป</span>
-            <span class="btn-icon">➔</span>
+            <span>ดำเนินการต่อ</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
           </button>
         </form>
 
-        <div class="login-links" style="margin-top:14px;margin-bottom:4px;justify-content:center;gap:12px;">
+        <div class="login-links" style="margin-top:14px;margin-bottom:4px;justify-content:center;gap:10px;">
           <span>ยังไม่มีบัญชีผู้ใช้งาน?</span>
           <a href="register.html" class="btn-register">สมัครสมาชิกใหม่</a>
         </div>
 
         <div class="divider"><span>หรือเข้าใช้งานด้วยช่องทางอื่น</span></div>
 
-        <button type="button" class="btn-action" style="background:#00B900; box-shadow:0 4px 14px rgba(0,185,0,0.3);" onclick="window.location.href='/api/auth/line'">
-          <span class="btn-icon">💬</span>
+        <button type="button" class="btn-action btn-line-action" onclick="window.location.href='/api/auth/line'">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 5.82 2 10.5c0 2.9 1.72 5.45 4.35 6.97-.19.71-.69 2.57-.79 2.97-.12.5.18.49.38.36.16-.1 2.52-1.71 3.54-2.4.81.12 1.65.18 2.52.18 5.52 0 10-3.82 10-8.08C22 5.82 17.52 2 12 2z"/></svg>
           <span>เข้าสู่ระบบด้วย LINE</span>
         </button>
       </div>
@@ -347,9 +375,9 @@
         <div class="user-preview-pill">
           <div>
             <strong id="userDisplayName">สมชาย ใจดี</strong>
-            <span id="userDisplayEmail" style="font-size:0.86em;color:#6366f1;">somchai@ppk.ac.th</span>
+            <span id="userDisplayEmail" style="font-size:0.84em;color:var(--color-primary);">somchai@ppk.ac.th</span>
           </div>
-          <a href="#" onclick="resetStep();return false;" style="font-size:0.85em;color:#4338ca;font-weight:600;">เปลี่ยน</a>
+          <a href="#" onclick="resetStep();return false;" style="font-size:0.85em;color:#0F6B5B;font-weight:600;">เปลี่ยน</a>
         </div>
 
         <div id="firstTimeLoginNotice" class="welcome-badge" style="display:none;margin-bottom:14px;">
@@ -365,7 +393,7 @@
                 placeholder="กรอกรหัสผ่านของคุณ">
               <button type="button" class="toggle-password" id="toggleLoginPasswordBtn" onclick="togglePassword('loginPassword', this)" title="แสดง/ซ่อนรหัสผ่าน">👁️</button>
             </div>
-            <small id="loginPasswordHelp" style="display:none;color:#4f46e5;font-size:0.84em;margin-top:6px;line-height:1.4;">
+            <small id="loginPasswordHelp" style="display:none;color:#0F6B5B;font-size:0.84em;margin-top:6px;line-height:1.4;">
               💡 ใช้เบอร์โทรศัพท์มือถือ 9-10 หลัก เป็นรหัสผ่านเริ่มต้นสำหรับการเข้าสู่ระบบครั้งแรก
             </small>
           </div>
