@@ -6,8 +6,8 @@
   "start_url": "/dashboard.html",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#4f46e5",
+  "background_color": "#F0F7FC",
+  "theme_color": "#0369A1",
   "orientation": "any",
   "categories": ["productivity", "utilities"],
   "icons": [

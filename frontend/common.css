@@ -3,14 +3,14 @@
 :root {
   color-scheme: light;
 
-  /* ── Brand Palette: Field-First High Contrast (Deep Forest Teal) ── */
-  --color-primary: #0F6B5B;
-  --color-primary-dark: #0A5245;
-  --color-primary-light: #158470;
-  --color-primary-lighter: #B5DCD4;
-  --color-primary-bg: #EAF4F2;
-  --color-secondary: #1E3A5F;
-  --color-secondary-dark: #162B47;
+  /* ── Brand Palette: Calm Soft Sky Blue (Easy on the Eyes, WCAG AA) ── */
+  --color-primary: #0369A1;
+  --color-primary-dark: #075985;
+  --color-primary-light: #38BDF8;
+  --color-primary-lighter: #BAE6FD;
+  --color-primary-bg: #E0F2FE;
+  --color-secondary: #0284C7;
+  --color-secondary-dark: #0369A1;
 
   /* ── Semantic Status Colors (WCAG AA Outdoors ≥ 4.5:1) ── */
   --color-danger: #C52828;
@@ -18,16 +18,16 @@
   --color-warning: #B45309;
   --color-warning-dark: #92400E;
   --color-success: #0E6F4E;
-  --color-info: #1D4ED8;
+  --color-info: #0284C7;
 
-  /* ── Ink & Neutrals (Cool Daylight Slate) ── */
+  /* ── Ink & Neutrals (Soft Sky-Tinted Slate) ── */
   --color-text: #0F172A;
   --color-text-muted: #334155;
-  --color-text-light: #526071;
+  --color-text-light: #4E6074;
 
   /* ── Flat Solid Fallbacks (Eliminate AI Gradients Globally) ── */
-  --gradient-primary: #0F6B5B;
-  --gradient-info: #1E3A5F;
+  --gradient-primary: #0369A1;
+  --gradient-info: #0284C7;
   --gradient-success: #0E6F4E;
   --gradient-warning: #B45309;
   --gradient-danger: #C52828;
@@ -40,29 +40,29 @@
   --z-modal: 1200;
   --z-toast: 2000;
 
-  /* ── Surfaces & Borders ── */
+  /* ── Surfaces & Borders (Airy Soft Sky Daylight) ── */
   --color-bg-white: #FFFFFF;
-  --color-bg-light: #F4F6F8;
-  --color-bg-lighter: #EDF1F5;
-  --color-bg-gray: #E2E8F0;
+  --color-bg-light: #F0F7FC;
+  --color-bg-lighter: #E6F1F8;
+  --color-bg-gray: #DCE8F2;
   --color-bg-danger: #FEECEB;
   --color-bg-success: #E6F5EF;
-  --color-bg-info: #EBF2FE;
+  --color-bg-info: #E0F2FE;
   --color-bg-warning: #FEF3E2;
 
-  --color-border: #D8E0E8;
-  --color-border-light: #EAEFF4;
+  --color-border: #D0E2F0;
+  --color-border-light: #E6F0F7;
 
   /* ── Crisp Elevation (Never pair thick border + wide blur) ── */
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
-  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.05);
-  --shadow-container: 0 2px 8px rgba(15, 23, 42, 0.07);
-  --shadow-md: 0 3px 8px rgba(15, 23, 42, 0.07);
-  --shadow-lg: 0 8px 20px rgba(15, 23, 42, 0.10);
-  --shadow-xl: 0 14px 36px rgba(15, 23, 42, 0.14);
-  --shadow-focus: 0 0 0 3px rgba(15, 107, 91, 0.20);
-  --shadow-hover: 0 2px 6px rgba(15, 23, 42, 0.08);
-  --shadow-primary: 0 1px 2px rgba(15, 23, 42, 0.14);
+  --shadow-sm: 0 1px 2px rgba(12, 74, 110, 0.05);
+  --shadow-card: 0 1px 2px rgba(12, 74, 110, 0.05);
+  --shadow-container: 0 2px 8px rgba(12, 74, 110, 0.07);
+  --shadow-md: 0 3px 8px rgba(12, 74, 110, 0.08);
+  --shadow-lg: 0 8px 20px rgba(12, 74, 110, 0.10);
+  --shadow-xl: 0 14px 36px rgba(12, 74, 110, 0.14);
+  --shadow-focus: 0 0 0 3px rgba(2, 132, 199, 0.22);
+  --shadow-hover: 0 2px 6px rgba(12, 74, 110, 0.08);
+  --shadow-primary: 0 1px 2px rgba(12, 74, 110, 0.14);
 
   /* ── Product Geometry (Crisp 6–12px Radii) ── */
   --radius-sm: 6px;
@@ -1061,7 +1061,7 @@ td {
 }
 
 tr:last-child td { border-bottom: none; }
-tbody tr:hover td { background: #F4F9F8; }
+tbody tr:hover td { background: #F0F8FF; }
 
 /* ── CARDS (Clean Hairline Surfaces — No Ghost Shadow) ──── */
 .card {
@@ -1196,7 +1196,7 @@ button.metric-cell:hover { background: #F8FAFC; text-decoration: none; }
 }
 .stat-card:hover {
   border-color: var(--color-primary);
-  background: #FAFCFC;
+  background: #F7FBFE;
 }
 
 .stat-icon {
@@ -1912,7 +1912,7 @@ body.qr-page .content { padding: clamp(14px, 3vw, 20px); }
   position: fixed;
   inset: 0;
   z-index: 999999;
-  background: #0F1F1D;
+  background: #0C4A6E;
   display: flex;
   align-items: center;
   justify-content: center;

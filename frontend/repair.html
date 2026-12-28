@@ -12,8 +12,8 @@
   </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
   <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.js"></script>
-  <link rel="stylesheet" href="common.css?v=20261228_field1">
-  <script src="js/api.js"></script><script src="common.js?v=20261228_field1"></script>
+  <link rel="stylesheet" href="common.css?v=20261228_sky1">
+  <script src="js/api.js"></script><script src="common.js?v=20261228_sky1"></script>
   <style>
     /* Horizontal Stepper */
     .stepper{display:flex;align-items:flex-start;margin:.75rem 0 .5rem;position:relative}
@@ -24,7 +24,7 @@
     .stepper-step.active::before{background:var(--color-primary)}
     .stepper-dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--color-border);background:#fff;display:flex;align-items:center;justify-content:center;font-size:.6rem;position:relative;z-index:1;transition:all .2s}
     .stepper-step.done .stepper-dot{background:var(--color-success);border-color:var(--color-success);color:#fff}
-    .stepper-step.active .stepper-dot{background:var(--color-primary);border-color:var(--color-primary);color:#fff;box-shadow:0 0 0 3px rgba(15, 107, 91,.18)}
+    .stepper-step.active .stepper-dot{background:var(--color-primary);border-color:var(--color-primary);color:#fff;box-shadow:0 0 0 3px rgba(3, 105, 161,.18)}
     .stepper-step.rejected .stepper-dot{background:var(--color-danger);border-color:var(--color-danger);color:#fff}
     .stepper-label{font-size:.68rem;margin-top:3px;color:var(--color-text-muted);text-align:center;line-height:1.2}
     .stepper-step.done .stepper-label{color:var(--color-success)}
@@ -56,8 +56,8 @@
     .status-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:.78rem;font-weight:500}
     .status-requested{background:#fef3c7;color:#92400e}
     .status-approved{background:#dbeafe;color:#1e40af}
-    .status-inspected{background:#DCEEEB;color:#0A5245}
-    .status-documented{background:#DCEEEB;color:#0A5245}
+    .status-inspected{background:#E0F2FE;color:#075985}
+    .status-documented{background:#E0F2FE;color:#075985}
     .status-repairing{background:#fce7f3;color:#9d174d}
     .status-completed{background:#d1fae5;color:#065f46}
     .status-rejected{background:#fee2e2;color:#991b1b}
@@ -84,7 +84,7 @@
     .h-card-type{display:inline-block;padding:2px 8px;border-radius:10px;font-size:.75rem;font-weight:600;white-space:nowrap}
     .h-card-type.t-repair{background:#fef3c7;color:#92400e}
     .h-card-type.t-scheduled_maintenance{background:#dbeafe;color:#1e40af}
-    .h-card-type.t-inspection{background:#DCEEEB;color:#0A5245}
+    .h-card-type.t-inspection{background:#E0F2FE;color:#075985}
     .h-card-type.t-other{background:#e5e7eb;color:#374151}
     .h-card-vehicle{font-size:.85rem;color:var(--color-text-muted);display:flex;align-items:center;gap:4px}
     .h-card-cost{font-weight:700;font-size:1rem;color:var(--color-primary);white-space:nowrap}
@@ -767,7 +767,7 @@
         var rp=r.data;
         var typeLabels={repair:'ซ่อมทั่วไป',scheduled_service:'เช็คระยะ/บำรุงรักษา',accident:'ซ่อมอุบัติเหตุ',insurance:'เคลมประกัน'};
         var html='<div style="margin-bottom:.75rem;display:flex;gap:8px;flex-wrap:wrap">'+statusBadge(rp.status || 'requested');
-        if(rp.service_type&&rp.service_type!=='repair') html+='<span class="status-badge" style="background:#DCEEEB;color:#0A5245">'+escHtml(typeLabels[rp.service_type]||rp.service_type)+'</span>';
+        if(rp.service_type&&rp.service_type!=='repair') html+='<span class="status-badge" style="background:#E0F2FE;color:#075985">'+escHtml(typeLabels[rp.service_type]||rp.service_type)+'</span>';
         html+='</div>';
         html+='<div class="detail-grid">';
         html+='<div class="detail-item"><label>รถ</label><span>'+escHtml(vLabel(rp.car_id, rp))+'</span></div>';

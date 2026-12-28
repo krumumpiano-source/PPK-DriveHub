@@ -11,8 +11,8 @@
     window.currentPage = 'qr-manage';
     window.REQUIRE_AUTH = true;
   </script>
-  <link rel="stylesheet" href="common.css?v=20261228_field1">
-  <script src="js/api.js"></script><script src="common.js?v=20261228_field1"></script>
+  <link rel="stylesheet" href="common.css?v=20261228_sky1">
+  <script src="js/api.js"></script><script src="common.js?v=20261228_sky1"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
     .qr-controls {
@@ -143,7 +143,7 @@
     .stat-card .stat-value {
       font-size: 28px;
       font-weight: 700;
-      color: #0F6B5B;
+      color: #0369A1;
     }
 
     .stat-card .stat-label {
@@ -518,7 +518,7 @@
         var hubUrl = buildDriverHubUrl(d);
 
         card.innerHTML =
-          '<div style="font-size:11px;font-weight:600;color:#0F6B5B;margin-bottom:4px;">🪪 บัตรประจำตัวพนักงานขับรถ</div>' +
+          '<div style="font-size:11px;font-weight:600;color:#0369A1;margin-bottom:4px;">🪪 บัตรประจำตัวพนักงานขับรถ</div>' +
           '<div class="qr-card-title">' + title + '</div>' +
           '<div class="qr-card-sub">' + sub + statusBadge + '</div>' +
           '<div class="qr-code-wrapper"><div id="dqr-' + d.id + '"></div></div>' +
@@ -581,7 +581,7 @@
         var hubUrl = buildDriverHubUrl(d);
 
         item.innerHTML =
-          '<div style="font-size:12px;font-weight:700;color:#0F6B5B;margin-bottom:4px;">โรงเรียนพะเยาพิทยาคม — บัตรประจำตัวคนขับ</div>' +
+          '<div style="font-size:12px;font-weight:700;color:#0369A1;margin-bottom:4px;">โรงเรียนพะเยาพิทยาคม — บัตรประจำตัวคนขับ</div>' +
           '<div class="print-item-title">' + title + '</div>' +
           '<div class="print-item-sub">' + sub + '</div>' +
           '<div id="pdqr-' + d.id + '" style="display:inline-block;margin:8px 0;"></div>' +
