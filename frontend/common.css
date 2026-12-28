@@ -1350,9 +1350,12 @@ button.metric-cell:hover { background: #F8FAFC; text-decoration: none; }
 
 .ppk-standalone-bar,
 .standalone-topbar {
+  width: 100%;
+  align-self: stretch;
+  flex-shrink: 0;
   background: #FFFFFF;
   border-bottom: 1px solid var(--color-border);
-  padding: 6px 12px;
+  padding: 6px 14px;
   min-height: 52px;
   display: flex;
   align-items: center;

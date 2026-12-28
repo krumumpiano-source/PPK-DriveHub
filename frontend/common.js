@@ -518,8 +518,8 @@ function renderNav() {
             var stBar = document.createElement('div');
             stBar.className = 'standalone-topbar no-print';
             stBar.innerHTML = mustChange
-                ? '<span style="font-weight:600;font-size:.92rem;">🔑 ตั้งรหัสผ่านใหม่</span><button type="button" class="standalone-back-btn" onclick="logout()">🚪 ออกจากระบบ</button>'
-                : '<a class="standalone-back-btn" href="dashboard.html" onclick="if(history.length>1){history.back();return false;}">← กลับหน้าหลัก</a><a class="standalone-back-btn" href="dashboard.html">🏠 หน้าแรก</a>';
+                ? '<span style="font-weight:600;font-size:.92rem;display:inline-flex;align-items:center;gap:6px;">' + PPKIcon('key', 'ppk-ico-sm') + ' ตั้งรหัสผ่านใหม่</span><button type="button" class="standalone-back-btn" onclick="logout()">' + PPKIcon('logout', 'ppk-ico-sm') + ' ออกจากระบบ</button>'
+                : '<a class="standalone-back-btn" href="dashboard.html" onclick="if(history.length>1){history.back();return false;}">' + PPKIcon('arrow-left', 'ppk-ico-sm') + ' กลับหน้าหลัก</a><a class="standalone-back-btn" href="dashboard.html">' + PPKIcon('home', 'ppk-ico-sm') + ' หน้าแรก</a>';
             body.insertBefore(stBar, body.firstChild);
         }
         return;
