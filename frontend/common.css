@@ -1542,6 +1542,11 @@ body.qr-page .content { padding: clamp(14px, 3vw, 20px); }
     font-weight: 600;
   }
 
+  /* Avoid repeating page title right below mobile/tablet topbar */
+  .main-area > .container > .header:not(:has(button)):not(:has(a)) {
+    display: none !important;
+  }
+
   .btn-sm,
   .btn-icon,
   .btn-print,
@@ -1775,7 +1780,7 @@ body.qr-page .content { padding: clamp(14px, 3vw, 20px); }
   .sidebar { --sidebar-w: 100vw; width: 100vw; }
 }
 
-/* ── TOUCH TARGETS ON ALL TOUCH DEVICES (incl. Windows Tablet & iPad Landscape) ── */
+/* ── TOUCH TARGETS & ANTI-ZOOM ON ALL TOUCH DEVICES (iPhone, iPad, Android, Windows Tablet) ── */
 @media (pointer: coarse) {
   .btn-sm,
   .btn-icon,
@@ -1790,6 +1795,15 @@ body.qr-page .content { padding: clamp(14px, 3vw, 20px); }
   .report-tab,
   .tab-btn {
     min-height: 44px;
+  }
+
+  .form-group input:not([type="checkbox"]):not([type="radio"]),
+  .form-group select,
+  .form-group textarea,
+  select,
+  input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+  textarea {
+    font-size: 16px !important;
   }
 }
 
