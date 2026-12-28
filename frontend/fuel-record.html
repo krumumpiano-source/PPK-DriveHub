@@ -386,15 +386,15 @@
           <div class="num-grid-3">
             <div>
               <label class="tap-label" for="liters" style="margin-bottom:4px;">ลิตร <span class="required">*</span></label>
-              <input type="number" id="liters" inputmode="decimal" step="0.01" min="0" required placeholder="0.00" oninput="onFuelNumberInput('liters')">
+              <input type="number" id="liters" inputmode="decimal" step="any" min="0" required placeholder="0.000" oninput="onFuelNumberInput('liters')">
             </div>
             <div>
               <label class="tap-label" for="pricePerLiter" style="margin-bottom:4px;">ราคา/ลิตร <span class="required">*</span></label>
-              <input type="number" id="pricePerLiter" inputmode="decimal" step="0.01" min="0" required placeholder="0.00" oninput="onFuelNumberInput('price')">
+              <input type="number" id="pricePerLiter" inputmode="decimal" step="any" min="0" required placeholder="0.00" oninput="onFuelNumberInput('price')">
             </div>
             <div>
               <label class="tap-label" for="amount" style="margin-bottom:4px;">เงินรวม (฿) <span class="required">*</span></label>
-              <input type="number" id="amount" inputmode="decimal" step="0.01" min="0" required placeholder="0.00" oninput="onFuelNumberInput('amount')">
+              <input type="number" id="amount" inputmode="decimal" step="any" min="0" required placeholder="0.00" oninput="onFuelNumberInput('amount')">
             </div>
           </div>
           <div class="preset-grid">
@@ -859,11 +859,6 @@
     }
     function quickSetAmount(val) {
       document.getElementById('amount').value = val.toFixed(2);
-      _amountManuallyEdited = true;
-      var p = parseFloat(document.getElementById('pricePerLiter').value) || 0;
-      if (p > 0) {
-        document.getElementById('liters').value = (val / p).toFixed(2);
-      }
       validateAmountCalculation();
       updateFuelLiveBar();
     }
@@ -894,32 +889,25 @@
       }
     }
 
-    var _amountManuallyEdited = false;
-    function onFuelNumberInput(which) {
-      if (which === 'amount') {
-        _amountManuallyEdited = !!document.getElementById('amount').value;
-      } else if (!_amountManuallyEdited) {
-        var l = parseFloat(document.getElementById('liters').value) || 0;
-        var p = parseFloat(document.getElementById('pricePerLiter').value) || 0;
-        if (l > 0 && p > 0) {
-          document.getElementById('amount').value = (l * p).toFixed(2);
-        }
-      }
+    // ผู้ใช้พิมพ์ค่าตามใบเสร็จจริงได้อิสระทั้ง 3 ช่อง ไม่เขียนทับค่าเองอัตโนมัติ
+    function onFuelNumberInput() {
       validateAmountCalculation();
       updateFuelLiveBar();
     }
 
+    // ปุ่มช่วยคำนวณ (ทำงานเฉพาะเมื่อผู้ใช้กดเอง)
     function autoFillFuelAmount() {
       var l = parseFloat(document.getElementById('liters').value) || 0;
       var p = parseFloat(document.getElementById('pricePerLiter').value) || 0;
       var a = parseFloat(document.getElementById('amount').value) || 0;
-      if (l > 0 && p > 0) {
+      if (l > 0 && p > 0 && !a) {
         document.getElementById('amount').value = (l * p).toFixed(2);
-        _amountManuallyEdited = false;
       } else if (a > 0 && p > 0 && !l) {
-        document.getElementById('liters').value = (a / p).toFixed(2);
+        document.getElementById('liters').value = (a / p).toFixed(3);
       } else if (a > 0 && l > 0 && !p) {
         document.getElementById('pricePerLiter').value = (a / l).toFixed(2);
+      } else if (l > 0 && p > 0) {
+        document.getElementById('amount').value = (l * p).toFixed(2);
       }
       validateAmountCalculation();
       updateFuelLiveBar();
@@ -966,10 +954,12 @@
       var expectedAmount = liters * pricePerLiter;
       var difference = Math.abs(amount - expectedAmount);
 
-      // ยอมรับความคลาดเคลื่อน ±1.00 บาท (รองรับการปัดเศษของตู้น้ำมัน เช่น จ่าย 2,550 บาทกลม ตู้แสดงลิตรปัดขึ้น)
-      if (difference > 1.00) {
+      // ยอมรับความคลาดเคลื่อนการปัดเศษของตู้เติมน้ำมันได้ถึง ±2.00 บาทโดยไม่แจ้งเตือน
+      // และหากต่างเกิน 2.00 บาท ให้แสดงคำแนะนำเท่านั้น (ไม่บล็อกการบันทึกตามใบเสร็จจริง)
+      if (difference > 2.00) {
         if (errorDiv) {
-          errorDiv.textContent = '⚠️ ตัวเลขต่างกันมาก: ' + liters.toFixed(2) + ' ลิตร × ' + pricePerLiter.toFixed(2) + ' บาท = ' + expectedAmount.toFixed(2) + ' บาท แต่กรอกจำนวนเงิน ' + amount.toFixed(2) + ' บาท (ต่างกัน ' + difference.toFixed(2) + ' บาท) กรุณาตรวจสอบอีกครั้ง';
+          errorDiv.style.color = difference > 10 ? 'var(--color-warning-dark)' : 'var(--color-text-muted)';
+          errorDiv.textContent = 'หมายเหตุ: คำนวณได้ ' + expectedAmount.toFixed(2) + ' บาท (ต่างจากใบเสร็จ ' + difference.toFixed(2) + ' บาท) — สามารถบันทึกตามใบเสร็จจริงได้';
           errorDiv.style.display = 'block';
         }
       } else {
