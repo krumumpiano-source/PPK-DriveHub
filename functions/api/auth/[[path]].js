@@ -15,7 +15,10 @@ export async function onRequest(context) {
 
   if (path === '/api/auth/login' && method === 'POST') {
     const body = await parseBody(request);
-    if (!body?.username || !body?.password) return error('กรุณากรอกอีเมล/เบอร์โทรศัพท์ และรหัสผ่าน');
+    const isDriverMode = body?.login_mode === 'driver';
+    if (!body?.username || !body?.password) {
+      return error(isDriverMode ? 'กรุณากรอกเบอร์โทรศัพท์และรหัส PIN' : 'กรุณากรอกอีเมล/เบอร์โทรศัพท์ และรหัสผ่าน');
+    }
 
     const inputUsername = body.username.toLowerCase().trim();
     const cleanPhoneInput = inputUsername.replace(/\D/g, '');
@@ -28,16 +31,35 @@ export async function onRequest(context) {
 
     if (!user && cleanPhoneInput.length >= 9 && cleanPhoneInput.length <= 10) {
       user = await dbFirst(env.DB,
-        "SELECT * FROM users WHERE REPLACE(REPLACE(COALESCE(phone, ''), '-', ''), ' ', '') = ? AND active = 1",
+        `SELECT * FROM users
+         WHERE (
+           REPLACE(REPLACE(REPLACE(COALESCE(phone, ''), '-', ''), ' ', ''), '.', '') = ?
+           OR REPLACE(REPLACE(REPLACE(COALESCE(username, ''), '-', ''), ' ', ''), '.', '') = ?
+         ) AND active = 1`,
+        [cleanPhoneInput, cleanPhoneInput]
+      );
+    }
+
+    // Fallback: match phone from linked drivers table for driver accounts
+    if (!user && cleanPhoneInput.length >= 9 && cleanPhoneInput.length <= 10) {
+      user = await dbFirst(env.DB,
+        `SELECT u.* FROM users u
+         INNER JOIN drivers d ON u.driver_id = d.id
+         WHERE REPLACE(REPLACE(REPLACE(COALESCE(d.phone, ''), '-', ''), ' ', ''), '.', '') = ?
+           AND u.active = 1`,
         [cleanPhoneInput]
       );
     }
 
+    const invalidMsg = isDriverMode
+      ? 'เบอร์โทรศัพท์หรือรหัส PIN ไม่ถูกต้อง'
+      : 'อีเมล/เบอร์โทรศัพท์ หรือรหัสผ่านไม่ถูกต้อง';
+
     if (!user) {
-      return error('อีเมล/เบอร์โทรศัพท์ หรือรหัสผ่านไม่ถูกต้อง', 401);
+      return error(invalidMsg, 401);
     }
 
-    // User exists, verify password
+    // User exists, verify password / PIN
     let valid = await verifyPassword(inputPassword, user.salt, user.password_hash);
     if (!valid && inputPassword.replace(/\D/g, '').length >= 9) {
       valid = await verifyPassword(inputPassword.replace(/\D/g, ''), user.salt, user.password_hash);
@@ -51,7 +73,7 @@ export async function onRequest(context) {
     }
 
     if (!valid) {
-      return error('อีเมล/เบอร์โทรศัพท์ หรือรหัสผ่านไม่ถูกต้อง', 401);
+      return error(invalidMsg, 401);
     }
 
     // Create session (8 hours)

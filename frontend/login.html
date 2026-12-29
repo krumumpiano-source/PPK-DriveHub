@@ -308,6 +308,34 @@
       line-height: 1.45;
     }
     .login-hint b { color: var(--color-primary-dark); }
+
+    .login-mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      background: var(--color-bg-light);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      padding: 4px;
+      margin-bottom: 16px;
+    }
+    .login-mode-tab {
+      min-height: 38px;
+      border: none;
+      border-radius: calc(var(--radius-md) - 2px);
+      background: transparent;
+      color: var(--color-text-muted);
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.14s, color 0.14s, box-shadow 0.14s;
+    }
+    .login-mode-tab.active {
+      background: #FFFFFF;
+      color: var(--color-primary-dark);
+      box-shadow: 0 1px 3px rgba(12, 74, 110, 0.12);
+    }
   </style>
 
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -331,9 +359,14 @@
 
       <!-- SINGLE-STEP LOGIN -->
       <div id="step-login" class="step-panel">
+        <div class="login-mode-tabs" role="tablist" aria-label="ประเภทผู้ใช้งาน">
+          <button type="button" class="login-mode-tab active" id="modeTabStaff" role="tab" aria-selected="true" onclick="setLoginMode('staff')">ครู / บุคลากร</button>
+          <button type="button" class="login-mode-tab" id="modeTabDriver" role="tab" aria-selected="false" onclick="setLoginMode('driver')">พนักงานขับรถ</button>
+        </div>
+
         <form onsubmit="handleLogin(event); return false;">
           <div class="form-group">
-            <label for="identityInput">อีเมล เบอร์โทรศัพท์ หรือชื่อผู้ใช้</label>
+            <label for="identityInput" id="identityLabel">อีเมล หรือเบอร์โทรศัพท์</label>
             <input type="text" id="identityInput" required autocomplete="username" autofocus
               placeholder="เช่น somchai@ppk.ac.th หรือ 0812345678">
           </div>
@@ -347,6 +380,7 @@
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
               </button>
             </div>
+            <span class="login-hint" id="driverPinHint" style="display:none;">ใช้<b>เบอร์โทรศัพท์</b>และ<b>รหัส PIN ตัวเลข 6 หลัก</b> ที่ได้รับจากงานยานพาหนะ</span>
           </div>
 
           <div class="login-links" id="loginLinksRow">
@@ -443,6 +477,67 @@
 
   <script>
     var currentIdentityData = null;
+    var currentLoginMode = 'staff';
+
+    function setLoginMode(mode, skipFocus) {
+      currentLoginMode = mode === 'driver' ? 'driver' : 'staff';
+      try { localStorage.setItem('ppk_login_mode', currentLoginMode); } catch (e) {}
+
+      var tabStaff = document.getElementById('modeTabStaff');
+      var tabDriver = document.getElementById('modeTabDriver');
+      var idLabel = document.getElementById('identityLabel');
+      var idInput = document.getElementById('identityInput');
+      var pwLabel = document.getElementById('loginPasswordLabel');
+      var pwInput = document.getElementById('loginPassword');
+      var pinHint = document.getElementById('driverPinHint');
+
+      if (tabStaff && tabDriver) {
+        tabStaff.classList.toggle('active', currentLoginMode === 'staff');
+        tabStaff.setAttribute('aria-selected', currentLoginMode === 'staff' ? 'true' : 'false');
+        tabDriver.classList.toggle('active', currentLoginMode === 'driver');
+        tabDriver.setAttribute('aria-selected', currentLoginMode === 'driver' ? 'true' : 'false');
+      }
+
+      if (currentLoginMode === 'driver') {
+        if (idLabel) idLabel.textContent = 'เบอร์โทรศัพท์';
+        if (idInput) {
+          idInput.type = 'tel';
+          idInput.setAttribute('inputmode', 'tel');
+          idInput.placeholder = 'เช่น 0812345678';
+        }
+        if (pwLabel) pwLabel.textContent = 'รหัส PIN (ตัวเลข 6 หลัก)';
+        if (pwInput) {
+          pwInput.setAttribute('inputmode', 'numeric');
+          pwInput.setAttribute('maxlength', '8');
+          pwInput.placeholder = 'กรอกรหัส PIN 6 หลัก';
+        }
+        if (pinHint) pinHint.style.display = 'block';
+      } else {
+        if (idLabel) idLabel.textContent = 'อีเมล หรือเบอร์โทรศัพท์';
+        if (idInput) {
+          idInput.type = 'text';
+          idInput.setAttribute('inputmode', 'text');
+          idInput.placeholder = 'เช่น somchai@ppk.ac.th หรือ 0812345678';
+        }
+        if (pwLabel) pwLabel.textContent = 'รหัสผ่าน';
+        if (pwInput) {
+          pwInput.setAttribute('inputmode', 'text');
+          pwInput.removeAttribute('maxlength');
+          pwInput.placeholder = 'กรอกรหัสผ่านของคุณ';
+        }
+        if (pinHint) pinHint.style.display = 'none';
+      }
+
+      clearAlert();
+      if (!skipFocus && idInput) idInput.focus();
+    }
+
+    (function initLoginMode() {
+      try {
+        var saved = localStorage.getItem('ppk_login_mode');
+        if (saved === 'driver') setLoginMode('driver', true);
+      } catch (e) {}
+    })();
 
     // Auto redirect if already logged in
     (async function checkAlreadyLoggedIn() {
@@ -501,11 +596,11 @@
       var loginBtn = document.getElementById('loginBtn');
 
       if (!username) {
-        showAlert('กรุณากรอกอีเมล เบอร์โทรศัพท์ หรือชื่อผู้ใช้', 'error');
+        showAlert(currentLoginMode === 'driver' ? 'กรุณากรอกเบอร์โทรศัพท์' : 'กรุณากรอกอีเมล หรือเบอร์โทรศัพท์', 'error');
         return;
       }
       if (!password) {
-        showAlert('กรุณากรอกรหัสผ่าน', 'error');
+        showAlert(currentLoginMode === 'driver' ? 'กรุณากรอกรหัส PIN 6 หลัก' : 'กรุณากรอกรหัสผ่าน', 'error');
         return;
       }
 
@@ -513,7 +608,7 @@
       loginBtn.innerHTML = '<span>กำลังเข้าสู่ระบบ...</span>';
 
       try {
-        var result = await API.post('/api/auth/login', { username: username, password: password });
+        var result = await API.post('/api/auth/login', { username: username, password: password, login_mode: currentLoginMode });
         if (result.success && result.data && result.data.token) {
           var rememberMe = document.getElementById('remember-me').checked;
           API.setToken(result.data.token, rememberMe);

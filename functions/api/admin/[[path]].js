@@ -163,13 +163,14 @@ export async function onRequest(context) {
 
     const salt = generateSalt();
     const hash = await hashPassword(body.new_password, salt);
+    const isDriverPin = targetUser.role === 'driver' && /^\d{6,8}$/.test(body.new_password);
     await dbRun(env.DB,
-      'UPDATE users SET password_hash = ?, salt = ?, must_change_password = 1, updated_at = ? WHERE id = ?',
-      [hash, salt, now(), id]
+      'UPDATE users SET password_hash = ?, salt = ?, must_change_password = ?, updated_at = ? WHERE id = ?',
+      [hash, salt, isDriverPin ? 0 : 1, now(), id]
     );
     await dbRun(env.DB, 'DELETE FROM sessions WHERE user_id = ?', [id]);
-    await writeAuditLog(env.DB, user.id, user.displayName || user.username, 'reset_user_password', 'admin', id, null);
-    return success({ message: 'รีเซ็ตรหัสผ่านเรียบร้อย' });
+    await writeAuditLog(env.DB, user.id, user.displayName || user.username, 'reset_user_password', 'admin', id, { isDriverPin });
+    return success({ message: isDriverPin ? 'ตั้งรหัส PIN สำหรับพนักงานขับรถเรียบร้อย' : 'รีเซ็ตรหัสผ่านเรียบร้อย' });
   }
 
   if (path.startsWith('/api/admin/users/') && method === 'DELETE') {

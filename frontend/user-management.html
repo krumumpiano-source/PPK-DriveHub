@@ -636,8 +636,8 @@
         </div>
 
         <div class="form-group" id="resetCustomGroup" style="display:none;margin-top:14px;">
-          <label for="resetNewPassword">รหัสผ่านใหม่ (อย่างน้อย 8 ตัวอักษร มีตัวพิมพ์และตัวเลข)</label>
-          <input type="password" id="resetNewPassword" placeholder="ระบุรหัสผ่านใหม่">
+          <label for="resetNewPassword">รหัสผ่านใหม่ หรือรหัส PIN 6 หลัก (สำหรับพนักงานขับรถ)</label>
+          <input type="password" id="resetNewPassword" placeholder="เช่น 123456 (PIN 6 หลัก) หรือรหัสผ่าน 8+ ตัว">
         </div>
       </div>
       <div class="modal-footer">
@@ -1401,9 +1401,10 @@
 
       var payload = { action: selectedMethod };
       if (selectedMethod === 'custom') {
-        var pw = document.getElementById('resetNewPassword').value;
-        if (!pw || pw.length < 8) {
-          showToast('รหัสผ่านต้องมีความยาวอย่างน้อย 8 ตัวอักษร', 'error');
+        var pw = document.getElementById('resetNewPassword').value.trim();
+        var isPin = /^\d{6,8}$/.test(pw);
+        if (!pw || (!isPin && pw.length < 8)) {
+          showToast('กรุณาระบุรหัส PIN ตัวเลข 6-8 หลัก หรือรหัสผ่านอย่างน้อย 8 ตัวอักษร', 'error');
           return;
         }
         payload.new_password = pw;
