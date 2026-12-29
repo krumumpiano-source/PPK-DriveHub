@@ -1366,8 +1366,9 @@
       }
       if (r.estimated_km) h += '<p>📏 ระยะทางประเมินไป-กลับ: <strong>' + r.estimated_km + ' กม.</strong></p>';
       if (r.notes) h += '<p>💬 หมายเหตุผู้ขอ: ' + htmlEsc(r.notes) + '</p>';
-      if (r.dest_lat && r.dest_lng) {
-        h += '<p><a href="https://www.google.com/maps/dir/?api=1&destination=' + r.dest_lat + ',' + r.dest_lng + '" target="_blank" rel="noopener" style="color:#0284c7;font-weight:600;text-decoration:none;">🗺️ เปิดเส้นทางนำทาง (Google Maps)</a></p>';
+      var routeUrlCard = buildRouteMapUrl(r);
+      if (routeUrlCard) {
+        h += '<p><a href="' + routeUrlCard + '" target="_blank" rel="noopener" style="color:#0284c7;font-weight:600;text-decoration:none;">🗺️ เปิดเส้นทางนำทางครบทุกจุด (Google Maps)</a></p>';
       }
       if (r.status === 'approved') {
         h += '<p style="color:#065f46">🚗 ' + (r.license_plate || '-') + ' ' + (r.car_brand || '') + ' &nbsp; 👤 ' + (r.driver_name || '-') + '</p>';
@@ -1772,15 +1773,9 @@ ${dateLine}
           body += '<p style="margin:0; color:#166534">🗺️ ระยะทางประเมินไป-กลับ: <strong>' + r.estimated_km + ' กม.</strong></p>';
           body += '<p style="margin:4px 0 0 0; color:#166534">⛽ งบประมาณน้ำมันประเมิน: <strong>' + fuelCost + ' บาท</strong> <span style="font-size:0.8em">(คำนวณที่ 3 บาท/กม.)</span></p>';
 
-          var wps = [];
-          try { if (r.waypoints) wps = JSON.parse(r.waypoints); } catch(e){}
-          var routeCoords = [];
-          routeCoords.push(SCHOOL_LAT + '%2C' + SCHOOL_LNG);
-          wps.forEach(w => routeCoords.push(w.lat + '%2C' + w.lng));
-          if (r.dest_lat && r.dest_lng && wps.length === 0) routeCoords.push(r.dest_lat + '%2C' + r.dest_lng);
-          if (routeCoords.length > 1) {
-             var osmLink = 'https://www.openstreetmap.org/directions?engine=osrm_car&route=' + routeCoords.join('%3B');
-             body += '<a href="' + osmLink + '" target="_blank" class="btn btn-outline btn-sm" style="display:inline-block; margin-top:8px; background:white;">📍 ดูเส้นทางบนแผนที่ (OSM)</a>';
+          var gmapsLink = buildRouteMapUrl(r);
+          if (gmapsLink) {
+             body += '<a href="' + gmapsLink + '" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="display:inline-block; margin-top:8px; background:white;">🗺️ ดูเส้นทางครบทุกจุดบน Google Maps</a>';
           }
           body += '</div>';
           document.getElementById('fModalEstimatedFuel').value = fuelCost;
@@ -2325,7 +2320,33 @@ ${dateLine}
     }
 
     var map, markers = [], routeLine;
-    var SCHOOL_LAT = 19.1652, SCHOOL_LNG = 99.9048;
+    // พิกัดจริงโรงเรียนพะเยาพิทยาคม (97 ถ.ประตูชัย ต.เวียง อ.เมืองพะเยา)
+    var SCHOOL_LAT = 19.17031, SCHOOL_LNG = 99.90916;
+
+    function buildRouteMapUrl(r) {
+      if (!r) return '';
+      var pts = [];
+      try {
+        var wps = r.waypoints ? (typeof r.waypoints === 'string' ? JSON.parse(r.waypoints) : r.waypoints) : [];
+        if (Array.isArray(wps)) {
+          wps.forEach(function(w) {
+            if (w && w.lat && w.lng) pts.push(w.lat + ',' + w.lng);
+          });
+        }
+      } catch (e) {}
+      if (pts.length === 0 && r.dest_lat && r.dest_lng) {
+        pts.push(r.dest_lat + ',' + r.dest_lng);
+      }
+      if (pts.length === 0) return '';
+      var origin = SCHOOL_LAT + ',' + SCHOOL_LNG;
+      var dest = pts[pts.length - 1];
+      var mid = pts.slice(0, -1);
+      var url = 'https://www.google.com/maps/dir/?api=1&origin=' + encodeURIComponent(origin) + '&destination=' + encodeURIComponent(dest) + '&travelmode=driving';
+      if (mid.length > 0) {
+        url += '&waypoints=' + encodeURIComponent(mid.join('|'));
+      }
+      return url;
+    }
 
     function toggleMap() {
       var wrapper = document.getElementById('mapWrapper');

@@ -1,7 +1,7 @@
 import { success, error } from '../../_helpers.js';
 
-const PHAYAO_LAT = 19.1652;
-const PHAYAO_LNG = 99.9048;
+const PHAYAO_LAT = 19.17031;
+const PHAYAO_LNG = 99.90916;
 // Bounding box covering Phayao province (left,top,right,bottom)
 const PHAYAO_VIEWBOX = '99.50,19.72,100.55,18.72';
 
