@@ -362,18 +362,18 @@ function renderNavigation() {
 
     nav += '<nav class="sidebar-nav">';
 
-    // ── เมนูเฉพาะพนักงานขับรถ (เรียบง่าย อ่านเข้าใจทันที ไม่มีเมนูแอดมินปน) ──
+    // ── เมนูเฉพาะพนักงานขับรถ (สุภาพ เป็นทางการ กระชับ เข้าใจง่าย) ──
     if (user.role === 'driver' && !hasPermission(['admin', 'super_admin'])) {
         nav += _sidebarItem('dashboard.html?dtab=today', 'dashboard', 'home', 'งานวันนี้');
         nav += _sidebarItem('dashboard.html?dtab=upcoming', 'driver-upcoming', 'calendar', 'คิวอนาคต');
-        nav += _sidebarItem('dashboard.html?dtab=past', 'driver-past', 'history', 'คิวที่ผ่านมา');
-        nav += _sidebarItem('qr-scan.html?mode=departure', 'qr-scan-out', 'car', 'สแกนออก (ก่อนเดินทาง)');
-        nav += _sidebarItem('dashboard.html?dtab=today&open=arrival', 'arrival', 'map-pin', 'ถ่ายรูปที่จุดหมายปลายทาง');
-        nav += _sidebarItem('qr-scan.html?mode=return', 'qr-scan-in', 'check', 'สแกนเข้า (กลับถึงโรงเรียน)');
+        nav += _sidebarItem('dashboard.html?dtab=past', 'driver-past', 'history', 'ประวัติการปฏิบัติงาน');
+        nav += _sidebarItem('qr-scan.html?mode=departure', 'qr-scan-out', 'car', 'สแกนออกเดินทาง');
+        nav += _sidebarItem('dashboard.html?dtab=today&open=arrival', 'arrival', 'map-pin', 'บันทึกภาพถึงปลายทาง');
+        nav += _sidebarItem('qr-scan.html?mode=return', 'qr-scan-in', 'check', 'สแกนกลับถึงโรงเรียน');
         nav += _sidebarItem('qr-fuel-record.html', 'fuel-record', 'fuel', 'บันทึกการเติมน้ำมัน');
-        nav += _sidebarItem('repair.html', 'repair', 'wrench', 'แจ้งซ่อมรถ');
-        nav += _sidebarItem('dashboard.html?dtab=stats', 'driver-stats', 'bar-chart', 'สถิติการทำงาน');
-        nav += _sidebarItem('dashboard.html?dtab=leave', 'driver-leave', 'user', 'แจ้งลางาน (ล็อกคิว)');
+        nav += _sidebarItem('repair.html', 'repair', 'wrench', 'แจ้งซ่อมยานพาหนะ');
+        nav += _sidebarItem('dashboard.html?dtab=stats', 'driver-stats', 'bar-chart', 'สถิติการปฏิบัติงาน');
+        nav += _sidebarItem('dashboard.html?dtab=leave', 'driver-leave', 'user', 'แจ้งลางาน (ระงับคิวอัตโนมัติ)');
         nav += '<div class="sidebar-divider"></div>';
         nav += _sidebarItem('profile.html', 'profile', 'user', 'ข้อมูลส่วนตัว');
         nav += '<a class="sidebar-item sidebar-item-logout" href="#" onclick="logout();return false;">' +
@@ -557,7 +557,7 @@ function renderNav() {
         var qrNavContainer = document.getElementById('navigation');
         if (qrNavContainer) {
             if (_isPureDrv) {
-                var pageLbl = pathname.indexOf('fuel') !== -1 ? '⛽ บันทึกเติมน้ำมัน' : (pathname.indexOf('usage') !== -1 ? '🚗 บันทึกออก-เข้า' : '📋 บันทึกภาคสนาม');
+                var pageLbl = pathname.indexOf('fuel') !== -1 ? 'บันทึกการเติมน้ำมัน' : (pathname.indexOf('usage') !== -1 ? 'บันทึกการใช้รถ' : 'บันทึกภาคสนาม');
                 qrNavContainer.innerHTML =
                     '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;background:#fff;border-bottom:1px solid #e2e8f0;position:sticky;top:0;z-index:50;">' +
                       '<a href="dashboard.html?dtab=today" onclick="if(history.length>1){history.back();return false;}" style="display:inline-flex;align-items:center;gap:4px;min-height:38px;padding:6px 12px;border-radius:10px;border:1.5px solid #cbd5e1;background:#f8fafc;color:#0f172a;font-size:0.86rem;font-weight:700;text-decoration:none;">← กลับ</a>' +

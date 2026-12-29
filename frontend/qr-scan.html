@@ -93,13 +93,13 @@
       var hT = document.getElementById('scanHeaderTitle');
       var hD = document.getElementById('scanHeaderDesc');
       if(_scanMode === 'departure'){
-        if(topT) topT.textContent = '🚗 สแกนออก';
-        if(hT) hT.textContent = '🚗 สแกนก่อนออกเดินทาง';
-        if(hD) hD.textContent = 'สแกน QR บนรถ หรือเลือกรถด้านล่างเพื่อบันทึกออกเดินทาง';
+        if(topT) topT.textContent = 'สแกนออกเดินทาง';
+        if(hT) hT.textContent = 'สแกนก่อนออกเดินทาง';
+        if(hD) hD.textContent = 'สแกน QR Code ประจำรถ หรือเลือกทะเบียนรถด้านล่าง';
       }else if(_scanMode === 'return'){
-        if(topT) topT.textContent = '🏁 สแกนเข้า';
-        if(hT) hT.textContent = '🏁 สแกนกลับถึงโรงเรียน';
-        if(hD) hD.textContent = 'สแกน QR บนรถ หรือเลือกรถด้านล่างเพื่อบันทึกกลับถึงโรงเรียน';
+        if(topT) topT.textContent = 'สแกนกลับถึงโรงเรียน';
+        if(hT) hT.textContent = 'สแกนเมื่อกลับถึงโรงเรียน';
+        if(hD) hD.textContent = 'สแกน QR Code ประจำรถ หรือเลือกทะเบียนรถด้านล่าง';
       }
     })();
 

@@ -1097,8 +1097,8 @@
             <!-- Screen 3: ตารางคิว & สถิติ (Zero-Scroll Paged) -->
             <div id="drvPanelSchedule" class="drv-panel">
               <div class="drv-pill-tabs">
-                <button type="button" class="drv-pill active" data-qsub="upcoming" onclick="switchDriverScheduleSub('upcoming')" id="drvSubBtnUpcoming">วันข้างหน้า (0)</button>
-                <button type="button" class="drv-pill" data-qsub="past" onclick="switchDriverScheduleSub('past')" id="drvSubBtnPast">ที่ผ่านมา (0)</button>
+                <button type="button" class="drv-pill active" data-qsub="upcoming" onclick="switchDriverScheduleSub('upcoming')" id="drvSubBtnUpcoming">คิวอนาคต (0)</button>
+                <button type="button" class="drv-pill" data-qsub="past" onclick="switchDriverScheduleSub('past')" id="drvSubBtnPast">ประวัติงาน (0)</button>
                 <button type="button" class="drv-pill" data-qsub="stats" onclick="switchDriverScheduleSub('stats')" id="drvSubBtnStats">📊 สถิติ</button>
               </div>
               <div class="drv-fit-box" id="drvBoxUpcoming"><div id="driverUpcomingQueue" class="drv-fit-box"></div></div>
@@ -1113,7 +1113,7 @@
             <div id="drvPanelLeave" class="drv-panel">
               <button type="button" class="drv-big-cta" style="flex:0 0 auto;background:#0284c7;margin-bottom:8px;" onclick="openDriverLeaveModal()">➕ แจ้งลางาน</button>
               <div style="flex:0 0 auto;background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:11px;padding:7px 10px;font-size:0.78rem;font-weight:700;margin-bottom:8px;text-align:center;">
-                🔒 แจ้งลาแล้ว ระบบจะล็อกคิวไม่ให้จัดงานในวันที่ลาโดยอัตโนมัติ
+                🔒 เมื่อแจ้งลางาน ระบบจะระงับการจัดคิวในวันที่ลาโดยอัตโนมัติ
               </div>
               <div id="driverLeaveList" class="drv-fit-box"></div>
             </div>
@@ -1390,7 +1390,7 @@
           if(tab === 'past'){ tab = 'schedule'; subToOpen = 'past'; }
           if(tab === 'stats'){ tab = 'schedule'; subToOpen = 'stats'; }
           var panels = { today:'drvPanelToday', actions:'drvPanelActions', schedule:'drvPanelSchedule', leave:'drvPanelLeave' };
-          var titles = { today:'🚗 งานวันนี้', actions:'📷 บันทึกงาน', schedule:'📅 คิวอนาคต', leave:'🏖️ แจ้งลางาน' };
+          var titles = { today:'งานวันนี้', actions:'บันทึกการปฏิบัติงาน', schedule:'คิวอนาคต', leave:'แจ้งลางาน' };
           if(!panels[tab]) tab = 'today';
           Object.keys(panels).forEach(function(k){
             var el = document.getElementById(panels[k]);
@@ -1416,7 +1416,7 @@
             b.classList.toggle('active', b.getAttribute('data-qsub') === sub);
           });
           var topTitle = document.querySelector('.topbar-title');
-          if(topTitle) topTitle.textContent = (sub === 'stats') ? '📊 สถิติการทำงาน' : '📅 ตารางคิว';
+          if(topTitle) topTitle.textContent = (sub === 'stats') ? 'สถิติการปฏิบัติงาน' : (sub === 'past' ? 'ประวัติการปฏิบัติงาน' : 'คิวอนาคต');
         }
 
         function _fmtPhoneDrv(p){
@@ -1455,7 +1455,7 @@
           m.innerHTML =
             '<div style="background:#fff;border-radius:18px;max-width:460px;width:100%;max-height:82vh;overflow-y:auto;padding:16px;box-shadow:0 16px 40px rgba(0,0,0,.25);">' +
               '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
-                '<strong style="font-size:1rem;color:#0369a1;">📋 รายละเอียดงาน</strong>' +
+                '<strong style="font-size:1rem;color:#0369a1;">📋 รายละเอียดภารกิจ</strong>' +
                 '<button type="button" onclick="document.getElementById(\'drvDetailModal\').style.display=\'none\'" style="border:none;background:#f1f5f9;border-radius:999px;width:34px;height:34px;font-size:1.1rem;cursor:pointer;">✕</button>' +
               '</div>' +
               '<div style="display:grid;gap:7px;font-size:0.9rem;color:#1e293b;">' +
@@ -1483,15 +1483,15 @@
           if(!el) return;
           if(todayList.length === 0){
             var nextHint = upList.length
-              ? ('<div style="margin-top:12px;padding:10px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;font-size:0.86rem;color:#334155;width:100%;">📅 คิวถัดไป: <strong>' + ((typeof formatDateThai==='function')?formatDateThai(upList[0].date):upList[0].date) + '</strong><div class="drv-clamp-1" style="margin-top:2px;">📍 ' + (upList[0].destination||'-') + '</div></div>')
+              ? ('<div style="margin-top:12px;padding:10px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;font-size:0.86rem;color:#334155;width:100%;">📅 กำหนดการถัดไป: <strong>' + ((typeof formatDateThai==='function')?formatDateThai(upList[0].date):upList[0].date) + '</strong><div class="drv-clamp-1" style="margin-top:2px;">📍 ' + (upList[0].destination||'-') + '</div></div>')
               : '';
             el.innerHTML =
               '<div class="drv-empty-fit">' +
-                '<div style="font-size:2.8rem;margin-bottom:8px;">☕</div>' +
-                '<div style="font-size:1.12rem;font-weight:800;color:#0f172a;">วันนี้ไม่มีคิวขับรถครับ</div>' +
-                '<div style="font-size:0.86rem;color:#64748b;margin-top:4px;">เลือกเมนูด้านล่างเพื่อบันทึกงาน หรือดูคิววันข้างหน้า</div>' +
+                '<div style="font-size:2.4rem;margin-bottom:8px;">📋</div>' +
+                '<div style="font-size:1.08rem;font-weight:800;color:#0f172a;">ไม่มีคิวเดินทางในวันนี้</div>' +
+                '<div style="font-size:0.84rem;color:#64748b;margin-top:4px;">สามารถเลือกทำรายการจากแถบเมนูด้านล่างได้ทันที</div>' +
                 nextHint +
-                (upList.length ? '<button type="button" class="drv-sub-cta" style="margin-top:12px;border-color:#0284c7;color:#0369a1;" onclick="switchDriverTab(\'schedule\')">📅 ดูคิววันข้างหน้า ('+upList.length+')</button>' : '') +
+                (upList.length ? '<button type="button" class="drv-sub-cta" style="margin-top:12px;border-color:#0284c7;color:#0369a1;" onclick="switchDriverTab(\'upcoming\')">📅 ดูคิวเดินทางล่วงหน้า ('+upList.length+')</button>' : '') +
               '</div>';
             return;
           }
@@ -1499,7 +1499,7 @@
           var q = todayList[_drvState.todayIdx];
           var time = (q.time_start||q.departure_time||'--:--')+' – '+(q.time_end||q.return_time||'--:--')+' น.';
           var isDone = q.status === 'completed';
-          var statusLabel = isDone ? '✅ เสร็จแล้ว' : (q.status==='ongoing' ? '🚗 กำลังเดินทาง' : (q.driver_confirmed_at ? '👍 รอออกรถ' : '🔔 รอรับคิว'));
+          var statusLabel = isDone ? '✅ เสร็จสิ้นภารกิจ' : (q.status==='ongoing' ? '🚗 อยู่ระหว่างเดินทาง' : (q.driver_confirmed_at ? '📋 รอออกเดินทาง' : '🔔 รอยืนยันรับงาน'));
           var statusStyle = isDone ? 'background:#dcfce7;color:#166534;' : (q.status==='ongoing' ? 'background:#dbeafe;color:#1d4ed8;' : (q.driver_confirmed_at ? 'background:#e0f2fe;color:#0369a1;' : 'background:#fef3c7;color:#92400e;'));
           var p1 = q.driver_confirmed_at ? 'done' : (!isDone ? 'now' : 'done');
           var p2 = (q.status==='ongoing'||isDone) ? 'done' : (q.driver_confirmed_at ? 'now' : '');
@@ -1516,19 +1516,19 @@
           var h = '';
           if(todayList.length > 1){
             h += '<div class="drv-pager drv-pager-top">' +
-              '<button type="button" class="drv-pager-btn" '+(_drvState.todayIdx<=0?'disabled':'')+' onclick="_drvState.todayIdx--;renderDriverTodayCard()">‹ งานก่อน</button>' +
-              '<span class="drv-pager-txt">งานที่ '+(_drvState.todayIdx+1)+' / '+todayList.length+'</span>' +
-              '<button type="button" class="drv-pager-btn" '+(_drvState.todayIdx>=todayList.length-1?'disabled':'')+' onclick="_drvState.todayIdx++;renderDriverTodayCard()">งานถัดไป ›</button>' +
+              '<button type="button" class="drv-pager-btn" '+(_drvState.todayIdx<=0?'disabled':'')+' onclick="_drvState.todayIdx--;renderDriverTodayCard()">‹ ก่อนหน้า</button>' +
+              '<span class="drv-pager-txt">ภารกิจที่ '+(_drvState.todayIdx+1)+' / '+todayList.length+'</span>' +
+              '<button type="button" class="drv-pager-btn" '+(_drvState.todayIdx>=todayList.length-1?'disabled':'')+' onclick="_drvState.todayIdx++;renderDriverTodayCard()">ถัดไป ›</button>' +
             '</div>';
           }
           h += '<div class="drv-job-card'+(isDone?' is-done':'')+'">';
           h += '<div>';
           h += '<div class="drv-job-top"><div class="drv-job-time">⏰ '+time+'</div><span class="drv-job-badge" style="'+statusStyle+'">'+statusLabel+'</span></div>';
           h += '<div class="drv-prog">' +
-            '<div class="drv-prog-step '+p1+'">1. รับคิว</div>' +
-            '<div class="drv-prog-step '+p2+'">2. ออกรถ</div>' +
-            '<div class="drv-prog-step '+p3+'">3. ถ่ายรูป</div>' +
-            '<div class="drv-prog-step '+p4+'">4. กลับ รร.</div>' +
+            '<div class="drv-prog-step '+p1+'">1. ยืนยันงาน</div>' +
+            '<div class="drv-prog-step '+p2+'">2. ออกเดินทาง</div>' +
+            '<div class="drv-prog-step '+p3+'">3. ถึงปลายทาง</div>' +
+            '<div class="drv-prog-step '+p4+'">4. กลับโรงเรียน</div>' +
           '</div>';
           h += '</div>';
 
@@ -1536,7 +1536,7 @@
           h += '<div class="drv-job-dest">📍 '+(q.destination||'-')+'</div>';
           h += '<div class="drv-job-car">🚐 '+(q.license_plate||'ยังไม่ระบุทะเบียน')+' · 👥 '+(q.passengers||1)+' คน'+(q.estimated_km?' · '+q.estimated_km+' กม.':'')+'</div>';
           h += '<div class="drv-job-info">';
-          if(reqName) h += '<div class="drv-clamp-1">👤 <strong>ผู้ขอ:</strong> '+reqName+'</div>';
+          if(reqName) h += '<div class="drv-clamp-1">👤 <strong>ผู้ขอใช้รถ:</strong> '+reqName+'</div>';
           if(q.mission) h += '<div class="drv-clamp-1">📝 <strong>ภารกิจ:</strong> '+q.mission+'</div>';
           h += '<button type="button" class="drv-more-link" onclick="openDriverJobDetail(\''+q.id+'\')">ดูรายละเอียดเพิ่มเติม ›</button>';
           h += '</div>';
@@ -1545,22 +1545,22 @@
           h += '<div class="drv-job-foot">';
           if(reqPhone || navUrl){
             h += '<div class="drv-helper-row">';
-            if(reqPhone) h += '<a class="drv-helper-btn" href="tel:'+reqPhoneRaw+'" style="background:#ecfdf5;color:#047857;border:1.5px solid #a7f3d0;">📞 โทรหาผู้ขอ</a>';
-            if(navUrl) h += '<a class="drv-helper-btn" href="'+navUrl+'" target="_blank" rel="noopener" style="background:#eff6ff;color:#1d4ed8;border:1.5px solid #bfdbfe;'+(reqPhone?'':'grid-column:1/-1;')+'">🗺️ นำทาง</a>';
+            if(reqPhone) h += '<a class="drv-helper-btn" href="tel:'+reqPhoneRaw+'" style="background:#ecfdf5;color:#047857;border:1.5px solid #a7f3d0;">📞 โทรติดต่อผู้ขอ</a>';
+            if(navUrl) h += '<a class="drv-helper-btn" href="'+navUrl+'" target="_blank" rel="noopener" style="background:#eff6ff;color:#1d4ed8;border:1.5px solid #bfdbfe;'+(reqPhone?'':'grid-column:1/-1;')+'">🗺️ เส้นทางนำทาง</a>';
             h += '</div>';
           }
           if(isDone){
-            h += '<div style="background:#dcfce7;color:#166534;text-align:center;padding:11px;border-radius:12px;font-weight:800;font-size:0.94rem;">✅ เสร็จสิ้นงานนี้แล้ว ขอบคุณครับ</div>';
+            h += '<div style="background:#dcfce7;color:#166534;text-align:center;padding:11px;border-radius:12px;font-weight:800;font-size:0.94rem;">✅ ดำเนินการเสร็จสิ้นเรียบร้อยแล้ว</div>';
           }else if(!q.driver_confirmed_at){
-            h += '<button type="button" class="drv-big-cta" style="background:#059669;" onclick="driverConfirmQueue(\''+q.id+'\',this)">✅ กดรับคิวงานนี้</button>';
+            h += '<button type="button" class="drv-big-cta" style="background:#059669;" onclick="driverConfirmQueue(\''+q.id+'\',this)">✅ ยืนยันรับงาน</button>';
           }else if(q.status === 'scheduled'){
-            h += '<a class="drv-big-cta" style="background:#0284c7;" href="'+depLink+'">🚗 สแกนก่อนออกเดินทาง</a>';
+            h += '<a class="drv-big-cta" style="background:#0284c7;" href="'+depLink+'">🚗 สแกนออกเดินทาง</a>';
           }else if(!q.arrival_at){
-            h += '<button type="button" class="drv-big-cta" style="background:#0369a1;" onclick="'+arrFn+'">📸 ถ่ายรูปถึงจุดหมายปลายทาง</button>';
-            h += '<a class="drv-sub-cta" href="'+retLink+'">🏁 หรือบันทึกกลับถึงโรงเรียน</a>';
+            h += '<button type="button" class="drv-big-cta" style="background:#0369a1;" onclick="'+arrFn+'">📸 บันทึกภาพถึงปลายทาง</button>';
+            h += '<a class="drv-sub-cta" href="'+retLink+'">🏁 บันทึกกลับถึงโรงเรียน</a>';
           }else{
             h += '<a class="drv-big-cta" style="background:#16a34a;" href="'+retLink+'">🏁 สแกนกลับถึงโรงเรียน</a>';
-            h += '<button type="button" class="drv-sub-cta" onclick="'+arrFn+'">📸 ถ่ายรูปปลายทางเพิ่มเติม</button>';
+            h += '<button type="button" class="drv-sub-cta" onclick="'+arrFn+'">📸 บันทึกภาพปลายทางเพิ่มเติม</button>';
           }
           h += '</div></div>';
           el.innerHTML = h;
@@ -1572,7 +1572,7 @@
           var el = document.getElementById(kind === 'upcoming' ? 'driverUpcomingQueue' : 'driverPastQueue');
           if(!el) return;
           if(list.length === 0){
-            el.innerHTML = '<div class="drv-empty-fit"><div style="font-size:2rem;margin-bottom:6px;">📅</div><div style="font-weight:700;color:#64748b;">'+(kind==='upcoming'?'ยังไม่มีคิวในวันข้างหน้าครับ':'ยังไม่มีประวัติงานที่ผ่านมาครับ')+'</div></div>';
+            el.innerHTML = '<div class="drv-empty-fit"><div style="font-size:2rem;margin-bottom:6px;">📅</div><div style="font-weight:700;color:#64748b;">'+(kind==='upcoming'?'ไม่มีคิวเดินทางในวันข้างหน้า':'ยังไม่มีประวัติการปฏิบัติงาน')+'</div></div>';
             return;
           }
           var perPage = 3;
@@ -1589,10 +1589,10 @@
             h += '<strong style="font-size:0.86rem;color:#0369a1;">📅 '+dLabel+'</strong>';
             if(kind === 'upcoming'){
               h += q.driver_confirmed_at
-                ? '<span style="font-size:0.72rem;font-weight:800;padding:2px 8px;border-radius:999px;background:#dcfce7;color:#166534;">✅ รับแล้ว</span>'
-                : '<button type="button" onclick="event.stopPropagation();driverConfirmQueue(\''+q.id+'\',this)" style="border:none;background:#059669;color:#fff;font-family:inherit;font-size:0.74rem;font-weight:800;padding:4px 10px;border-radius:8px;cursor:pointer;">✅ กดรับคิว</button>';
+                ? '<span style="font-size:0.72rem;font-weight:800;padding:2px 8px;border-radius:999px;background:#dcfce7;color:#166534;">✅ ยืนยันแล้ว</span>'
+                : '<button type="button" onclick="event.stopPropagation();driverConfirmQueue(\''+q.id+'\',this)" style="border:none;background:#059669;color:#fff;font-family:inherit;font-size:0.74rem;font-weight:800;padding:4px 10px;border-radius:8px;cursor:pointer;">✅ ยืนยันรับงาน</button>';
             }else{
-              h += '<span style="font-size:0.72rem;font-weight:800;padding:2px 8px;border-radius:999px;background:#dcfce7;color:#166534;">✅ เสร็จ</span>';
+              h += '<span style="font-size:0.72rem;font-weight:800;padding:2px 8px;border-radius:999px;background:#dcfce7;color:#166534;">✅ เสร็จสิ้น</span>';
             }
             h += '</div>';
             h += '<div class="drv-clamp-1" style="font-size:0.92rem;font-weight:800;color:#0f172a;">📍 '+(q.destination||q.mission||'-')+'</div>';
@@ -1684,19 +1684,19 @@
 
             var todayList = _drvState.todayList, upList = _drvState.upList, pastList = _drvState.pastList;
 
-            // Friendly Greeting Bar
+            // Official Greeting Bar
             var helloBar = document.getElementById('drvHelloBar');
             if(helloBar){
               helloBar.innerHTML =
                 '<div style="min-width:0;">' +
-                  '<div class="drv-hello-name">สวัสดีครับ ' + driverName + '</div>' +
+                  '<div class="drv-hello-name">พนักงานขับรถ: ' + driverName + '</div>' +
                   '<div class="drv-hello-date">📅 ' + todayThai + '</div>' +
                 '</div>' +
-                '<div class="drv-hello-badge">' + (todayList.length ? ('วันนี้ ' + todayList.length + ' งาน') : 'วันนี้ว่าง') + '</div>';
+                '<div class="drv-hello-badge">' + (todayList.length ? ('ภารกิจวันนี้ ' + todayList.length + ' รายการ') : 'ไม่มีภารกิจวันนี้') + '</div>';
             }
 
-            if(document.getElementById('drvSubBtnUpcoming')) document.getElementById('drvSubBtnUpcoming').textContent = 'วันข้างหน้า (' + upList.length + ')';
-            if(document.getElementById('drvSubBtnPast')) document.getElementById('drvSubBtnPast').textContent = 'ที่ผ่านมา (' + pastList.length + ')';
+            if(document.getElementById('drvSubBtnUpcoming')) document.getElementById('drvSubBtnUpcoming').textContent = 'คิวอนาคต (' + upList.length + ')';
+            if(document.getElementById('drvSubBtnPast')) document.getElementById('drvSubBtnPast').textContent = 'ประวัติงาน (' + pastList.length + ')';
 
             // Stats (2x2 full-fit + 2 recent items)
             var thisMonthPrefix = today.substring(0, 7);
@@ -1705,49 +1705,49 @@
             var totalKm = allQ.reduce(function(acc, q){ return acc + (parseFloat(q.estimated_km) || 0); }, 0);
             var confirmedCount = allQ.filter(function(q){ return !!q.driver_confirmed_at; }).length;
             document.getElementById('driverKpi').innerHTML =
-              '<div class="drv-stat-tile"><div class="drv-stat-num">' + monthTrips + '</div><div class="drv-stat-lbl">งานเดือนนี้</div></div>' +
+              '<div class="drv-stat-tile"><div class="drv-stat-num">' + monthTrips + '</div><div class="drv-stat-lbl">ภารกิจเดือนนี้</div></div>' +
               '<div class="drv-stat-tile"><div class="drv-stat-num">' + completedTrips + '</div><div class="drv-stat-lbl">เสร็จสิ้นแล้ว</div></div>' +
-              '<div class="drv-stat-tile"><div class="drv-stat-num">' + Math.round(totalKm).toLocaleString('th-TH') + '</div><div class="drv-stat-lbl">ระยะทาง (กม.)</div></div>' +
-              '<div class="drv-stat-tile"><div class="drv-stat-num">' + confirmedCount + '</div><div class="drv-stat-lbl">รับคิวแล้ว</div></div>';
+              '<div class="drv-stat-tile"><div class="drv-stat-num">' + Math.round(totalKm).toLocaleString('th-TH') + '</div><div class="drv-stat-lbl">ระยะทางรวม (กม.)</div></div>' +
+              '<div class="drv-stat-tile"><div class="drv-stat-num">' + confirmedCount + '</div><div class="drv-stat-lbl">ยืนยันรับงานแล้ว</div></div>';
 
             var recentDone = pastList.slice(0, 2);
             document.getElementById('drvRecentCompleted').innerHTML = recentDone.length
-              ? ('<div style="font-size:0.78rem;font-weight:800;color:#64748b;margin-bottom:4px;">งานล่าสุด</div>' + recentDone.map(function(q){
+              ? ('<div style="font-size:0.78rem;font-weight:800;color:#64748b;margin-bottom:4px;">ประวัติล่าสุด</div>' + recentDone.map(function(q){
                   var dl = (typeof formatDateThai==='function') ? formatDateThai(q.date) : (q.date||'-');
                   return '<div style="display:flex;justify-content:space-between;gap:6px;padding:4px 0;font-size:0.8rem;"><span class="drv-clamp-1">📅 '+dl+' · '+(q.destination||'-')+'</span><strong style="white-space:nowrap;color:#15803d;">'+(q.status==='completed'?'✅':'📋')+'</strong></div>';
                 }).join(''))
-              : '<div style="font-size:0.82rem;color:#64748b;text-align:center;">ยังไม่มีประวัติงานก่อนหน้า</div>';
+              : '<div style="font-size:0.82rem;color:#64748b;text-align:center;">ยังไม่มีประวัติการปฏิบัติงาน</div>';
 
             // Screen 2: 5 Equal-Height Native Action Rows
             var activeJob = todayList.find(function(q){ return q.status !== 'completed'; }) || todayList[0] || null;
-            var depHref = activeJob ? ('qr-usage-record.html?type=departure&car_id='+encodeURIComponent(activeJob.car_id||'')+'&queue_id='+encodeURIComponent(activeJob.id)) : 'qr-scan.html';
-            var retHref = activeJob ? ('qr-usage-record.html?type=return&car_id='+encodeURIComponent(activeJob.car_id||'')+'&queue_id='+encodeURIComponent(activeJob.id)) : 'qr-scan.html';
+            var depHref = activeJob ? ('qr-usage-record.html?type=departure&car_id='+encodeURIComponent(activeJob.car_id||'')+'&queue_id='+encodeURIComponent(activeJob.id)) : 'qr-scan.html?mode=departure';
+            var retHref = activeJob ? ('qr-usage-record.html?type=return&car_id='+encodeURIComponent(activeJob.car_id||'')+'&queue_id='+encodeURIComponent(activeJob.id)) : 'qr-scan.html?mode=return';
             var arrivalClick = activeJob
               ? ('openArrivalModal(\''+activeJob.id+'\',\''+String(activeJob.destination||'').replace(/'/g,"\\'")+'\')')
-              : ('alert(\'วันนี้ยังไม่มีคิวเดินทางครับ\')');
+              : ('alert(\'ไม่พบคิวเดินทางในวันนี้\')');
             document.getElementById('drvActiveTripBanner').innerHTML = activeJob
-              ? ('<div class="drv-clamp-1" style="background:#e0f2fe;border:1px solid #bae6fd;color:#0369a1;border-radius:11px;padding:7px 10px;font-size:0.82rem;font-weight:700;margin-bottom:8px;">🚐 คิววันนี้: '+(activeJob.license_plate||'-')+' → '+(activeJob.destination||'-')+'</div>')
+              ? ('<div class="drv-clamp-1" style="background:#e0f2fe;border:1px solid #bae6fd;color:#0369a1;border-radius:11px;padding:7px 10px;font-size:0.82rem;font-weight:700;margin-bottom:8px;">🚐 ภารกิจวันนี้: '+(activeJob.license_plate||'-')+' → '+(activeJob.destination||'-')+'</div>')
               : '';
             document.getElementById('drvFieldActionGrid').innerHTML =
               '<a href="'+depHref+'" class="drv-action-row">' +
                 '<div class="drv-action-ico" style="background:#dcfce7;">🚗</div>' +
-                '<div class="drv-action-txt"><div class="drv-action-title">สแกนก่อนออกเดินทาง</div><div class="drv-action-desc">บันทึกเลขไมล์ก่อนนำรถออก</div></div>' +
+                '<div class="drv-action-txt"><div class="drv-action-title">สแกนออกเดินทาง</div><div class="drv-action-desc">บันทึกเลขไมล์และเวลาออกเดินทาง</div></div>' +
                 '<div class="drv-action-arrow">›</div></a>' +
               '<button type="button" class="drv-action-row" onclick="'+arrivalClick+'">' +
                 '<div class="drv-action-ico" style="background:#e0f2fe;">📸</div>' +
-                '<div class="drv-action-txt"><div class="drv-action-title">ถ่ายรูปที่จุดหมายปลายทาง</div><div class="drv-action-desc">ส่งรูปยืนยันเมื่อถึงที่หมาย</div></div>' +
+                '<div class="drv-action-txt"><div class="drv-action-title">บันทึกภาพถึงปลายทาง</div><div class="drv-action-desc">ถ่ายภาพยืนยันเมื่อถึงจุดหมายปลายทาง</div></div>' +
                 '<div class="drv-action-arrow">›</div></button>' +
               '<a href="'+retHref+'" class="drv-action-row">' +
                 '<div class="drv-action-ico" style="background:#d1fae5;">🏁</div>' +
-                '<div class="drv-action-txt"><div class="drv-action-title">สแกนเมื่อกลับถึงโรงเรียน</div><div class="drv-action-desc">ปิดงานและบันทึกเลขไมล์ขากลับ</div></div>' +
+                '<div class="drv-action-txt"><div class="drv-action-title">สแกนกลับถึงโรงเรียน</div><div class="drv-action-desc">บันทึกเลขไมล์และเวลากลับถึงโรงเรียน</div></div>' +
                 '<div class="drv-action-arrow">›</div></a>' +
               '<a href="qr-fuel-record.html" class="drv-action-row">' +
                 '<div class="drv-action-ico" style="background:#fef3c7;">⛽</div>' +
-                '<div class="drv-action-txt"><div class="drv-action-title">บันทึกการเติมน้ำมัน</div><div class="drv-action-desc">บันทึกจำนวนลิตรและค่าน้ำมัน</div></div>' +
+                '<div class="drv-action-txt"><div class="drv-action-title">บันทึกการเติมน้ำมัน</div><div class="drv-action-desc">บันทึกปริมาณและค่าน้ำมันเชื้อเพลิง</div></div>' +
                 '<div class="drv-action-arrow">›</div></a>' +
               '<a href="repair.html" class="drv-action-row">' +
                 '<div class="drv-action-ico" style="background:#fee2e2;">🔧</div>' +
-                '<div class="drv-action-txt"><div class="drv-action-title">แจ้งซ่อมรถ</div><div class="drv-action-desc">แจ้งอาการเสียหรือปัญหาของรถ</div></div>' +
+                '<div class="drv-action-txt"><div class="drv-action-title">แจ้งซ่อมยานพาหนะ</div><div class="drv-action-desc">แจ้งอาการชำรุดหรือปัญหาของรถ</div></div>' +
                 '<div class="drv-action-arrow">›</div></a>';
 
             renderDriverTodayCard();
