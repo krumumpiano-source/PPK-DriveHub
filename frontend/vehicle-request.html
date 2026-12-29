@@ -554,6 +554,15 @@
           </div>
           <div style="display:grid; gap:10px;">
             <div style="background:#fff; border:1px solid #dcfce7; border-radius:8px; padding:10px 12px;">
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span style="font-weight:700;">📏 ระยะทางไป-กลับ (ปรับจาก DOH ได้):</span>
+                <input type="number" id="mDistanceKmInput" class="form-control" min="0" step="0.1" placeholder="กม." oninput="recalcFuelFromKm()" style="width:105px; padding:5px 8px; text-align:right; font-weight:700;">
+                <span style="font-size:0.86rem;">กม.</span>
+                <button type="button" class="btn btn-sm btn-outline" onclick="doubleDistanceKm()" title="กรณีนำระยะทางขาเดียวจาก DOH มาคูณ 2 เป็นไป-กลับ" style="font-size:0.78rem; padding:4px 8px;">×2 ไป-กลับ</button>
+                <a href="https://dohgis.doh.go.th/dohtotravel/" target="_blank" rel="noopener" class="btn btn-sm btn-outline" style="font-size:0.78rem; padding:4px 10px; background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe; text-decoration:none; margin-left:auto;">🛣️ เทียบระยะทาง DOH to Travel</a>
+              </div>
+            </div>
+            <div style="background:#fff; border:1px solid #dcfce7; border-radius:8px; padding:10px 12px;">
               <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
                 <span style="font-weight:700; min-width:130px;">⛽ ค่าน้ำมันเชื้อเพลิง:</span>
                 <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer; font-weight:600;">
@@ -1877,6 +1886,39 @@ ${dateLine}
       };
     }
 
+    function recalcFuelFromKm() {
+      var kmEl = document.getElementById('mDistanceKmInput');
+      var km = kmEl ? (parseFloat(kmEl.value) || 0) : 0;
+      var fuelRate = (_govRatesCache && Number(_govRatesCache.fuel_rate_per_km)) || 4;
+      var autoFuel = km > 0 ? Math.round(km * fuelRate) : 0;
+      var fuelInp = document.getElementById('mFuelCostAmount');
+      if (fuelInp) {
+        fuelInp.dataset.autoVal = String(autoFuel);
+        if (document.getElementById('mHasFuelYes') && document.getElementById('mHasFuelYes').checked) {
+          fuelInp.value = autoFuel;
+        }
+      }
+      if (document.getElementById('mFuelCalcHint')) {
+        document.getElementById('mFuelCalcHint').textContent = km > 0
+          ? ('คำนวณอัตโนมัติ: ' + km + ' กม. × ' + fuelRate + ' บาท/กม. = ' + autoFuel.toLocaleString('th-TH') + ' บาท')
+          : ('ไม่พบระยะทางประเมิน (เรทราชการ ' + fuelRate + ' บาท/กม. — กรอกจำนวนเองได้)');
+      }
+      if (document.getElementById('fModalEstimatedFuel')) {
+        document.getElementById('fModalEstimatedFuel').value = autoFuel;
+      }
+    }
+
+    function doubleDistanceKm() {
+      var kmEl = document.getElementById('mDistanceKmInput');
+      if (!kmEl) return;
+      var val = parseFloat(kmEl.value) || 0;
+      if (val <= 0) { showAlert('กรุณากรอกระยะทางขาเดียวก่อน (เช่น 20.14)', 'warning'); return; }
+      kmEl.value = (val * 2).toFixed(2);
+      if (document.getElementById('mHasFuelYes')) document.getElementById('mHasFuelYes').checked = true;
+      recalcFuelFromKm();
+      onGovBudgetToggle();
+    }
+
     function onGovBudgetToggle() {
       var hasFuel = document.getElementById('mHasFuelYes') && document.getElementById('mHasFuelYes').checked;
       var fuelInp = document.getElementById('mFuelCostAmount');
@@ -1956,16 +1998,21 @@ ${dateLine}
           body += '<p style="margin:4px 0 0 0; color:#166534">⛽ ค่าน้ำมันตามเรทราชการ: <strong>' + autoFuelAmt.toLocaleString('th-TH') + ' บาท</strong> <span style="font-size:0.8em">(คำนวณที่ ' + fuelRate + ' บาท/กม.)</span></p>';
 
           var gmapsLink = buildRouteMapUrl(r);
+          body += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">';
           if (gmapsLink) {
-             body += '<a href="' + gmapsLink + '" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="display:inline-block; margin-top:8px; background:white;">🗺️ ดูเส้นทางครบทุกจุดบน Google Maps</a>';
+             body += '<a href="' + gmapsLink + '" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="background:white;">🗺️ ดูเส้นทางครบทุกจุดบน Google Maps</a>';
           }
+          body += '<a href="https://dohgis.doh.go.th/dohtotravel/" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe;">🛣️ ตรวจระยะทาง DOH to Travel</a>';
+          body += '</div>';
           body += '</div>';
           document.getElementById('fModalEstimatedFuel').value = autoFuelAmt;
         } else {
           document.getElementById('fModalEstimatedFuel').value = '';
         }
 
-        // Populate Fuel & Driver Allowance controls (preserve saved values if already approved, else auto-calculate)
+        // Populate Distance + Fuel & Driver Allowance controls (preserve saved values if already approved, else auto-calculate)
+        var kmInput = document.getElementById('mDistanceKmInput');
+        if (kmInput) kmInput.value = kmNum > 0 ? kmNum : '';
         var fuelInp = document.getElementById('mFuelCostAmount');
         var allowInp = document.getElementById('mAllowanceAmount');
         if (fuelInp) fuelInp.dataset.autoVal = String(autoFuelAmt);
@@ -2267,6 +2314,7 @@ ${dateLine}
       var fuelCostAmt = hasFuelCost ? (parseFloat(document.getElementById('mFuelCostAmount').value) || 0) : 0;
       var hasDriverAllowance = !!(document.getElementById('mHasAllowYes') && document.getElementById('mHasAllowYes').checked);
       var driverAllowanceAmt = hasDriverAllowance ? (parseFloat(document.getElementById('mAllowanceAmount').value) || 0) : 0;
+      var editedKm = document.getElementById('mDistanceKmInput') ? (parseFloat(document.getElementById('mDistanceKmInput').value) || null) : null;
 
       try {
         var res = await apiCall('approveVehicleRequest', {
@@ -2277,6 +2325,7 @@ ${dateLine}
           force_queue: forceQueue || isOverride,
           override: isOverride,
           override_reason: overrideReason,
+          estimated_km: editedKm,
           has_fuel_cost: hasFuelCost,
           fuel_cost_amount: fuelCostAmt,
           has_driver_allowance: hasDriverAllowance,

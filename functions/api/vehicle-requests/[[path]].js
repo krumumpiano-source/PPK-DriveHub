@@ -609,6 +609,9 @@ export async function onRequest(context) {
       ? `[Override เหตุผล: ${overrideReason}] ${body.notes || row.notes || ''}`.trim()
       : (body.notes || row.notes || '');
 
+    const finalEstimatedKm = (body.estimated_km !== undefined && body.estimated_km !== null && !isNaN(parseFloat(body.estimated_km)))
+      ? parseFloat(body.estimated_km)
+      : (row.estimated_km || null);
     const hasFuelCost = body.has_fuel_cost ? 1 : 0;
     const fuelCostAmt = hasFuelCost ? Math.max(0, parseFloat(body.fuel_cost_amount ?? body.estimated_fuel_cost) || 0) : 0;
     const hasDriverAllowance = body.has_driver_allowance ? 1 : 0;
@@ -625,7 +628,7 @@ export async function onRequest(context) {
        body.assigned_car_id, body.assigned_driver_id,
        row.requester_id, row.requester_name,
        row.purpose || '', row.destination, row.passengers || 1,
-       notesStr, row.waypoints || null, row.estimated_km || null, fuelCostAmt || body.estimated_fuel_cost || null, overrideReason || null, user.id, ts, ts]
+       notesStr, row.waypoints || null, finalEstimatedKm, fuelCostAmt || body.estimated_fuel_cost || null, overrideReason || null, user.id, ts, ts]
     );
 
     let signatureImagePath = null;
@@ -639,10 +642,10 @@ export async function onRequest(context) {
     await dbRun(env.DB,
       `UPDATE vehicle_requests SET status = 'approved', approved_by = ?, executive_id = ?, approved_at = ?,
        assigned_car_id = ?, assigned_driver_id = ?, assigned_queue_id = ?, signature_image = ?,
-       has_fuel_cost = ?, fuel_cost_amount = ?, has_driver_allowance = ?, driver_allowance_amount = ?,
+       estimated_km = ?, has_fuel_cost = ?, fuel_cost_amount = ?, has_driver_allowance = ?, driver_allowance_amount = ?,
        updated_by = ?, updated_at = ? WHERE id = ?`,
       [user.id, user.id, ts, body.assigned_car_id, body.assigned_driver_id, queueId, signatureImagePath,
-       hasFuelCost, fuelCostAmt, hasDriverAllowance, driverAllowanceAmt, user.id, ts, id]
+       finalEstimatedKm, hasFuelCost, fuelCostAmt, hasDriverAllowance, driverAllowanceAmt, user.id, ts, id]
     );
 
     if (isOverride && overrideReason) {
