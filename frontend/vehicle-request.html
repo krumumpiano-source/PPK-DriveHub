@@ -2342,6 +2342,12 @@ ${dateLine}
     // พิกัดจริงโรงเรียนพะเยาพิทยาคม (97 ถ.ประตูชัย ต.เวียง อ.เมืองพะเยา)
     var SCHOOL_LAT = 19.17031, SCHOOL_LNG = 99.90916;
 
+    var LEGACY_COORDS_FIX = [
+      { oldLat: 19.182,  oldLng: 99.9015, newLat: 19.201914, newLng: 99.893068 }, // สนามกีฬา อบจ.พะเยา
+      { oldLat: 19.2612, oldLng: 99.8804, newLat: 19.191572, newLng: 99.880058 }, // ศาลากลางจังหวัดพะเยา
+      { oldLat: 19.1605, oldLng: 99.9118, newLat: 19.1705,   newLng: 99.9005 }    // สพม.พะเยา
+    ];
+
     function buildRouteMapUrl(r) {
       if (!r) return '';
       var pts = [];
@@ -2351,9 +2357,17 @@ ${dateLine}
           wps.forEach(function(w) {
             if (!w) return;
             var preset = (w.name && typeof PRESET_DESTINATIONS !== 'undefined' && PRESET_DESTINATIONS[w.name]) ? PRESET_DESTINATIONS[w.name] : null;
-            var pLat = preset ? preset.lat : w.lat;
-            var pLng = preset ? preset.lng : w.lng;
-            if (pLat && pLng) pts.push(pLat + ',' + pLng);
+            var pLat = preset ? preset.lat : parseFloat(w.lat);
+            var pLng = preset ? preset.lng : parseFloat(w.lng);
+            if (!preset && !isNaN(pLat) && !isNaN(pLng)) {
+              for (var i = 0; i < LEGACY_COORDS_FIX.length; i++) {
+                var fx = LEGACY_COORDS_FIX[i];
+                if (Math.abs(pLat - fx.oldLat) < 0.0002 && Math.abs(pLng - fx.oldLng) < 0.0002) {
+                  pLat = fx.newLat; pLng = fx.newLng; break;
+                }
+              }
+            }
+            if (!isNaN(pLat) && !isNaN(pLng)) pts.push(pLat + ',' + pLng);
           });
         }
       } catch (e) {}
@@ -2534,7 +2548,7 @@ ${dateLine}
 
       var wps = markers.map(m => {
         var pos = m.getLatLng();
-        return { lat: pos.lat, lng: pos.lng };
+        return { lat: pos.lat, lng: pos.lng, name: m.customName || '' };
       });
       document.getElementById('fWaypoints').value = JSON.stringify(wps);
 
