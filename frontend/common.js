@@ -249,10 +249,11 @@ function renderMobileBottomNav() {
     var isPureDriver = isDriver && !hasPermission(['admin', 'super_admin']);
     if (isPureDriver) {
         items = [
-            { href: 'dashboard.html?dtab=today', dtab: 'today', page: 'dashboard', icon: 'car', label: 'งานวันนี้' },
-            { href: 'dashboard.html?dtab=actions', dtab: 'actions', page: 'qr-scan,qr-usage,qr-fuel,repair', icon: 'qr', label: 'บันทึกงาน', cls: 'mbn-qr' },
-            { href: 'dashboard.html?dtab=schedule', dtab: 'schedule', page: 'driver-history', icon: 'calendar', label: 'ตารางคิว' },
-            { href: 'dashboard.html?dtab=leave', dtab: 'leave', page: 'driver-leave', icon: 'user', label: 'ลางาน' }
+            { href: 'dashboard.html?dtab=today', dtab: 'today', page: 'dashboard', icon: 'home', label: 'งานวันนี้' },
+            { href: 'dashboard.html?dtab=upcoming', dtab: 'upcoming', page: 'driver-history', icon: 'calendar', label: 'คิวอนาคต' },
+            { href: 'qr-scan.html?mode=departure', dtab: 'scan-out', page: 'qr-scan-out', icon: 'car', label: 'สแกนออก' },
+            { href: 'qr-scan.html?mode=return', dtab: 'scan-in', page: 'qr-scan-in', icon: 'check', label: 'สแกนเข้า' },
+            { href: 'qr-fuel-record.html', dtab: 'fuel', page: 'qr-fuel-record', icon: 'fuel', label: 'เติมน้ำมัน' }
         ];
     } else if (hasQueue || hasPermission(['admin', 'super_admin'])) {
         items = [
@@ -270,9 +271,11 @@ function renderMobileBottomNav() {
         ];
     }
 
-    var html = '<nav class="mobile-bottom-nav' + (isPureDriver ? ' mbn-driver-4' : '') + '" id="mobile-bottom-nav" aria-label="เมนูหลักมือถือ">';
+    var html = '<nav class="mobile-bottom-nav' + (isPureDriver ? ' mbn-driver-5' : '') + '" id="mobile-bottom-nav" aria-label="เมนูหลักมือถือ">';
     items.forEach(function (it) {
-        var clickAttr = it.dtab ? (' data-dtab="' + it.dtab + '" onclick="if(typeof window.switchDriverTab===\'function\'){event.preventDefault();window.switchDriverTab(\'' + it.dtab + '\');}"') : '';
+        var clickAttr = (it.dtab === 'today' || it.dtab === 'upcoming')
+            ? (' data-dtab="' + it.dtab + '" onclick="if(typeof window.switchDriverTab===\'function\'){event.preventDefault();window.switchDriverTab(\'' + it.dtab + '\');}"')
+            : (it.dtab ? (' data-dtab="' + it.dtab + '"') : '');
         html += '<a class="mbn-item' + (it.cls ? ' ' + it.cls : '') + '" href="' + it.href + '" data-page="' + it.page + '"' + clickAttr + '>' +
             '<span class="mbn-icon">' + PPKIcon(it.icon) + '</span>' +
             '<span class="mbn-label">' + it.label + '</span>' +
@@ -361,11 +364,14 @@ function renderNavigation() {
 
     // ── เมนูเฉพาะพนักงานขับรถ (เรียบง่าย อ่านเข้าใจทันที ไม่มีเมนูแอดมินปน) ──
     if (user.role === 'driver' && !hasPermission(['admin', 'super_admin'])) {
-        nav += _sidebarItem('dashboard.html?dtab=today', 'dashboard', 'car', 'งานวันนี้');
-        nav += _sidebarItem('dashboard.html?dtab=actions', 'qr-scan', 'qr', 'บันทึกงาน (ออกรถ/ถ่ายรูป/กลับ)');
+        nav += _sidebarItem('dashboard.html?dtab=today', 'dashboard', 'home', 'งานวันนี้');
+        nav += _sidebarItem('dashboard.html?dtab=upcoming', 'driver-upcoming', 'calendar', 'คิวอนาคต');
+        nav += _sidebarItem('dashboard.html?dtab=past', 'driver-past', 'history', 'คิวที่ผ่านมา');
+        nav += _sidebarItem('qr-scan.html?mode=departure', 'qr-scan-out', 'car', 'สแกนออก (ก่อนเดินทาง)');
+        nav += _sidebarItem('dashboard.html?dtab=today&open=arrival', 'arrival', 'map-pin', 'ถ่ายรูปที่จุดหมายปลายทาง');
+        nav += _sidebarItem('qr-scan.html?mode=return', 'qr-scan-in', 'check', 'สแกนเข้า (กลับถึงโรงเรียน)');
         nav += _sidebarItem('qr-fuel-record.html', 'fuel-record', 'fuel', 'บันทึกการเติมน้ำมัน');
         nav += _sidebarItem('repair.html', 'repair', 'wrench', 'แจ้งซ่อมรถ');
-        nav += _sidebarItem('dashboard.html?dtab=schedule', 'driver-history', 'calendar', 'ตารางคิว (อนาคต/ที่ผ่านมา)');
         nav += _sidebarItem('dashboard.html?dtab=stats', 'driver-stats', 'bar-chart', 'สถิติการทำงาน');
         nav += _sidebarItem('dashboard.html?dtab=leave', 'driver-leave', 'user', 'แจ้งลางาน (ล็อกคิว)');
         nav += '<div class="sidebar-divider"></div>';
@@ -507,18 +513,63 @@ function logout() {
     }
 }
 
+function _attachDriverBottomNavAndHighlight() {
+    var user = getCurrentUser();
+    if (!user || user.role !== 'driver' || hasPermission(['admin', 'super_admin'])) return;
+    if (!document.getElementById('mobile-bottom-nav')) {
+        var wrap = document.createElement('div');
+        wrap.innerHTML = renderMobileBottomNav();
+        var bn = wrap.firstElementChild;
+        if (bn) {
+            document.body.appendChild(bn);
+            document.body.classList.add('has-bottom-nav');
+            document.body.style.paddingBottom = 'calc(72px + env(safe-area-inset-bottom, 0px))';
+        }
+    }
+    var bnEl = document.getElementById('mobile-bottom-nav');
+    if (!bnEl) return;
+    var p = (window.location.pathname || '').toLowerCase();
+    var sp = new URLSearchParams(window.location.search || '');
+    var activeKey = 'today';
+    if (p.indexOf('qr-fuel-record') !== -1) activeKey = 'fuel';
+    else if (p.indexOf('qr-scan') !== -1) activeKey = (sp.get('mode') === 'return') ? 'scan-in' : 'scan-out';
+    else if (p.indexOf('qr-usage-record') !== -1) activeKey = (sp.get('type') === 'return') ? 'scan-in' : 'scan-out';
+    else if (p.indexOf('dashboard') !== -1) {
+        var dt = sp.get('dtab') || 'today';
+        activeKey = (dt === 'upcoming' || dt === 'schedule' || dt === 'past' || dt === 'stats') ? 'upcoming' : (dt === 'today' ? 'today' : '');
+    } else {
+        activeKey = '';
+    }
+    bnEl.querySelectorAll('.mbn-item[data-dtab]').forEach(function (a) {
+        a.classList.toggle('active', activeKey !== '' && a.getAttribute('data-dtab') === activeKey);
+    });
+}
+
 function renderNav() {
     var pathname = (window.location && window.location.pathname) ? window.location.pathname : '';
     var isQRFieldPage = /(qr-usage-record|qr-fuel-record|qr-daily-check)/i.test(pathname);
+    var _uNav = (typeof getCurrentUser === 'function') ? getCurrentUser() : null;
+    var _isPureDrv = _uNav && _uNav.role === 'driver' && !hasPermission(['admin', 'super_admin']);
 
     if (isQRFieldPage) {
-        // Focused Field Kiosk Mode: always keep QR pages clean & fast on mobile (whether logged in or guest)
+        // Focused Field Kiosk Mode: for logged-in drivers, show clear Back + Home bar AND persistent 5-tab bottom nav
         document.body.classList.add('qr-page');
         var qrNavContainer = document.getElementById('navigation');
         if (qrNavContainer) {
-            qrNavContainer.innerHTML = renderQROnlyNavigation();
+            if (_isPureDrv) {
+                var pageLbl = pathname.indexOf('fuel') !== -1 ? '⛽ บันทึกเติมน้ำมัน' : (pathname.indexOf('usage') !== -1 ? '🚗 บันทึกออก-เข้า' : '📋 บันทึกภาคสนาม');
+                qrNavContainer.innerHTML =
+                    '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;background:#fff;border-bottom:1px solid #e2e8f0;position:sticky;top:0;z-index:50;">' +
+                      '<a href="dashboard.html?dtab=today" onclick="if(history.length>1){history.back();return false;}" style="display:inline-flex;align-items:center;gap:4px;min-height:38px;padding:6px 12px;border-radius:10px;border:1.5px solid #cbd5e1;background:#f8fafc;color:#0f172a;font-size:0.86rem;font-weight:700;text-decoration:none;">← กลับ</a>' +
+                      '<strong style="font-size:0.94rem;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + pageLbl + '</strong>' +
+                      '<a href="dashboard.html?dtab=today" style="display:inline-flex;align-items:center;gap:4px;min-height:38px;padding:6px 12px;border-radius:10px;border:1.5px solid #bae6fd;background:#e0f2fe;color:#0369a1;font-size:0.84rem;font-weight:700;text-decoration:none;">🏠 หน้าแรก</a>' +
+                    '</div>';
+            } else {
+                qrNavContainer.innerHTML = renderQROnlyNavigation();
+            }
             setActiveMenu();
         }
+        if (_isPureDrv) _attachDriverBottomNavAndHighlight();
         return;
     }
 
@@ -548,7 +599,7 @@ function renderNav() {
     var oldContainer = body.querySelector('.container');
     if (!oldContainer) {
         // Standalone page without .container (e.g. change-password, qr-scan, print pages): ensure an escape bar exists
-        if (!document.querySelector('.standalone-topbar, .no-print-topbar') && !/login|register|forgot-password|index/i.test(pathname)) {
+        if (!document.querySelector('.standalone-topbar, .no-print-topbar, .scan-topbar') && !/login|register|forgot-password|index/i.test(pathname)) {
             var mustChange = currentUser && (currentUser.must_change_password === true || currentUser.must_change_password === 1 || currentUser.mustChangePassword === true);
             var stBar = document.createElement('div');
             stBar.className = 'standalone-topbar no-print';
@@ -556,6 +607,9 @@ function renderNav() {
                 ? '<span style="font-weight:600;font-size:.92rem;display:inline-flex;align-items:center;gap:6px;">' + PPKIcon('key', 'ppk-ico-sm') + ' ตั้งรหัสผ่านใหม่</span><button type="button" class="standalone-back-btn" onclick="logout()">' + PPKIcon('logout', 'ppk-ico-sm') + ' ออกจากระบบ</button>'
                 : '<a class="standalone-back-btn" href="dashboard.html" onclick="if(history.length>1){history.back();return false;}">' + PPKIcon('arrow-left', 'ppk-ico-sm') + ' กลับหน้าหลัก</a><a class="standalone-back-btn" href="dashboard.html">' + PPKIcon('home', 'ppk-ico-sm') + ' หน้าแรก</a>';
             body.insertBefore(stBar, body.firstChild);
+        }
+        if (_isPureDrv && !/login|register|forgot-password|change-password/i.test(pathname)) {
+            _attachDriverBottomNavAndHighlight();
         }
         return;
     }
@@ -587,13 +641,18 @@ function renderNav() {
     var initials = user ? (user.full_name || user.display_name || user.username || '?').charAt(0).toUpperCase() : '?';
     var rawPageTitle = headerEl ? (headerEl.querySelector('h1') || {}).textContent || document.title : document.title;
     var pageTitle = rawPageTitle.replace(/^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F\u200D\s]+/u, '').trim() || rawPageTitle;
+    var isDriverSubPage = _isPureDrv && pathname.toLowerCase().indexOf('dashboard') === -1;
     var topbar = document.createElement('div');
     topbar.className = 'topbar';
     topbar.innerHTML =
-        '<button class="topbar-hamburger" id="topbar-hamburger" aria-label="เมนู">' + PPKIcon('menu') + '</button>' +
+        (isDriverSubPage
+            ? '<a href="dashboard.html?dtab=today" onclick="if(history.length>1){history.back();return false;}" style="display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:4px 10px;border-radius:9px;border:1.5px solid #cbd5e1;background:#f8fafc;color:#0f172a;font-size:0.84rem;font-weight:700;text-decoration:none;flex-shrink:0;">← กลับ</a>'
+            : '<button class="topbar-hamburger" id="topbar-hamburger" aria-label="เมนู">' + PPKIcon('menu') + '</button>') +
         '<div class="topbar-title">' + escapeHtml(pageTitle) + '</div>' +
         '<div class="topbar-user">' +
-        '<a href="profile.html" class="topbar-avatar" title="โปรไฟล์ของฉัน" style="text-decoration:none;">' + escapeHtml(initials) + '</a>' +
+        (isDriverSubPage
+            ? '<a href="dashboard.html?dtab=today" style="display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:4px 10px;border-radius:9px;border:1.5px solid #bae6fd;background:#e0f2fe;color:#0369a1;font-size:0.82rem;font-weight:700;text-decoration:none;">🏠 หน้าแรก</a>'
+            : '<a href="profile.html" class="topbar-avatar" title="โปรไฟล์ของฉัน" style="text-decoration:none;">' + escapeHtml(initials) + '</a>') +
         '</div>';
 
     // Build main-area: topbar + container (existing header + content)
@@ -636,6 +695,7 @@ function renderNav() {
     if (moreBtn) moreBtn.addEventListener('click', toggleMobileSidebar);
 
     setActiveMenu();
+    if (_isPureDrv) _attachDriverBottomNavAndHighlight();
     renderFloatingQR();
     renderImpersonationBanner();
     renderInAppBrowserBanner();

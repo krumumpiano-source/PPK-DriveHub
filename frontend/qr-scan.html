@@ -43,14 +43,14 @@
 </head>
 <body>
   <div class="scan-topbar">
-    <a class="scan-back-btn" href="dashboard.html" onclick="if(history.length>1){history.back();return false;}">← กลับ</a>
-    <strong style="font-size:.95rem;color:var(--color-text);">สแกน QR Code</strong>
-    <a class="scan-back-btn" href="dashboard.html">หน้าแรก</a>
+    <a class="scan-back-btn" href="dashboard.html?dtab=today" onclick="if(history.length>1){history.back();return false;}">← กลับ</a>
+    <strong id="scanTopTitle" style="font-size:.95rem;color:var(--color-text);">สแกน QR Code</strong>
+    <a class="scan-back-btn" href="dashboard.html?dtab=today" style="background:#e0f2fe;border-color:#bae6fd;color:#0369a1;">🏠 หน้าแรก</a>
   </div>
   <div class="scan-container">
-    <div class="scan-header">
-      <h1>สแกน QR Code ยานพาหนะ</h1>
-      <p>สแกน QR Code บนรถเพื่อเข้าสู่ระบบบันทึกภาคสนาม</p>
+    <div class="scan-header" id="scanHeaderBox">
+      <h1 id="scanHeaderTitle">สแกน QR Code ยานพาหนะ</h1>
+      <p id="scanHeaderDesc">สแกน QR Code บนรถเพื่อเข้าสู่ระบบบันทึกภาคสนาม</p>
     </div>
     <div class="scan-body">
       <div id="reader"></div>
@@ -79,12 +79,29 @@
 
   <script>
     var scanner=null;
+    var _scanMode = (new URLSearchParams(window.location.search).get('mode') || '').toLowerCase();
     var TYPE_MAP={
       usage:'qr-usage-record.html',
       check:'qr-daily-check.html',
       fuel:'qr-fuel-record.html',
       survey:'qr-survey.html'
     };
+
+    // ปรับหัวข้อและโหมดอัตโนมัติตามปุ่ม "สแกนออก" / "สแกนเข้า"
+    (function initScanModeUI(){
+      var topT = document.getElementById('scanTopTitle');
+      var hT = document.getElementById('scanHeaderTitle');
+      var hD = document.getElementById('scanHeaderDesc');
+      if(_scanMode === 'departure'){
+        if(topT) topT.textContent = '🚗 สแกนออก';
+        if(hT) hT.textContent = '🚗 สแกนก่อนออกเดินทาง';
+        if(hD) hD.textContent = 'สแกน QR บนรถ หรือเลือกรถด้านล่างเพื่อบันทึกออกเดินทาง';
+      }else if(_scanMode === 'return'){
+        if(topT) topT.textContent = '🏁 สแกนเข้า';
+        if(hT) hT.textContent = '🏁 สแกนกลับถึงโรงเรียน';
+        if(hD) hD.textContent = 'สแกน QR บนรถ หรือเลือกรถด้านล่างเพื่อบันทึกกลับถึงโรงเรียน';
+      }
+    })();
 
     function startScan(){
       var btn=document.getElementById('startBtn');
@@ -118,8 +135,9 @@
         // Try JSON first: {"car_id":"xxx","type":"usage"}
         var data=JSON.parse(decoded);
         if(data.car_id&&data.type&&TYPE_MAP[data.type]){
-          showResult('พบ QR: '+data.type+' → กำลังเปลี่ยนหน้า...','success');
-          setTimeout(function(){window.location.href=TYPE_MAP[data.type]+'?car='+encodeURIComponent(data.car_id)},800);
+          var modeQ = (_scanMode==='departure'||_scanMode==='return') ? '&type='+_scanMode : '';
+          showResult('พบ QR → กำลังเปิดหน้าบันทึก...','success');
+          setTimeout(function(){window.location.href=TYPE_MAP[data.type]+'?car='+encodeURIComponent(data.car_id)+modeQ},600);
           return;
         }
       }catch(e){}
@@ -130,8 +148,9 @@
         var page=url.pathname.split('/').pop();
         var carId=url.searchParams.get('car')||url.searchParams.get('car_id')||url.searchParams.get('vehicleId');
         if(page&&carId){
-          showResult('พบ QR → กำลังเปลี่ยนหน้า...','success');
-          setTimeout(function(){window.location.href=page+'?car='+encodeURIComponent(carId)},800);
+          var modeQ2 = (page.indexOf('qr-usage-record')!==-1 && (_scanMode==='departure'||_scanMode==='return')) ? '&type='+_scanMode : '';
+          showResult('พบ QR → กำลังเปิดหน้าบันทึก...','success');
+          setTimeout(function(){window.location.href=page+'?car='+encodeURIComponent(carId)+modeQ2},600);
           return;
         }
       }catch(e){}
@@ -178,7 +197,10 @@
     function goManual(type,carId){
       var url=TYPE_MAP[type]||'qr-usage-record.html';
       var chosenCar = carId || (document.getElementById('manualCarSelect') && document.getElementById('manualCarSelect').value) || '';
-      if(chosenCar) url+='?car='+encodeURIComponent(chosenCar);
+      var qs = [];
+      if(chosenCar) qs.push('car='+encodeURIComponent(chosenCar));
+      if(type==='usage' && (_scanMode==='departure' || _scanMode==='return')) qs.push('type='+_scanMode);
+      if(qs.length) url+='?'+qs.join('&');
       window.location.href=url;
     }
 

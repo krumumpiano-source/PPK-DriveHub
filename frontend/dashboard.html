@@ -869,16 +869,17 @@
               overflow: hidden !important;
               padding: 0 !important;
             }
-            body.driver-mode .mobile-bottom-nav.mbn-driver-4 {
-              grid-template-columns: repeat(4, 1fr) !important;
+            body.driver-mode .mobile-bottom-nav.mbn-driver-5 {
+              grid-template-columns: repeat(5, 1fr) !important;
               height: calc(58px + env(safe-area-inset-bottom, 0px)) !important;
               background: #ffffff !important;
               border-top: 1px solid #e2e8f0 !important;
               box-shadow: 0 -2px 10px rgba(15,23,42,.06) !important;
             }
-            body.driver-mode .mobile-bottom-nav.mbn-driver-4 .mbn-label {
-              font-size: 0.76rem !important;
+            body.driver-mode .mobile-bottom-nav.mbn-driver-5 .mbn-label {
+              font-size: 0.7rem !important;
               font-weight: 700 !important;
+              white-space: nowrap !important;
             }
             @media (min-width: 769px) {
               body.driver-mode .main-area > .container {
@@ -1072,12 +1073,13 @@
           </style>
 
           <div id="driverDashboard" class="drv-wrap" style="display:none">
-            <!-- Desktop-only 4 Tabs (Mobile uses Bottom Tab Bar ONLY) -->
-            <div class="drv-desktop-tabs" id="drvDesktopTabs">
-              <button type="button" class="drv-dtab active" data-dtab="today" onclick="switchDriverTab('today')">🚗 งานวันนี้</button>
-              <button type="button" class="drv-dtab" data-dtab="actions" onclick="switchDriverTab('actions')">📷 บันทึกงาน</button>
-              <button type="button" class="drv-dtab" data-dtab="schedule" onclick="switchDriverTab('schedule')">📅 ตารางคิว &amp; สถิติ</button>
-              <button type="button" class="drv-dtab" data-dtab="leave" onclick="switchDriverTab('leave')">🏖️ ลางาน</button>
+            <!-- Desktop-only 5 Tabs matching Mobile Bottom Nav -->
+            <div class="drv-desktop-tabs" id="drvDesktopTabs" style="grid-template-columns:repeat(5,1fr);">
+              <button type="button" class="drv-dtab active" data-dtab="today" onclick="switchDriverTab('today')">🏠 งานวันนี้</button>
+              <button type="button" class="drv-dtab" data-dtab="upcoming" onclick="switchDriverTab('upcoming')">📅 คิวอนาคต</button>
+              <a class="drv-dtab" href="qr-scan.html?mode=departure" style="text-decoration:none;">🚗 สแกนออก</a>
+              <a class="drv-dtab" href="qr-scan.html?mode=return" style="text-decoration:none;">🏁 สแกนเข้า</a>
+              <a class="drv-dtab" href="qr-fuel-record.html" style="text-decoration:none;">⛽ เติมน้ำมัน</a>
             </div>
 
             <!-- Screen 1: งานวันนี้ (Full-fit, Zero Scroll) -->
@@ -1384,19 +1386,22 @@
         window.switchDriverTab = function(tab){
           var subToOpen = null;
           if(tab === 'queues') tab = 'today';
+          if(tab === 'upcoming' || tab === 'schedule'){ tab = 'schedule'; subToOpen = 'upcoming'; }
+          if(tab === 'past'){ tab = 'schedule'; subToOpen = 'past'; }
           if(tab === 'stats'){ tab = 'schedule'; subToOpen = 'stats'; }
           var panels = { today:'drvPanelToday', actions:'drvPanelActions', schedule:'drvPanelSchedule', leave:'drvPanelLeave' };
-          var titles = { today:'🚗 งานวันนี้', actions:'📷 บันทึกงาน', schedule:'📅 ตารางคิว', leave:'🏖️ แจ้งลางาน' };
+          var titles = { today:'🚗 งานวันนี้', actions:'📷 บันทึกงาน', schedule:'📅 คิวอนาคต', leave:'🏖️ แจ้งลางาน' };
           if(!panels[tab]) tab = 'today';
           Object.keys(panels).forEach(function(k){
             var el = document.getElementById(panels[k]);
             if(el) el.classList.toggle('active', k === tab);
           });
+          var navKey = (tab === 'schedule') ? 'upcoming' : tab;
           document.querySelectorAll('#drvDesktopTabs .drv-dtab').forEach(function(b){
-            b.classList.toggle('active', b.getAttribute('data-dtab') === tab);
+            b.classList.toggle('active', b.getAttribute('data-dtab') === navKey);
           });
           document.querySelectorAll('#mobile-bottom-nav .mbn-item[data-dtab]').forEach(function(a){
-            a.classList.toggle('active', a.getAttribute('data-dtab') === tab);
+            a.classList.toggle('active', a.getAttribute('data-dtab') === navKey);
           });
           var topTitle = document.querySelector('.topbar-title');
           if(topTitle) topTitle.textContent = titles[tab] || 'PPK DriveHub';
