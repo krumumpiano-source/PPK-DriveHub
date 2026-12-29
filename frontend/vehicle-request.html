@@ -11,8 +11,8 @@
   <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/th.js"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <link rel="stylesheet" href="common.css?v=20261228_1723">
-  <script src="js/api.js?v=20261228_1723"></script><script src="common.js?v=20261228_1723"></script>
+  <link rel="stylesheet" href="common.css?v=20261229_0835">
+  <script src="js/api.js?v=20261229_0835"></script><script src="common.js?v=20261229_0835"></script>
   <style>
     .vr-tabs{display:flex;gap:0;border-bottom:2px solid var(--color-border);margin-bottom:1.5rem}
     .vr-tab{padding:10px 20px;min-height:44px;background:none;border:none;border-bottom:3px solid transparent;cursor:pointer;font-family:inherit;font-size:.92rem;font-weight:500;color:var(--color-text-muted);transition:all .2s}
@@ -316,6 +316,14 @@
                 <div id="backdateNoticeBox" style="display:none; grid-column:1/-1; background:#fffbeb; border:1px solid #fcd34d; color:#92400e; padding:10px 14px; border-radius:var(--radius-md); font-size:0.86rem;">
                   ⚠️ <strong>โหมดบันทึกการใช้รถย้อนหลัง:</strong> ระบบได้ปลดล็อกให้เลือกวันที่ย้อนหลังได้แล้ว (สำหรับภารกิจฉุกเฉิน/เร่งด่วนที่เดินทางไปแล้ว) ระบบจะบันทึกสถานะกำกับไว้ในประวัติ
                 </div>
+                <div class="form-group" style="grid-column:1/-1; margin-bottom:2px;">
+                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    <span style="font-size:0.78rem;color:var(--color-text-muted);font-weight:600;">ช่วงเวลาด่วน:</span>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="vrSetQuickTime('08:00','16:30')" style="min-height:34px;">ทั้งวัน (08:00-16:30)</button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="vrSetQuickTime('08:00','12:00')" style="min-height:34px;">ครึ่งเช้า (08:00-12:00)</button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="vrSetQuickTime('13:00','16:30')" style="min-height:34px;">ครึ่งบ่าย (13:00-16:30)</button>
+                  </div>
+                </div>
                 <div class="form-group">
                   <label>วันที่ออกเดินทาง <span style="color:var(--color-danger)">*</span></label>
                   <input type="text" id="fDate" class="form-control" placeholder="เลือกวันที่" required>
@@ -356,23 +364,33 @@
                   <div id="destListContainer" style="margin-bottom:8px;"></div>
                   <input type="hidden" id="fDestination">
 
-                  <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px; margin-bottom:10px; background:#fff; padding:10px 12px; border-radius:var(--radius-md); border:1px solid #e2e8f0;">
-                    <div style="grid-column:1/-1; font-size:0.8rem; color:#475569; font-weight:600; display:flex; align-items:center; justify-content:space-between;">
-                      <span>📍 ตำบล / อำเภอ / จังหวัด (ใช้พิมพ์ลงแบบฟอร์มราชการ — ระบบเติมให้อัตโนมัติหรือพิมพ์แก้ไขได้)</span>
-                      <span id="reverseGeoBadge" style="font-weight:600; color:var(--color-primary);"></span>
+                  <details style="margin-bottom:10px; background:#fff; border-radius:var(--radius-md); border:1px solid var(--color-border);">
+                    <summary style="list-style:none; padding:9px 12px; font-size:0.8rem; color:var(--color-text-muted); font-weight:600; cursor:pointer; display:flex; align-items:center; justify-content:space-between;">
+                      <span>ตำบล / อำเภอ / จังหวัด (เติมอัตโนมัติ · แตะแก้ไข)</span>
+                      <span id="reverseGeoBadge" style="font-weight:600; color:var(--color-primary);">▾</span>
+                    </summary>
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:8px; padding:10px 12px; border-top:1px solid var(--color-border-light);">
+                      <div>
+                        <label style="font-size:0.78rem; color:var(--color-text-muted); margin-bottom:2px; display:block;">ตำบล/แขวง</label>
+                        <input type="text" id="fTambon" class="form-control" placeholder="ระบุตำบล" style="font-size:1rem; padding:8px 10px;">
+                      </div>
+                      <div>
+                        <label style="font-size:0.78rem; color:var(--color-text-muted); margin-bottom:2px; display:block;">อำเภอ/เขต</label>
+                        <input type="text" id="fAmphoe" class="form-control" placeholder="ระบุอำเภอ" style="font-size:1rem; padding:8px 10px;">
+                      </div>
+                      <div>
+                        <label style="font-size:0.78rem; color:var(--color-text-muted); margin-bottom:2px; display:block;">จังหวัด</label>
+                        <input type="text" id="fProvince" class="form-control" placeholder="ระบุจังหวัด" style="font-size:1rem; padding:8px 10px;">
+                      </div>
                     </div>
-                    <div>
-                      <label style="font-size:0.78rem; color:#475569; margin-bottom:2px; display:block;">ตำบล/แขวง</label>
-                      <input type="text" id="fTambon" class="form-control" placeholder="ระบุตำบล" style="font-size:1rem; padding:8px 10px;">
-                    </div>
-                    <div>
-                      <label style="font-size:0.78rem; color:#475569; margin-bottom:2px; display:block;">อำเภอ/เขต</label>
-                      <input type="text" id="fAmphoe" class="form-control" placeholder="ระบุอำเภอ" style="font-size:1rem; padding:8px 10px;">
-                    </div>
-                    <div>
-                      <label style="font-size:0.78rem; color:#475569; margin-bottom:2px; display:block;">จังหวัด</label>
-                      <input type="text" id="fProvince" class="form-control" placeholder="ระบุจังหวัด" style="font-size:1rem; padding:8px 10px;">
-                    </div>
+                  </details>
+                  <script>
+                    function vrSetQuickTime(s,e){
+                      var sEl=document.getElementById('fTimeStart'), eEl=document.getElementById('fTimeEnd');
+                      if(sEl){sEl.value=s; if(sEl._flatpickr)sEl._flatpickr.setDate(s,true);}
+                      if(eEl){eEl.value=e; if(eEl._flatpickr)eEl._flatpickr.setDate(e,true);}
+                    }
+                  </script>
                   </div>
 
                   <!-- Map with collapse toggle (collapsed by default to keep form clean) -->

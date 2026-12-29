@@ -12,9 +12,9 @@
   </script>
   <script src="config.js"></script>
   <script>window.API_BASE_URL = CONFIG.API_BASE_URL; window.currentPage = 'qr-daily-check'; window.REQUIRE_AUTH = false;</script>
-  <link rel="stylesheet" href="common.css?v=20261228_1723">
+  <link rel="stylesheet" href="common.css?v=20261229_0835">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
-  <script src="js/api.js?v=20261228_1723"></script><script src="js/offline-sync.js"></script><script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.js"></script><script src="common.js?v=20261228_1723"></script>
+  <script src="js/api.js?v=20261229_0835"></script><script src="js/offline-sync.js"></script><script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.js"></script><script src="common.js?v=20261229_0835"></script>
   <style>
     * {
       margin: 0;
@@ -680,33 +680,42 @@
           <div class="help-text">กรอกชื่อผู้ที่ทำการตรวจเช็ค</div>
         </div>
 
-        <div class="form-group">
-          <label>วันที่ตรวจ</label>
-          <input type="date" id="checkDate" required>
-        </div>
-
-        <div class="form-group">
-          <label>เวลาตรวจ</label>
-          <div style="display: flex; gap: 10px; align-items: flex-start; margin-bottom: 8px;">
-            <div style="flex: 1;">
+        <details style="border:1px solid var(--color-border);border-radius:var(--radius-md);background:#fff;margin-bottom:12px;">
+          <summary style="list-style:none;padding:9px 12px;font-size:0.82rem;font-weight:600;color:var(--color-text-muted);cursor:pointer;display:flex;justify-content:space-between;">
+            <span>วันและเวลาตรวจ (อัตโนมัติเวลาปัจจุบัน)</span>
+            <span style="color:var(--color-primary);">แก้ไข ▾</span>
+          </summary>
+          <div style="padding:10px 12px;display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div>
+              <label for="checkDate" style="font-size:0.78rem;">วันที่ตรวจ</label>
+              <input type="date" id="checkDate" required>
+            </div>
+            <div>
+              <label for="checkTime" style="font-size:0.78rem;">เวลาตรวจ</label>
               <input type="time" id="checkTime" required>
             </div>
-            <button type="button" onclick="useCurrentTime('checkTime')" class="btn-use-current-time"
-              style="padding: 12px 16px; min-height: 44px; background: var(--color-success); color: white; border: none; border-radius: var(--radius-md); font-size: 0.9em; font-weight: 600; cursor: pointer; white-space: nowrap; -webkit-tap-highlight-color: transparent; touch-action: manipulation;">
-              ⏰ ใช้เวลาปัจจุบัน
-            </button>
           </div>
-        </div>
+        </details>
 
-        <div style="margin-bottom: 18px; padding: 14px; background: #ecfdf5; border: 1.5px solid #10b981; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
-          <div style="flex: 1; min-width: 200px;">
-            <div style="font-weight: 700; color: #065f46; font-size: 0.98em;">⚡ ทางลัดสำหรับรถสภาพปกติ</div>
-            <div style="font-size: 0.85em; color: #047857;">กดปุ่มเดียวเพื่อเลือก "ปกติ" ครบทุกหมวด แล้วค่อยกดเปลี่ยนเฉพาะข้อที่มีปัญหา</div>
+        <div style="margin-bottom: 12px; padding: 12px 14px; background: var(--color-bg-success); border: 1.5px solid #AEE3CF; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+          <div style="flex: 1; min-width: 180px;">
+            <div style="font-weight: 700; color: #0A593E; font-size: 0.92rem;">ทางลัดสำหรับรถสภาพปกติ</div>
+            <div style="font-size: 0.78rem; color: #0E6F4E;">แตะปุ่มเดียวเลือก "ปกติ" ครบทุกหมวด แล้วเปิดแก้เฉพาะหมวดที่พบปัญหา</div>
           </div>
-          <button type="button" onclick="markAllNormal()" style="padding: 12px 18px; min-height: 44px; background: #059669; color: white; border: none; border-radius: var(--radius-md); font-weight: 700; font-size: 0.95em; cursor: pointer; white-space: nowrap; box-shadow: 0 2px 8px rgba(5,150,105,0.25);">
-            ✅ เลือกปกติทุกรายการ
+          <button type="button" onclick="markAllNormal();document.querySelectorAll('.check-section').forEach(function(s){s.classList.add('ppk-collapsed');});" style="padding: 10px 16px; min-height: 44px; background: var(--color-success); color: #fff; border: none; border-radius: var(--radius-md); font-weight: 700; font-size: 0.9rem; cursor: pointer; white-space: nowrap; font-family: inherit;">
+            เลือกปกติทุกรายการ
           </button>
         </div>
+
+        <script>
+          document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(function() {
+              document.querySelectorAll('.check-section').forEach(function(sec) {
+                sec.classList.add('ppk-collapsed');
+              });
+            }, 120);
+          });
+        </script>
 
         <!-- หมวด A: เครื่องยนต์ / ระบบขับเคลื่อน -->
         <div class="check-section" id="section-engine">

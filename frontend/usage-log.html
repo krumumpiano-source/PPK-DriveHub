@@ -11,9 +11,9 @@
     window.currentPage = 'usage-log';
     window.REQUIRE_AUTH = true;
   </script>
-  <link rel="stylesheet" href="common.css?v=20261228_1723">
+  <link rel="stylesheet" href="common.css?v=20261229_0835">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
-  <script src="js/api.js?v=20261228_1723"></script><script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.js"></script><script src="common.js?v=20261228_1723"></script>
+  <script src="js/api.js?v=20261229_0835"></script><script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.js"></script><script src="common.js?v=20261229_0835"></script>
   <style>
     * { box-sizing: border-box; }
 
@@ -360,14 +360,43 @@
         </div>
       </div>
 
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;align-items:center;">
+        <span style="font-size:0.78rem;font-weight:700;color:var(--color-text-muted);">ช่วงเวลาด่วน:</span>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="ulQuickRange(0)" style="min-height:34px;">วันนี้</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="ulQuickRange(7)" style="min-height:34px;">7 วันล่าสุด</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="ulQuickRange(30)" style="min-height:34px;">30 วันล่าสุด</button>
+        <div id="ulCarChipStrip" style="display:flex;flex-wrap:wrap;gap:5px;width:100%;margin-top:4px;"></div>
+      </div>
+
       <div class="actions-bar">
-        <button class="btn btn-secondary" onclick="loadRecords()">
-          🔃 รีเฟรช
-        </button>
-        <button class="btn btn-primary" id="btnBatchHeal" onclick="runBatchHeal()" style="display:none">
-          🩹 สแกนและเติมเต็มข้อมูลที่ขาด
+        <button class="btn btn-primary" onclick="loadRecords()">ค้นหา / รีเฟรช</button>
+        <button class="btn btn-secondary" id="btnBatchHeal" onclick="runBatchHeal()" style="display:none">
+          สแกนและเติมเต็มข้อมูลที่ขาด
         </button>
       </div>
+      <script>
+        function ulQuickRange(days){
+          var now=new Date(), from=new Date();
+          if(days>0) from.setDate(now.getDate()-days);
+          var fmt=function(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+          var df=document.getElementById('dateFrom'), dt=document.getElementById('dateTo');
+          if(df) df.value=fmt(from);
+          if(dt) dt.value=fmt(now);
+          if(typeof loadRecords==='function') loadRecords();
+        }
+        function syncUlCarChips(){
+          var s=document.getElementById('filterCar'), w=document.getElementById('ulCarChipStrip');
+          if(!s||!w) return;
+          var h='<button type="button" onclick="document.getElementById(\'filterCar\').value=\'\';syncUlCarChips();if(typeof loadRecords===\'function\')loadRecords();" style="min-height:32px;padding:4px 10px;border-radius:var(--radius-md);border:1.5px solid '+(!s.value?'var(--color-primary)':'var(--color-border)')+';background:'+(!s.value?'var(--color-primary)':'#fff')+';color:'+(!s.value?'#fff':'var(--color-text)')+';font-size:0.76rem;font-weight:600;cursor:pointer;font-family:inherit;">รถทุกคัน</button>';
+          for(var i=0;i<s.options.length;i++){
+            var o=s.options[i]; if(!o.value) continue;
+            var pl=o.textContent.split(' - ')[0].trim(), act=s.value===o.value;
+            h+='<button type="button" onclick="document.getElementById(\'filterCar\').value=\''+o.value.replace(/'/g,"\\'")+'\';syncUlCarChips();if(typeof loadRecords===\'function\')loadRecords();" style="min-height:32px;padding:4px 10px;border-radius:var(--radius-md);border:1.5px solid '+(act?'var(--color-primary)':'var(--color-border)')+';background:'+(act?'var(--color-primary)':'#fff')+';color:'+(act?'#fff':'var(--color-text)')+';font-size:0.76rem;font-weight:600;cursor:pointer;font-family:var(--font-mono),var(--font-family);">'+pl+'</button>';
+          }
+          w.innerHTML=h;
+        }
+        (function(){function go(){var s=document.getElementById('filterCar');if(s){syncUlCarChips();new MutationObserver(syncUlCarChips).observe(s,{childList:true});}}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();})();
+      </script>
 
       <div id="statsContainer" style="display: none;">
         <div class="stats-grid" id="statsGrid"></div>

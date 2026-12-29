@@ -6,9 +6,9 @@
   <title>แบบประเมินผู้โดยสาร - PPK DriveHub</title>
   <script src="config.js"></script>
   <script>window.API_BASE_URL=CONFIG.API_BASE_URL;window.currentPage='qr-survey';window.REQUIRE_AUTH=false;</script>
-  <link rel="stylesheet" href="common.css?v=20261228_1723">
-  <script src="js/api.js?v=20261228_1723"></script>
-  <script src="common.js?v=20261228_1723"></script>
+  <link rel="stylesheet" href="common.css?v=20261229_0835">
+  <script src="js/api.js?v=20261229_0835"></script>
+  <script src="common.js?v=20261229_0835"></script>
   <style>
     body{font-family:var(--font-family);background:#0f172a;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}
     .survey-card{background:#fff;border-radius:var(--radius-xl);box-shadow:var(--shadow-xl);max-width:480px;width:100%;overflow:hidden}
@@ -49,6 +49,10 @@
 
     <div id="formSection" class="survey-body" style="display:none">
       <form id="surveyForm" onsubmit="submitSurvey(event)">
+        <div style="margin-bottom:12px;padding:10px 12px;background:var(--color-primary-bg);border:1px solid var(--color-primary-lighter);border-radius:var(--radius-md);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <span style="font-size:0.82rem;font-weight:600;color:var(--color-primary-dark);">ประทับใจบริการทุกด้าน?</span>
+          <button type="button" onclick="qrSurveyRateAll(5)" style="min-height:36px;padding:6px 12px;border:none;border-radius:var(--radius-md);background:var(--color-primary);color:#fff;font-family:inherit;font-size:0.82rem;font-weight:700;cursor:pointer;">ให้ 5 ดาวทุกข้อ</button>
+        </div>
         <div class="q-item">
           <div class="q-label">1. ความสุภาพ ให้เกียรติผู้ใช้บริการ</div>
           <div class="q-hint">5 ดาว = สุภาพมาก พูดจาดี / 1 ดาว = พูดจาไม่ดี หยาบคาย</div>
@@ -79,16 +83,30 @@
           <div class="q-hint">5 ดาว = ประทับใจมาก / 1 ดาว = ต้องปรับปรุงด่วน</div>
           <div class="stars" id="s_overall"></div>
         </div>
-        <div class="q-item">
-          <div class="q-label">ข้อเสนอแนะ (ถ้ามี)</div>
-          <textarea id="comment" rows="3" style="width:100%;padding:12px;border:1.5px solid var(--color-border);border-radius:var(--radius-md);font-family:inherit;font-size:1rem" placeholder="พิมพ์ข้อเสนอแนะ..."></textarea>
-        </div>
-        <div class="q-item">
-          <div class="q-label">ชื่อผู้ประเมิน (ไม่บังคับ)</div>
-          <input type="text" id="respondent" style="width:100%;padding:12px;border:1.5px solid var(--color-border);border-radius:var(--radius-md);font-size:1rem" placeholder="ชื่อ-สกุล">
-        </div>
-        <button type="submit" id="submitBtn">📩 ส่งแบบประเมิน</button>
+        <details style="border:1px solid var(--color-border);border-radius:var(--radius-md);margin-bottom:12px;background:#fff;">
+          <summary style="list-style:none;padding:10px 12px;font-size:0.82rem;font-weight:600;color:var(--color-text-muted);cursor:pointer;display:flex;justify-content:space-between;">
+            <span>ข้อเสนอแนะ / ชื่อผู้ประเมิน (ไม่บังคับ)</span>
+            <span style="color:var(--color-primary);">แตะเพื่อกรอก ▾</span>
+          </summary>
+          <div style="padding:10px 12px;border-top:1px solid var(--color-border-light);">
+            <div class="q-item" style="margin-bottom:8px;">
+              <textarea id="comment" rows="2" style="width:100%;padding:10px;border:1.5px solid var(--color-border);border-radius:var(--radius-md);font-family:inherit;font-size:1rem" placeholder="พิมพ์ข้อเสนอแนะ..."></textarea>
+            </div>
+            <div class="q-item" style="margin-bottom:0;">
+              <input type="text" id="respondent" style="width:100%;padding:10px;border:1.5px solid var(--color-border);border-radius:var(--radius-md);font-size:1rem" placeholder="ชื่อ-สกุล (ไม่บังคับ)">
+            </div>
+          </div>
+        </details>
+        <button type="submit" id="submitBtn">ส่งแบบประเมิน</button>
       </form>
+      <script>
+        function qrSurveyRateAll(score){
+          document.querySelectorAll('#surveyForm .stars').forEach(function(box){
+            var btns=box.querySelectorAll('button, span, label');
+            if(btns.length>=score) btns[score-1].click();
+          });
+        }
+      </script>
     </div>
 
     <div id="thankYou" class="thank-you" style="display:none">

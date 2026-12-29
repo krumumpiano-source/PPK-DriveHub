@@ -12,8 +12,8 @@
   </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
   <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.js"></script>
-  <link rel="stylesheet" href="common.css?v=20261228_1723">
-  <script src="js/api.js?v=20261228_1723"></script><script src="common.js?v=20261228_1723"></script>
+  <link rel="stylesheet" href="common.css?v=20261229_0835">
+  <script src="js/api.js?v=20261229_0835"></script><script src="common.js?v=20261229_0835"></script>
   <style>
     /* Horizontal Stepper */
     .stepper{display:flex;align-items:flex-start;margin:.75rem 0 .5rem;position:relative}
@@ -227,44 +227,67 @@
   <div id="reportModal" class="modal-overlay">
     <div class="modal">
       <div class="modal-header">
-        <h2>🔧 แจ้งซ่อม</h2>
+        <h2>แจ้งซ่อมรถ</h2>
         <button class="modal-close" onclick="closeReportModal()">×</button>
       </div>
       <div class="modal-body">
         <form id="reportForm" onsubmit="submitReport(event)">
           <div class="form-group">
-            <label>รถ *</label>
-            <select id="rpt_car_id" required><option value="">เลือกรถ</option></select>
+            <label>แตะเลือกรถ <span class="required">*</span></label>
+            <div id="rptCarChips" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px;"></div>
+            <select id="rpt_car_id" required onchange="syncRptCarChips()"><option value="">เลือกรถ</option></select>
           </div>
           <div class="form-group">
-            <label>อาการ/ปัญหา *</label>
-            <textarea id="rpt_issue" rows="3" required placeholder="อธิบายอาการเสียหรือปัญหาที่พบ"></textarea>
+            <label>อาการ / ปัญหาที่พบ <span class="required">*</span></label>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="rptQuickIssue('เครื่องยนต์มีเสียงผิดปกติ/สตาร์ทติดยาก')" style="min-height:34px;">เครื่องยนต์</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="rptQuickIssue('ระบบเบรก/ช่วงล่างผิดปกติ')" style="min-height:34px;">เบรก / ช่วงล่าง</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="rptQuickIssue('ระบบแอร์ไม่เย็น')" style="min-height:34px;">แอร์</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="rptQuickIssue('แบตเตอรี่/ระบบไฟส่องสว่าง')" style="min-height:34px;">ไฟ / แบต</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="rptQuickIssue('ยางรั่ว/ยางเสื่อมสภาพ')" style="min-height:34px;">ยาง / ล้อ</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="rptQuickIssue('ครบกำหนดเช็คระยะ/เปลี่ยนน้ำมันเครื่อง')" style="min-height:34px;">เช็คระยะ</button>
+            </div>
+            <textarea id="rpt_issue" rows="2" required placeholder="แตะหมวดด้านบน หรือพิมพ์อธิบายอาการเสีย"></textarea>
           </div>
           <div class="form-group">
-            <label>รูปภาพแนบ (บังคับ) *</label>
+            <label>รูปภาพอาการเสีย / หน้าปัดไมล์ (บังคับ) <span class="required">*</span></label>
             <input type="file" id="rpt_photo" accept="image/*" capture="environment" required>
-            <small style="color:var(--color-text-muted);display:block;margin-top:4px">ถ่ายรูปหน้าปัดไมล์ หรือ บริเวณที่ชำรุด</small>
           </div>
-          <div class="form-group">
-            <label>พนักงานขับรถที่แจ้ง</label>
-            <select id="rpt_driver"><option value="">-- เลือก (ถ้ามี) --</option></select>
-          </div>
-          <div class="form-group">
-            <label>เลขไมล์ปัจจุบัน</label>
-            <input type="number" id="rpt_mileage" placeholder="กม.">
-          </div>
-          <div class="form-group">
-            <label>หมายเหตุ</label>
-            <textarea id="rpt_notes" rows="2" placeholder="รายละเอียดเพิ่มเติม (ถ้ามี)"></textarea>
-          </div>
-          <div class="form-group" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:var(--radius-md); padding:10px 12px; margin-bottom:1rem; display:flex; gap:10px; align-items:flex-start;">
+          <details style="border:1px solid var(--color-border);border-radius:var(--radius-md);margin-bottom:12px;background:#fff;">
+            <summary style="list-style:none;padding:9px 12px;font-size:0.82rem;font-weight:600;color:var(--color-text-muted);cursor:pointer;display:flex;justify-content:space-between;">
+              <span>ข้อมูลเพิ่มเติม (คนขับ, เลขไมล์, หมายเหตุ — ไม่บังคับ)</span>
+              <span style="color:var(--color-primary);">แตะเพื่อกรอก ▾</span>
+            </summary>
+            <div style="padding:12px;border-top:1px solid var(--color-border-light);">
+              <div class="form-row">
+                <div class="form-group">
+                  <label>พนักงานขับรถที่แจ้ง</label>
+                  <select id="rpt_driver"><option value="">-- เลือก (ถ้ามี) --</option></select>
+                </div>
+                <div class="form-group">
+                  <label>เลขไมล์ปัจจุบัน</label>
+                  <input type="number" id="rpt_mileage" inputmode="numeric" placeholder="กม.">
+                </div>
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label>หมายเหตุ</label>
+                <textarea id="rpt_notes" rows="2" placeholder="รายละเอียดเพิ่มเติม (ถ้ามี)"></textarea>
+              </div>
+            </div>
+          </details>
+          <div class="form-group" style="background:var(--color-bg-light); border:1px solid var(--color-border); border-radius:var(--radius-md); padding:10px 12px; margin-bottom:1rem; display:flex; gap:10px; align-items:flex-start;">
             <input type="checkbox" id="rpt_declaration" required style="margin-top:4px; transform:scale(1.2); cursor:pointer;">
-            <label for="rpt_declaration" style="font-size:0.85rem; color:var(--color-text); line-height:1.4; cursor:pointer; font-weight:normal;">
-              ข้าพเจ้าขอรับรองว่าข้อมูลการแจ้งซ่อมเป็นความจริง และจะนำรถเข้ารับการซ่อมบำรุง ณ ศูนย์บริการที่ทางโรงเรียนกำหนดเท่านั้น เพื่อรักษามาตรฐานความปลอดภัยและให้เป็นไปตามระเบียบ
+            <label for="rpt_declaration" style="font-size:0.84rem; color:var(--color-text); line-height:1.4; cursor:pointer; font-weight:normal;">
+              ข้าพเจ้าขอรับรองว่าข้อมูลการแจ้งซ่อมเป็นความจริง และจะนำรถเข้ารับการซ่อมบำรุง ณ ศูนย์บริการที่ทางโรงเรียนกำหนดเท่านั้น
             </label>
           </div>
-          <button type="submit" class="btn btn-primary" id="rptSubmitBtn" style="width:100%">📩 ส่งแจ้งซ่อม</button>
+          <button type="submit" class="btn btn-primary" id="rptSubmitBtn" style="width:100%">ส่งแจ้งซ่อม</button>
         </form>
+        <script>
+          function rptQuickIssue(txt){var el=document.getElementById('rpt_issue');if(!el)return;el.value=el.value.trim()?(el.value.trim()+', '+txt):txt;}
+          function syncRptCarChips(){var s=document.getElementById('rpt_car_id'),w=document.getElementById('rptCarChips');if(!s||!w)return;var h='';for(var i=0;i<s.options.length;i++){var o=s.options[i];if(!o.value)continue;var pl=o.textContent.split(' - ')[0].trim();var act=s.value===o.value;h+='<button type="button" onclick="document.getElementById(\'rpt_car_id\').value=\''+o.value.replace(/'/g,"\\'")+'\';syncRptCarChips();" style="min-height:34px;padding:4px 10px;border-radius:var(--radius-md);border:1.5px solid '+(act?'var(--color-primary)':'var(--color-border)')+';background:'+(act?'var(--color-primary)':'var(--color-bg-light)')+';color:'+(act?'#fff':'var(--color-text)')+';font-size:0.78rem;font-weight:600;cursor:pointer;font-family:var(--font-mono),var(--font-family);">'+pl+'</button>';}w.innerHTML=h;}
+          (function(){function go(){var s=document.getElementById('rpt_car_id');if(s){syncRptCarChips();new MutationObserver(syncRptCarChips).observe(s,{childList:true});}}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();})();
+        </script>
       </div>
     </div>
   </div>

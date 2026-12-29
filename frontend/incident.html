@@ -8,8 +8,8 @@
   <script>window.API_BASE_URL=CONFIG.API_BASE_URL;window.currentPage='incident';window.REQUIRE_AUTH=true;</script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
   <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.js"></script>
-  <link rel="stylesheet" href="common.css?v=20261228_1723">
-  <script src="js/api.js?v=20261228_1723"></script><script src="common.js?v=20261228_1723"></script>
+  <link rel="stylesheet" href="common.css?v=20261229_0835">
+  <script src="js/api.js?v=20261229_0835"></script><script src="common.js?v=20261229_0835"></script>
   <style>
     .incident-card{background:var(--color-bg-white);border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:1rem;margin-bottom:.75rem}
     .incident-card.critical{border: 1px solid var(--color-danger);}
@@ -74,12 +74,15 @@
             <div class="form-group"><label>รถ *</label><select id="f_car_id" required><option value="">เลือกรถ</option></select></div>
             <div class="form-group"><label>พนักงานขับรถ</label><select id="f_driver_id"><option value="">-- เลือก --</option></select></div>
           </div>
-          <div class="form-row">
-            <div class="form-group"><label>วันที่เกิดเหตุ *</label><input type="text" id="f_date" class="thai-datepicker" required></div>
-            <div class="form-group"><label>เวลา</label><input type="text" id="f_time" class="thai-timepicker" placeholder="--:--"></div>
-          </div>
-          <div class="form-group"><label>ประเภท *</label>
-            <select id="f_type" required>
+          <div class="form-group">
+            <label>ประเภทเหตุการณ์ <span class="required">*</span></label>
+            <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:4px;">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="incPickType('accident',this)" style="min-height:36px;">อุบัติเหตุ</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="incPickType('traffic_violation',this)" style="min-height:36px;">จราจร</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="incPickType('damage',this)" style="min-height:36px;">เสียหาย</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="incPickType('other',this)" style="min-height:36px;">อื่นๆ</button>
+            </div>
+            <select id="f_type" required style="display:none;">
               <option value="">เลือกประเภท</option>
               <option value="accident">อุบัติเหตุ</option>
               <option value="traffic_violation">ฝ่าฝืนจราจร</option>
@@ -87,16 +90,39 @@
               <option value="other">อื่นๆ</option>
             </select>
           </div>
-          <div class="form-group"><label>รายละเอียด *</label><textarea id="f_desc" rows="3" required placeholder="อธิบายเหตุการณ์"></textarea></div>
+          <div class="form-row">
+            <div class="form-group"><label>วันที่เกิดเหตุ *</label><input type="text" id="f_date" class="thai-datepicker" required></div>
+            <div class="form-group"><label>เวลา</label><input type="text" id="f_time" class="thai-timepicker" placeholder="--:--"></div>
+          </div>
+          <div class="form-group"><label>รายละเอียด *</label><textarea id="f_desc" rows="2" required placeholder="อธิบายเหตุการณ์โดยย่อ"></textarea></div>
           <div class="form-row">
             <div class="form-group"><label>สถานที่</label><input type="text" id="f_location" placeholder="สถานที่เกิดเหตุ"></div>
-            <div class="form-group"><label>ค่าเสียหาย (บาท)</label><input type="number" id="f_cost" step="0.01" placeholder="0"></div>
+            <div class="form-group"><label>ค่าเสียหาย (บาท)</label><input type="number" id="f_cost" inputmode="decimal" step="any" placeholder="0"></div>
           </div>
-          <div class="form-group"><label>เลขที่บันทึกประจำวัน (ตร.)</label><input type="text" id="f_police" placeholder="ถ้ามี"></div>
-          <div class="form-group"><label>เลขเคลม</label><input type="text" id="f_claim" placeholder="ถ้ามี"></div>
-          <div class="form-group"><label>หมายเหตุ</label><textarea id="f_notes" rows="2" placeholder="ข้อมูลเพิ่มเติม (ถ้ามี)"></textarea></div>
-          <button type="submit" class="btn btn-primary" id="submitBtn" style="width:100%">💾 บันทึก</button>
+          <details style="border:1px solid var(--color-border);border-radius:var(--radius-md);margin-bottom:12px;background:#fff;">
+            <summary style="list-style:none;padding:9px 12px;font-size:0.82rem;font-weight:600;color:var(--color-text-muted);cursor:pointer;display:flex;justify-content:space-between;">
+              <span>ข้อมูลเอกสารเพิ่มเติม (บันทึกประจำวัน, เลขเคลม, หมายเหตุ)</span>
+              <span style="color:var(--color-primary);">แตะเพื่อกรอก ▾</span>
+            </summary>
+            <div style="padding:12px;border-top:1px solid var(--color-border-light);">
+              <div class="form-row">
+                <div class="form-group"><label>เลขที่บันทึกประจำวัน (ตร.)</label><input type="text" id="f_police" placeholder="ถ้ามี"></div>
+                <div class="form-group"><label>เลขเคลม</label><input type="text" id="f_claim" placeholder="ถ้ามี"></div>
+              </div>
+              <div class="form-group" style="margin-bottom:0;"><label>หมายเหตุ</label><textarea id="f_notes" rows="2" placeholder="ข้อมูลเพิ่มเติม (ถ้ามี)"></textarea></div>
+            </div>
+          </details>
+          <button type="submit" class="btn btn-primary" id="submitBtn" style="width:100%">บันทึกเหตุการณ์</button>
         </form>
+        <script>
+          function incPickType(val, btn) {
+            document.getElementById('f_type').value = val;
+            btn.parentElement.querySelectorAll('button').forEach(function(b) {
+              b.classList.toggle('btn-primary', b === btn);
+              b.classList.toggle('btn-secondary', b !== btn);
+            });
+          }
+        </script>
       </div>
     </div>
   </div>
