@@ -2349,7 +2349,11 @@ ${dateLine}
         var wps = r.waypoints ? (typeof r.waypoints === 'string' ? JSON.parse(r.waypoints) : r.waypoints) : [];
         if (Array.isArray(wps)) {
           wps.forEach(function(w) {
-            if (w && w.lat && w.lng) pts.push(w.lat + ',' + w.lng);
+            if (!w) return;
+            var preset = (w.name && typeof PRESET_DESTINATIONS !== 'undefined' && PRESET_DESTINATIONS[w.name]) ? PRESET_DESTINATIONS[w.name] : null;
+            var pLat = preset ? preset.lat : w.lat;
+            var pLng = preset ? preset.lng : w.lng;
+            if (pLat && pLng) pts.push(pLat + ',' + pLng);
           });
         }
       } catch (e) {}
@@ -2633,11 +2637,11 @@ ${dateLine}
     }
 
     var PRESET_DESTINATIONS = {
-      'สำนักงานเขตพื้นที่การศึกษามัธยมศึกษาพะเยา (สพม.พะเยา)': { lat: 19.1605, lng: 99.9118, tambon: 'บ้านต๋อม', amphoe: 'เมืองพะเยา', province: 'พะเยา' },
-      'ศาลากลางจังหวัดพะเยา': { lat: 19.2612, lng: 99.8804, tambon: 'บ้านต๋อม', amphoe: 'เมืองพะเยา', province: 'พะเยา' },
+      'สำนักงานเขตพื้นที่การศึกษามัธยมศึกษาพะเยา (สพม.พะเยา)': { lat: 19.1705, lng: 99.9005, tambon: 'ท่าวังทอง', amphoe: 'เมืองพะเยา', province: 'พะเยา' },
+      'ศาลากลางจังหวัดพะเยา': { lat: 19.191572, lng: 99.880058, tambon: 'บ้านต๋อม', amphoe: 'เมืองพะเยา', province: 'พะเยา' },
       'มหาวิทยาลัยพะเยา': { lat: 19.0286, lng: 99.8970, tambon: 'แม่กา', amphoe: 'เมืองพะเยา', province: 'พะเยา' },
       'ท่าอากาศยานแม่ฟ้าหลวง เชียงราย': { lat: 19.9525, lng: 99.8828, tambon: 'บ้านดู่', amphoe: 'เมืองเชียงราย', province: 'เชียงราย' },
-      'สนามกีฬาองค์การบริหารส่วนจังหวัดพะเยา': { lat: 19.1820, lng: 99.9015, tambon: 'บ้านต๋อม', amphoe: 'เมืองพะเยา', province: 'พะเยา' }
+      'สนามกีฬาองค์การบริหารส่วนจังหวัดพะเยา': { lat: 19.201914, lng: 99.893068, tambon: 'บ้านต๋อม', amphoe: 'เมืองพะเยา', province: 'พะเยา' }
     };
 
     function setQuickPurpose(text) {
