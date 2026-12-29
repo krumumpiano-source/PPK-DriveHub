@@ -32,8 +32,15 @@
     .scan-footer{text-align:center;padding:12px 20px 20px;font-size:.8rem;color:var(--color-text-muted)}
     #startBtn{width:100%;padding:14px;font-size:1rem;font-weight:600;border:none;border-radius:var(--radius-lg);background:var(--gradient-primary);color:#fff;cursor:pointer;margin-bottom:8px}
     #startBtn:disabled{opacity:.5}
-    .manual-section{border-top:1px solid var(--color-border);padding-top:16px;margin-top:16px}
-    .manual-section h3{font-size:.9rem;margin-bottom:10px;color:var(--color-text-light);text-align:center}
+    .manual-section{border-top:1px solid var(--color-border);padding-top:14px;margin-top:14px}
+    .manual-section h3{font-size:.88rem;margin-bottom:10px;color:var(--color-text-light);text-align:center}
+    body.scan-focused-mode{height:100vh;height:100dvh;max-height:100dvh;overflow:hidden;padding-bottom:calc(64px + env(safe-area-inset-bottom,0px)) !important;justify-content:flex-start;}
+    body.scan-focused-mode .scan-container{margin-top:10px;flex:1 1 0;min-height:0;display:flex;flex-direction:column;justify-content:space-between;margin-bottom:8px;}
+    body.scan-focused-mode .scan-body{flex:1 1 0;min-height:0;display:flex;flex-direction:column;justify-content:center;padding:14px;}
+    body.scan-focused-mode .scan-footer{display:none !important;}
+    body.scan-focused-mode .type-grid{display:none !important;}
+    .focused-go-btn{display:none;width:100%;min-height:50px;padding:12px 14px;border:none;border-radius:12px;background:#059669;color:#fff;font-family:inherit;font-size:.98rem;font-weight:700;cursor:pointer;margin-top:4px;}
+    body.scan-focused-mode .focused-go-btn{display:block;}
   </style>
 
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -58,12 +65,13 @@
       <div id="resultBox"></div>
 
       <div class="manual-section">
-        <h3>หรือเลือกรถและระบบด้วยตนเอง</h3>
+        <h3 id="manualHeading">หรือเลือกรถและระบบด้วยตนเอง</h3>
         <div style="margin-bottom:10px;">
-          <select id="manualCarSelect" aria-label="เลือกรถที่ต้องการบันทึก" style="width:100%;min-height:44px;font-size:16px;">
-            <option value="">เลือกทะเบียนรถ (ไม่บังคับ — เลือกในหน้าถัดไปได้)</option>
+          <select id="manualCarSelect" aria-label="เลือกรถที่ต้องการบันทึก" style="width:100%;min-height:46px;font-size:16px;border-radius:10px;">
+            <option value="">เลือกทะเบียนรถ</option>
           </select>
         </div>
+        <button type="button" id="focusedGoBtn" class="focused-go-btn" onclick="goManual('usage')">ดำเนินการบันทึกออกเดินทาง ›</button>
         <div class="type-grid">
           <button class="type-btn" onclick="goManual('usage')"><span class="icon"><svg viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6"/><path d="M9 16h4"/></svg></span>บันทึกใช้รถ</button>
           <button class="type-btn" onclick="goManual('check')"><span class="icon"><svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></span>ตรวจสภาพ</button>
@@ -92,14 +100,22 @@
       var topT = document.getElementById('scanTopTitle');
       var hT = document.getElementById('scanHeaderTitle');
       var hD = document.getElementById('scanHeaderDesc');
+      var mH = document.getElementById('manualHeading');
+      var goB = document.getElementById('focusedGoBtn');
       if(_scanMode === 'departure'){
+        document.body.classList.add('scan-focused-mode');
         if(topT) topT.textContent = 'สแกนออกเดินทาง';
         if(hT) hT.textContent = 'สแกนก่อนออกเดินทาง';
         if(hD) hD.textContent = 'สแกน QR Code ประจำรถ หรือเลือกทะเบียนรถด้านล่าง';
+        if(mH) mH.textContent = 'หรือเลือกทะเบียนรถด้วยตนเอง';
+        if(goB){ goB.textContent = 'ดำเนินการบันทึกออกเดินทาง ›'; goB.style.background = '#0284c7'; }
       }else if(_scanMode === 'return'){
+        document.body.classList.add('scan-focused-mode');
         if(topT) topT.textContent = 'สแกนกลับถึงโรงเรียน';
         if(hT) hT.textContent = 'สแกนเมื่อกลับถึงโรงเรียน';
         if(hD) hD.textContent = 'สแกน QR Code ประจำรถ หรือเลือกทะเบียนรถด้านล่าง';
+        if(mH) mH.textContent = 'หรือเลือกทะเบียนรถด้วยตนเอง';
+        if(goB){ goB.textContent = 'ดำเนินการบันทึกกลับถึงโรงเรียน ›'; goB.style.background = '#16a34a'; }
       }
     })();
 
