@@ -356,25 +356,162 @@ export async function onRequest(context) {
     return success({ message: 'ตั้งรหัส PIN / รหัสผ่านใหม่เรียบร้อย' });
   }
 
+  if (path === '/api/auth/verify-reset-identity' && method === 'POST') {
+    const body = await parseBody(request);
+    const rawIdentity = String(body?.identity || body?.email || body?.phone || '').trim().toLowerCase();
+    const rawPhone = String(body?.phone || '').replace(/\D/g, '');
+    const rawFirstName = String(body?.first_name || '').trim().toLowerCase();
+
+    if (!rawIdentity) return error('กรุณากรอกอีเมลหรือเบอร์โทรศัพท์ที่ลงทะเบียนไว้');
+
+    const cleanIdPhone = rawIdentity.replace(/\D/g, '');
+    let user = await dbFirst(env.DB,
+      'SELECT id, username, email, phone, first_name, last_name, display_name, role, driver_id FROM users WHERE (LOWER(email) = ? OR LOWER(username) = ?) AND active = 1',
+      [rawIdentity, rawIdentity]
+    );
+
+    if (!user && cleanIdPhone.length >= 9 && cleanIdPhone.length <= 10) {
+      user = await dbFirst(env.DB,
+        `SELECT id, username, email, phone, first_name, last_name, display_name, role, driver_id FROM users
+         WHERE (
+           REPLACE(REPLACE(REPLACE(COALESCE(phone, ''), '-', ''), ' ', ''), '.', '') = ?
+           OR REPLACE(REPLACE(REPLACE(COALESCE(username, ''), '-', ''), ' ', ''), '.', '') = ?
+         ) AND active = 1`,
+        [cleanIdPhone, cleanIdPhone]
+      );
+    }
+
+    if (!user && cleanIdPhone.length >= 9 && cleanIdPhone.length <= 10) {
+      user = await dbFirst(env.DB,
+        `SELECT u.id, u.username, u.email, COALESCE(NULLIF(u.phone, ''), d.phone) AS phone,
+                u.first_name, u.last_name, u.display_name, u.role, u.driver_id
+         FROM users u
+         INNER JOIN drivers d ON u.driver_id = d.id
+         WHERE REPLACE(REPLACE(REPLACE(COALESCE(d.phone, ''), '-', ''), ' ', ''), '.', '') = ?
+           AND u.active = 1`,
+        [cleanIdPhone]
+      );
+    }
+
+    if (!user) {
+      return error('ข้อมูลยืนยันตัวตนไม่ตรงกับบัญชีในระบบ กรุณาตรวจสอบอีเมล เบอร์โทร หรือชื่อจริงอีกครั้ง', 400);
+    }
+
+    // Security: admin / super_admin cannot use instant self-verify reset
+    if (user.role === 'admin' || user.role === 'super_admin') {
+      const origin = getSafeOrigin(request);
+      const token = generateToken();
+      const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+      await dbRun(env.DB,
+        `INSERT INTO reset_password_requests (id, user_id, email, token, expires_at, used, created_at)
+         VALUES (?, ?, ?, ?, ?, 0, ?)`,
+        [generateUUID(), user.id, user.email || user.username, token, expiresAt, now()]
+      );
+      const sent = user.email ? await sendPasswordResetEmail(env, user, token, origin) : false;
+      return error(
+        sent
+          ? 'บัญชีผู้ดูแลระบบต้องยืนยันผ่านอีเมล ระบบได้ส่งลิงก์รีเซ็ตไปยังอีเมลของท่านแล้ว'
+          : 'เพื่อความปลอดภัย บัญชีผู้ดูแลระบบไม่สามารถรีเซ็ตแบบทันทีได้ กรุณาติดต่อผู้ดูแลสูงสุดหรือรีเซ็ตผ่านอีเมลที่ตั้งค่าไว้',
+        403
+      );
+    }
+
+    // Collect stored phone (from users or linked drivers)
+    let storedPhone = String(user.phone || '').replace(/\D/g, '');
+    if (!storedPhone && user.driver_id) {
+      const drv = await dbFirst(env.DB, 'SELECT phone FROM drivers WHERE id = ?', [user.driver_id]);
+      if (drv?.phone) storedPhone = String(drv.phone).replace(/\D/g, '');
+    }
+
+    const storedFirst = String(user.first_name || '').trim().toLowerCase();
+    const storedDisplay = String(user.display_name || '').trim().toLowerCase();
+    const isEmailIdentity = rawIdentity.includes('@');
+
+    const phoneToCheck = rawPhone || (cleanIdPhone.length >= 9 ? cleanIdPhone : '');
+    const phoneMatched = storedPhone.length >= 9 && phoneToCheck.length >= 9 && storedPhone === phoneToCheck;
+    const nameMatched = rawFirstName.length >= 2 && (
+      (storedFirst && (storedFirst === rawFirstName || storedFirst.includes(rawFirstName) || rawFirstName.includes(storedFirst))) ||
+      (storedDisplay && storedDisplay.includes(rawFirstName))
+    );
+
+    // Require 2-factor match:
+    // - Email identity: email matched + (phoneMatched OR (no storedPhone && nameMatched))
+    // - Phone identity: phone matched + nameMatched
+    let verified = false;
+    if (isEmailIdentity) {
+      verified = storedPhone.length >= 9 ? (phoneMatched && (!rawFirstName || nameMatched)) : nameMatched;
+    } else {
+      verified = phoneMatched && nameMatched;
+    }
+
+    if (!verified) {
+      return error('ข้อมูลยืนยันตัวตนไม่ตรงกับบัญชีในระบบ กรุณาตรวจสอบอีเมล เบอร์โทร และชื่อจริงให้ถูกต้อง', 400);
+    }
+
+    // Issue short-lived one-time reset token (15 minutes)
+    const token = generateToken();
+    const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+    await dbRun(env.DB,
+      `INSERT INTO reset_password_requests (id, user_id, email, token, expires_at, used, created_at)
+       VALUES (?, ?, ?, ?, ?, 0, ?)`,
+      [generateUUID(), user.id, user.email || user.phone || user.username, token, expiresAt, now()]
+    );
+    await writeAuditLog(env.DB, user.id, user.display_name || user.username, 'self_reset_verified', 'auth', user.id, null);
+
+    return success({
+      token,
+      role: user.role,
+      display_name: user.display_name || user.first_name || user.username,
+      message: 'ยืนยันตัวตนสำเร็จ กรุณาตั้งรหัสผ่านหรือรหัส PIN ใหม่'
+    });
+  }
+
   if (path === '/api/auth/forgot-password' && method === 'POST') {
     const body = await parseBody(request);
-    if (!body?.email) return error('กรุณาระบุ email');
-    const user = await dbFirst(env.DB, 'SELECT id, email, first_name, display_name FROM users WHERE (LOWER(email) = ? OR LOWER(username) = ?) AND active = 1', [body.email.toLowerCase().trim(), body.email.toLowerCase().trim()]);
-    // Don't reveal if email exists
-    if (!user) return success({ message: 'ถ้า email นี้มีในระบบ จะได้รับลิงก์รีเซ็ตรหัสผ่านทางอีเมล' });
+    const rawInput = String(body?.email || body?.identity || '').trim().toLowerCase();
+    if (!rawInput) return error('กรุณาระบุอีเมลหรือเบอร์โทรศัพท์');
+
+    const cleanPhone = rawInput.replace(/\D/g, '');
+    let user = await dbFirst(env.DB,
+      'SELECT id, email, phone, first_name, display_name, username FROM users WHERE (LOWER(email) = ? OR LOWER(username) = ?) AND active = 1',
+      [rawInput, rawInput]
+    );
+    if (!user && cleanPhone.length >= 9 && cleanPhone.length <= 10) {
+      user = await dbFirst(env.DB,
+        "SELECT id, email, phone, first_name, display_name, username FROM users WHERE REPLACE(REPLACE(REPLACE(COALESCE(phone, ''), '-', ''), ' ', ''), '.', '') = ? AND active = 1",
+        [cleanPhone]
+      );
+    }
+
+    // Don't reveal if account exists
+    if (!user) return success({ message: 'ระบบได้รับคำขอแล้ว หากข้อมูลนี้มีในระบบจะดำเนินการส่งลิงก์หรือแจ้งผู้ดูแลให้ทันที' });
 
     const token = generateToken();
     const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString(); // 1 hour
     await dbRun(env.DB,
       `INSERT INTO reset_password_requests (id, user_id, email, token, expires_at, used, created_at)
        VALUES (?, ?, ?, ?, ?, 0, ?)`,
-      [generateUUID(), user.id, user.email, token, expiresAt, now()]
+      [generateUUID(), user.id, user.email || user.phone || user.username, token, expiresAt, now()]
     );
 
     const origin = getSafeOrigin(request);
-    await sendPasswordResetEmail(env, user, token, origin);
+    const emailSent = user.email ? await sendPasswordResetEmail(env, user, token, origin) : false;
 
-    return success({ message: 'ถ้า email นี้มีในระบบ จะได้รับลิงก์รีเซ็ตรหัสผ่านทางอีเมล' });
+    if (!emailSent) {
+      await notifyAllAdmins(
+        env.DB,
+        'system',
+        'คำขอรีเซ็ตรหัสผ่าน',
+        `${user.display_name || user.username} (${user.phone || user.email || '-'}) ขอรีเซ็ตรหัสผ่านเข้าสู่ระบบ`
+      );
+    }
+
+    return success({
+      email_sent: !!emailSent,
+      message: emailSent
+        ? 'ส่งลิงก์รีเซ็ตรหัสผ่านไปยังอีเมลของท่านแล้ว (ลิงก์มีอายุ 1 ชั่วโมง)'
+        : 'ส่งคำขอรีเซ็ตรหัสผ่านไปยังผู้ดูแลระบบเรียบร้อยแล้ว (หรือใช้แท็บ "รีเซ็ตด้วยตัวเองทันที" เพื่อตั้งรหัสใหม่ได้เลย)'
+    });
   }
 
   if (path === '/api/auth/reset-password' && method === 'POST') {
@@ -388,7 +525,7 @@ export async function onRequest(context) {
       'SELECT * FROM reset_password_requests WHERE token = ? AND used = 0 AND expires_at > ?',
       [body.token, new Date().toISOString()]
     );
-    if (!req) return error('Token ไม่ถูกต้องหรือหมดอายุแล้ว', 400);
+    if (!req) return error('ลิงก์หรือรหัสยืนยันไม่ถูกต้องหรือหมดอายุแล้ว กรุณาทำรายการใหม่', 400);
 
     const salt = generateSalt();
     const hash = await hashPassword(body.new_password, salt);
@@ -400,8 +537,11 @@ export async function onRequest(context) {
     await dbRun(env.DB,
       'UPDATE reset_password_requests SET used = 1 WHERE id = ?', [req.id]
     );
+    // Invalidate previous sessions for security
+    await dbRun(env.DB, 'DELETE FROM sessions WHERE user_id = ?', [req.user_id]);
+    await writeAuditLog(env.DB, req.user_id, req.email || 'user', 'reset_password_completed', 'auth', req.user_id, null);
 
-    return success({ message: 'รีเซ็ตรหัสผ่านเรียบร้อย กรุณาเข้าสู่ระบบด้วยรหัสใหม่' });
+    return success({ message: 'ตั้งรหัสผ่าน / PIN ใหม่เรียบร้อยแล้ว กรุณาเข้าสู่ระบบด้วยรหัสใหม่' });
   }
 
   if (path === '/api/auth/accept-pdpa' && method === 'POST') {

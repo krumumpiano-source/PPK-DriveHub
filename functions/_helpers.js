@@ -373,6 +373,21 @@ export async function sendNotificationEmail(env, { to, subject, html, text }) {
     }
   }
 
+  // 3. Free Webhook URL (e.g. Google Apps Script GmailApp — 100% Free)
+  const webhookUrl = env?.EMAIL_WEBHOOK_URL;
+  if (webhookUrl) {
+    try {
+      const resp = await fetch(webhookUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ to, subject, text: emailText, html: emailHtml })
+      });
+      if (resp.ok) return true;
+    } catch (e) {
+      console.error('Email Webhook Error:', e);
+    }
+  }
+
   return false;
 }
 
@@ -385,7 +400,7 @@ function emailCardWrapper(title, contentHtml) {
   <style>
     body { margin: 0; padding: 20px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f1f5f9; color: #1e293b; }
     .container { max-width: 580px; margin: 0 auto; background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.06); }
-    .header { background: linear-gradient(135deg, #3730a3, #4f46e5); color: #ffffff; padding: 28px 24px; text-align: center; }
+    .header { background: #0369A1; color: #ffffff; padding: 28px 24px; text-align: center; }
     .header h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.5px; }
     .header p { margin: 6px 0 0; font-size: 13px; opacity: 0.88; }
     .body { padding: 24px; }
@@ -397,7 +412,7 @@ function emailCardWrapper(title, contentHtml) {
     .badge-success { background: #dcfce7; color: #15803d; }
     .badge-warning { background: #fef3c7; color: #b45309; }
     .badge-danger { background: #fee2e2; color: #b91c1c; }
-    .btn { display: inline-block; padding: 12px 24px; background: #4f46e5; color: #ffffff !important; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 14px; margin-top: 16px; }
+    .btn { display: inline-block; padding: 12px 24px; background: #0369A1; color: #ffffff !important; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 14px; margin-top: 16px; }
     .footer { background: #f8fafc; padding: 18px 24px; text-align: center; font-size: 12px; color: #94a3b8; border-top: 1px solid #f1f5f9; }
   </style>
 </head>

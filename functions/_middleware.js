@@ -5,6 +5,7 @@ const PUBLIC_PATHS = [
   '/api/auth/register',
   '/api/auth/check-identity',
   '/api/auth/forgot-password',
+  '/api/auth/verify-reset-identity',
   '/api/auth/reset-password',
   '/api/setup',
   '/api/check/daily',           // QR ตรวจสภาพ+แจ้งซ่อม
@@ -29,6 +30,8 @@ const PUBLIC_PATHS = [
 const RATE_LIMITS = {
   '/api/auth/login': { max: 5, windowMs: 15 * 60 * 1000 },           // 5 per 15 min
   '/api/auth/forgot-password': { max: 3, windowMs: 15 * 60 * 1000 }, // 3 per 15 min
+  '/api/auth/verify-reset-identity': { max: 5, windowMs: 15 * 60 * 1000 }, // 5 per 15 min
+  '/api/auth/reset-password': { max: 10, windowMs: 15 * 60 * 1000 }, // 10 per 15 min
   '/api/auth/register': { max: 5, windowMs: 60 * 60 * 1000 },        // 5 per hour
   '/api/auth/check-identity': { max: 15, windowMs: 60 * 1000 },      // 15 per min
   '/api/usage/ocr-odometer': { max: 10, windowMs: 60 * 1000 },       // 10 per min (Gemini API quota protection)
