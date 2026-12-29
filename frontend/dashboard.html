@@ -809,101 +809,270 @@
         <div class="content">
           <div id="loading" class="loading">กำลังโหลดข้อมูล...</div>
 
-          <!-- Driver Dashboard (Ultra-Simple, Human-First Mobile UI for Drivers) -->
+          <!-- Driver Dashboard (True Zero-Scroll Native App Shell — 100dvh Fit on Every Phone) -->
           <style>
-            /* Hide redundant giant header & floating QR when driver is using the app */
-            body.driver-mode .header{display:none !important;}
-            body.driver-mode .floating-qr-btn,body.driver-mode #floating-qr-btn,body.driver-mode .fab-qr{display:none !important;}
-            body.driver-mode .container{padding-top:8px !important;background:#f1f5f9;}
-            body.driver-mode .mobile-bottom-nav.mbn-driver-4{grid-template-columns:repeat(4,1fr) !important;}
-            body.driver-mode .mobile-bottom-nav.mbn-driver-4 .mbn-label{font-size:0.78rem !important;font-weight:700 !important;}
-
-            .drv-wrap{max-width:560px;margin:0 auto;padding:4px 10px calc(24px + env(safe-area-inset-bottom,0px));}
-
-            /* Desktop-only top tabs (Hidden on mobile so there is NEVER a double navbar!) */
-            .drv-desktop-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:#e2e8f0;padding:5px;border-radius:14px;margin-bottom:12px;}
-            .drv-dtab{border:none;background:transparent;color:#475569;font-family:inherit;font-size:0.9rem;font-weight:700;padding:10px 6px;border-radius:10px;cursor:pointer;text-align:center;}
-            .drv-dtab.active{background:#fff;color:#0369a1;box-shadow:0 2px 6px rgba(15,23,42,.1);}
-            @media (max-width: 768px) {
-              .drv-desktop-tabs{display:none !important;}
+            /* Lock viewport to exact screen height — native app feel, ZERO webpage scroll */
+            html.driver-app-lock, body.driver-mode {
+              height: 100vh !important;
+              height: 100dvh !important;
+              max-height: 100dvh !important;
+              overflow: hidden !important;
+              overscroll-behavior: none !important;
+              background: #f1f5f9 !important;
+            }
+            body.driver-mode .header,
+            body.driver-mode .floating-qr-btn,
+            body.driver-mode #floating-qr-btn,
+            body.driver-mode .fab-qr,
+            body.driver-mode .impersonate-banner {
+              display: none !important;
+            }
+            body.driver-mode .main-area {
+              height: 100vh !important;
+              height: 100dvh !important;
+              min-height: 0 !important;
+              padding-bottom: 0 !important;
+              overflow: hidden !important;
+              display: flex !important;
+              flex-direction: column !important;
+            }
+            body.driver-mode .topbar {
+              flex: 0 0 46px !important;
+              height: 46px !important;
+              min-height: 46px !important;
+              padding: 0 12px !important;
+              background: #ffffff !important;
+              border-bottom: 1px solid #e2e8f0 !important;
+              box-shadow: 0 1px 2px rgba(15,23,42,.04) !important;
+            }
+            body.driver-mode .topbar-title {
+              font-size: 1rem !important;
+              font-weight: 800 !important;
+              color: #0f172a !important;
+              text-align: center !important;
+            }
+            body.driver-mode .main-area > .container {
+              flex: 1 1 0 !important;
+              min-height: 0 !important;
+              height: auto !important;
+              padding: 8px 10px calc(66px + env(safe-area-inset-bottom, 0px)) !important;
+              overflow: hidden !important;
+              display: flex !important;
+              flex-direction: column !important;
+              background: #f1f5f9 !important;
+            }
+            body.driver-mode .main-area > .container > .content {
+              flex: 1 1 0 !important;
+              min-height: 0 !important;
+              display: flex !important;
+              flex-direction: column !important;
+              overflow: hidden !important;
+              padding: 0 !important;
+            }
+            body.driver-mode .mobile-bottom-nav.mbn-driver-4 {
+              grid-template-columns: repeat(4, 1fr) !important;
+              height: calc(58px + env(safe-area-inset-bottom, 0px)) !important;
+              background: #ffffff !important;
+              border-top: 1px solid #e2e8f0 !important;
+              box-shadow: 0 -2px 10px rgba(15,23,42,.06) !important;
+            }
+            body.driver-mode .mobile-bottom-nav.mbn-driver-4 .mbn-label {
+              font-size: 0.76rem !important;
+              font-weight: 700 !important;
+            }
+            @media (min-width: 769px) {
+              body.driver-mode .main-area > .container {
+                padding: 12px 16px 16px !important;
+              }
             }
 
-            .drv-panel{display:none;}
-            .drv-panel.active{display:block;}
+            /* Native App Container */
+            .drv-wrap {
+              flex: 1 1 0;
+              min-height: 0;
+              width: 100%;
+              max-width: 520px;
+              margin: 0 auto;
+              display: flex;
+              flex-direction: column;
+              overflow: hidden;
+            }
 
-            /* Friendly 1-line greeting */
-            .drv-hello{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px 16px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 2px 8px rgba(15,23,42,.04);}
-            .drv-hello-name{font-size:1.08rem;font-weight:800;color:#0f172a;line-height:1.25;}
-            .drv-hello-date{font-size:0.84rem;color:#64748b;margin-top:2px;font-weight:500;}
-            .drv-hello-badge{background:#e0f2fe;color:#0369a1;font-size:0.8rem;font-weight:800;padding:6px 12px;border-radius:999px;white-space:nowrap;}
+            /* Desktop-only top tabs (Hidden on mobile — single bottom bar only!) */
+            .drv-desktop-tabs {
+              flex: 0 0 auto;
+              display: grid;
+              grid-template-columns: repeat(4, 1fr);
+              gap: 6px;
+              background: #e2e8f0;
+              padding: 4px;
+              border-radius: 12px;
+              margin-bottom: 10px;
+            }
+            .drv-dtab {
+              border: none; background: transparent; color: #475569;
+              font-family: inherit; font-size: 0.88rem; font-weight: 700;
+              padding: 9px 6px; border-radius: 9px; cursor: pointer; text-align: center;
+            }
+            .drv-dtab.active { background: #fff; color: #0369a1; box-shadow: 0 1px 4px rgba(15,23,42,.1); }
+            @media (max-width: 768px) { .drv-desktop-tabs { display: none !important; } }
 
-            /* Today's Job Card — 3-second readability */
-            .drv-job-card{background:#fff;border:2px solid #0284c7;border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 4px 14px rgba(2,132,199,.08);word-break:break-word;overflow-wrap:anywhere;}
-            .drv-job-card.is-done{border-color:#22c55e;box-shadow:0 2px 8px rgba(22,163,74,.08);}
-            .drv-job-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;}
-            .drv-job-time{font-size:1.15rem;font-weight:800;color:#0f172a;}
-            .drv-job-badge{font-size:0.82rem;font-weight:800;padding:5px 12px;border-radius:999px;white-space:nowrap;}
-            .drv-job-dest{font-size:1.15rem;font-weight:800;color:#0f172a;line-height:1.35;margin-bottom:8px;}
-            .drv-job-car{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;background:#f1f5f9;color:#1e293b;font-size:0.94rem;font-weight:700;padding:7px 12px;border-radius:10px;margin-bottom:10px;}
-            .drv-job-info{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;font-size:0.9rem;color:#334155;line-height:1.5;margin-bottom:12px;}
-            .drv-job-info div{margin-bottom:3px;}
-            .drv-job-info div:last-child{margin-bottom:0;}
+            /* Panels fill 100% of available height without scrolling */
+            .drv-panel { display: none; flex: 1 1 0; min-height: 0; flex-direction: column; overflow: hidden; }
+            .drv-panel.active { display: flex; }
 
-            /* Simple 4-dot progress bar */
-            .drv-prog{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:12px;}
-            .drv-prog-step{text-align:center;font-size:0.72rem;font-weight:700;color:#94a3b8;padding:5px 2px;border-radius:8px;background:#f1f5f9;}
-            .drv-prog-step.done{background:#dcfce7;color:#166534;}
-            .drv-prog-step.now{background:#dbeafe;color:#1d4ed8;box-shadow:inset 0 0 0 1.5px #3b82f6;}
+            /* Greeting bar (compact 1-row app strip) */
+            .drv-hello {
+              flex: 0 0 auto;
+              background: #fff; border: 1px solid #e2e8f0; border-radius: 14px;
+              padding: 9px 12px; margin-bottom: 8px;
+              display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            }
+            .drv-hello-name { font-size: 0.96rem; font-weight: 800; color: #0f172a; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            .drv-hello-date { font-size: 0.76rem; color: #64748b; margin-top: 1px; font-weight: 600; }
+            .drv-hello-badge { background: #e0f2fe; color: #0369a1; font-size: 0.76rem; font-weight: 800; padding: 5px 10px; border-radius: 999px; white-space: nowrap; flex-shrink: 0; }
 
-            /* Call & Map helper row */
-            .drv-helper-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;}
-            .drv-helper-btn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:8px 10px;border-radius:12px;font-size:0.92rem;font-weight:700;text-decoration:none;text-align:center;}
+            /* Multi-job pager (never stack cards vertically!) */
+            .drv-pager {
+              flex: 0 0 auto;
+              display: flex; align-items: center; justify-content: space-between; gap: 8px;
+              background: #fff; border: 1px solid #e2e8f0; border-radius: 12px;
+              padding: 5px 8px; margin-top: 6px;
+            }
+            .drv-pager-top { margin-top: 0; margin-bottom: 8px; }
+            .drv-pager-btn {
+              border: 1px solid #cbd5e1; background: #f8fafc; color: #0f172a;
+              font-family: inherit; font-size: 0.8rem; font-weight: 700;
+              padding: 5px 12px; border-radius: 8px; cursor: pointer; min-height: 32px;
+            }
+            .drv-pager-btn:disabled { opacity: 0.35; cursor: default; }
+            .drv-pager-txt { font-size: 0.8rem; font-weight: 800; color: #334155; }
 
-            /* ONE Giant Primary CTA button */
-            .drv-big-cta{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:54px;padding:12px 16px;border:none;border-radius:14px;font-family:inherit;font-size:1.05rem;font-weight:800;color:#fff;text-decoration:none;cursor:pointer;box-shadow:0 4px 12px rgba(15,23,42,.15);transition:transform .1s;}
-            .drv-big-cta:active{transform:scale(0.98);}
-            .drv-sub-cta{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:44px;margin-top:8px;padding:8px 12px;border-radius:12px;border:1.5px solid #cbd5e1;background:#fff;color:#334155;font-family:inherit;font-size:0.9rem;font-weight:700;text-decoration:none;cursor:pointer;}
+            /* Today's Single Full-Fit Job Card */
+            .drv-job-card {
+              flex: 1 1 0; min-height: 0;
+              background: #fff; border: 2px solid #0284c7; border-radius: 18px;
+              padding: 13px; display: flex; flex-direction: column; justify-content: space-between;
+              box-shadow: 0 4px 12px rgba(2,132,199,.07); overflow: hidden;
+            }
+            .drv-job-card.is-done { border-color: #22c55e; }
+            .drv-job-body { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; justify-content: center; overflow: hidden; }
+            .drv-job-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 7px; }
+            .drv-job-time { font-size: 1.05rem; font-weight: 800; color: #0f172a; }
+            .drv-job-badge { font-size: 0.76rem; font-weight: 800; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
 
-            /* Panel 2: 5 Big Horizontal Action Rows (Fits 1 Screen, Zero Confusion) */
-            .drv-section-hd{font-size:1.05rem;font-weight:800;color:#0f172a;margin:4px 0 10px;padding:0 2px;}
-            .drv-action-list{display:flex;flex-direction:column;gap:10px;}
-            .drv-action-row{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;background:#fff;border:1.5px solid #e2e8f0;border-radius:16px;text-decoration:none;color:#0f172a;font-family:inherit;text-align:left;cursor:pointer;box-shadow:0 2px 6px rgba(15,23,42,.04);min-height:72px;}
-            .drv-action-row:active{transform:scale(0.985);background:#f8fafc;}
-            .drv-action-ico{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:1.6rem;flex-shrink:0;}
-            .drv-action-txt{flex:1;min-width:0;}
-            .drv-action-title{font-size:1rem;font-weight:800;color:#0f172a;line-height:1.25;}
-            .drv-action-desc{font-size:0.82rem;color:#64748b;margin-top:2px;line-height:1.25;}
-            .drv-action-arrow{font-size:1.4rem;color:#94a3b8;font-weight:700;flex-shrink:0;}
+            .drv-prog { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 8px; }
+            .drv-prog-step { text-align: center; font-size: 0.68rem; font-weight: 700; color: #94a3b8; padding: 4px 2px; border-radius: 7px; background: #f1f5f9; white-space: nowrap; }
+            .drv-prog-step.done { background: #dcfce7; color: #166534; }
+            .drv-prog-step.now { background: #dbeafe; color: #1d4ed8; box-shadow: inset 0 0 0 1.5px #3b82f6; }
 
-            /* Panel 3: Schedule & Stats 3-pill toggle */
-            .drv-pill-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px;}
-            .drv-pill{border:1.5px solid #cbd5e1;background:#fff;color:#475569;font-family:inherit;font-size:0.86rem;font-weight:700;padding:10px 4px;border-radius:12px;cursor:pointer;min-height:44px;text-align:center;}
-            .drv-pill.active{background:#0284c7;border-color:#0284c7;color:#fff;}
+            .drv-job-dest {
+              font-size: 1.08rem; font-weight: 800; color: #0f172a; line-height: 1.3; margin-bottom: 6px;
+              display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+            }
+            .drv-job-car {
+              display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; align-self: flex-start;
+              background: #f1f5f9; color: #1e293b; font-size: 0.86rem; font-weight: 700;
+              padding: 5px 10px; border-radius: 9px; margin-bottom: 7px;
+            }
+            .drv-job-info {
+              background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 11px;
+              padding: 8px 10px; font-size: 0.83rem; color: #334155; line-height: 1.38;
+              overflow: hidden;
+            }
+            .drv-clamp-1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            .drv-more-link {
+              background: none; border: none; color: #0284c7; font-family: inherit;
+              font-size: 0.78rem; font-weight: 800; padding: 4px 0 0; cursor: pointer; text-align: left;
+            }
 
-            .drv-card-box{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px rgba(15,23,42,.04);}
-            .drv-simple-item{padding:12px 0;border-bottom:1px solid #f1f5f9;}
-            .drv-simple-item:last-child{border-bottom:none;padding-bottom:2px;}
-            .drv-simple-item:first-child{padding-top:2px;}
+            .drv-job-foot { flex: 0 0 auto; padding-top: 8px; }
+            .drv-helper-row { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 7px; }
+            .drv-helper-btn {
+              display: flex; align-items: center; justify-content: center; gap: 5px;
+              min-height: 42px; padding: 6px 8px; border-radius: 11px;
+              font-size: 0.86rem; font-weight: 700; text-decoration: none; text-align: center;
+            }
+            .drv-big-cta {
+              display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%;
+              min-height: 50px; padding: 10px 14px; border: none; border-radius: 13px;
+              font-family: inherit; font-size: 1rem; font-weight: 800; color: #fff;
+              text-decoration: none; cursor: pointer; box-shadow: 0 3px 10px rgba(15,23,42,.14);
+            }
+            .drv-big-cta:active { transform: scale(0.985); }
+            .drv-sub-cta {
+              display: flex; align-items: center; justify-content: center; gap: 5px; width: 100%;
+              min-height: 36px; margin-top: 6px; padding: 5px 10px; border-radius: 10px;
+              border: 1.5px solid #cbd5e1; background: #fff; color: #334155;
+              font-family: inherit; font-size: 0.82rem; font-weight: 700; text-decoration: none; cursor: pointer;
+            }
 
-            .drv-stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;}
-            .drv-stat-tile{background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:14px 10px;text-align:center;}
-            .drv-stat-num{font-size:1.75rem;font-weight:800;color:#0369a1;line-height:1.1;}
-            .drv-stat-lbl{font-size:0.82rem;color:#475569;margin-top:4px;font-weight:700;}
+            /* Panel 2: 5 Equal-Height Flex Rows (Exact 1-Screen Fit on ANY Phone) */
+            .drv-action-list {
+              flex: 1 1 0; min-height: 0;
+              display: flex; flex-direction: column; gap: 8px;
+            }
+            .drv-action-row {
+              flex: 1 1 0; min-height: 0;
+              display: flex; align-items: center; gap: 12px; width: 100%;
+              padding: 0 14px; background: #fff; border: 1.5px solid #e2e8f0; border-radius: 15px;
+              text-decoration: none; color: #0f172a; font-family: inherit; text-align: left;
+              cursor: pointer; box-shadow: 0 2px 6px rgba(15,23,42,.04);
+            }
+            .drv-action-row:active { transform: scale(0.985); background: #f8fafc; }
+            .drv-action-ico { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.45rem; flex-shrink: 0; }
+            .drv-action-txt { flex: 1; min-width: 0; }
+            .drv-action-title { font-size: 0.96rem; font-weight: 800; color: #0f172a; line-height: 1.2; }
+            .drv-action-desc { font-size: 0.78rem; color: #64748b; margin-top: 2px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            .drv-action-arrow { font-size: 1.35rem; color: #94a3b8; font-weight: 700; flex-shrink: 0; }
+
+            /* Panel 3: Schedule & Stats (Zero-Scroll Paged Cards) */
+            .drv-pill-tabs { flex: 0 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+            .drv-pill {
+              border: 1.5px solid #cbd5e1; background: #fff; color: #475569;
+              font-family: inherit; font-size: 0.82rem; font-weight: 700;
+              padding: 8px 4px; border-radius: 11px; cursor: pointer; min-height: 40px; text-align: center;
+            }
+            .drv-pill.active { background: #0284c7; border-color: #0284c7; color: #fff; }
+
+            .drv-fit-box {
+              flex: 1 1 0; min-height: 0;
+              display: flex; flex-direction: column; overflow: hidden;
+            }
+            .drv-list-stack {
+              flex: 1 1 0; min-height: 0;
+              display: flex; flex-direction: column; gap: 7px; overflow: hidden;
+            }
+            .drv-mini-card {
+              background: #fff; border: 1px solid #e2e8f0; border-radius: 13px;
+              padding: 10px 12px; display: flex; flex-direction: column; justify-content: center;
+              box-shadow: 0 1px 4px rgba(15,23,42,.04); cursor: pointer;
+            }
+
+            /* Stats Full-Fit */
+            .drv-stats-grid { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+            .drv-stat-tile { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+            .drv-stat-num { font-size: 1.7rem; font-weight: 800; color: #0369a1; line-height: 1.1; }
+            .drv-stat-lbl { font-size: 0.8rem; color: #475569; margin-top: 4px; font-weight: 700; }
+
+            /* Empty state full fit */
+            .drv-empty-fit {
+              flex: 1 1 0; min-height: 0; background: #fff; border: 1px solid #e2e8f0; border-radius: 18px;
+              padding: 20px 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+            }
 
             @media (max-width: 360px) {
-              .drv-wrap{padding:4px 6px calc(24px + env(safe-area-inset-bottom,0px));}
-              .drv-job-card{padding:12px;}
-              .drv-job-dest{font-size:1.05rem;}
-              .drv-helper-row{grid-template-columns:1fr;}
-              .drv-action-row{padding:12px;gap:10px;min-height:66px;}
-              .drv-action-ico{width:42px;height:42px;font-size:1.4rem;}
-              .drv-action-title{font-size:0.94rem;}
-              .drv-pill{font-size:0.78rem;}
+              body.driver-mode .main-area > .container { padding: 6px 8px calc(62px + env(safe-area-inset-bottom, 0px)) !important; }
+              .drv-job-card { padding: 10px; }
+              .drv-job-dest { font-size: 0.98rem; }
+              .drv-action-ico { width: 38px; height: 38px; font-size: 1.25rem; }
+              .drv-action-title { font-size: 0.88rem; }
+              .drv-big-cta { min-height: 46px; font-size: 0.94rem; }
             }
           </style>
 
           <div id="driverDashboard" class="drv-wrap" style="display:none">
-            <!-- Desktop-only 4 Tabs (Mobile uses the clean Bottom Nav ONLY) -->
+            <!-- Desktop-only 4 Tabs (Mobile uses Bottom Tab Bar ONLY) -->
             <div class="drv-desktop-tabs" id="drvDesktopTabs">
               <button type="button" class="drv-dtab active" data-dtab="today" onclick="switchDriverTab('today')">🚗 งานวันนี้</button>
               <button type="button" class="drv-dtab" data-dtab="actions" onclick="switchDriverTab('actions')">📷 บันทึกงาน</button>
@@ -911,45 +1080,40 @@
               <button type="button" class="drv-dtab" data-dtab="leave" onclick="switchDriverTab('leave')">🏖️ ลางาน</button>
             </div>
 
-            <!-- Panel 1: งานวันนี้ (เปิดมาเจอหน้านี้ทันที!) -->
+            <!-- Screen 1: งานวันนี้ (Full-fit, Zero Scroll) -->
             <div id="drvPanelToday" class="drv-panel active">
               <div class="drv-hello" id="drvHelloBar"></div>
-              <div id="driverTodayQueue"></div>
+              <div id="driverTodayQueue" class="drv-fit-box"></div>
             </div>
 
-            <!-- Panel 2: บันทึกงาน (5 ปุ่มใหญ่แนวนอน อ่านง่าย กดง่าย) -->
+            <!-- Screen 2: บันทึกงาน (5 Equal-Height Native App Rows) -->
             <div id="drvPanelActions" class="drv-panel">
-              <div class="drv-section-hd">📷 เลือกงานที่ต้องการบันทึก</div>
-              <div id="drvActiveTripBanner" style="margin-bottom:10px;"></div>
+              <div id="drvActiveTripBanner" style="flex:0 0 auto;"></div>
               <div class="drv-action-list" id="drvFieldActionGrid"></div>
             </div>
 
-            <!-- Panel 3: ตารางคิว & สถิติ (วันข้างหน้า | ที่ผ่านมา | สถิติ) -->
+            <!-- Screen 3: ตารางคิว & สถิติ (Zero-Scroll Paged) -->
             <div id="drvPanelSchedule" class="drv-panel">
               <div class="drv-pill-tabs">
                 <button type="button" class="drv-pill active" data-qsub="upcoming" onclick="switchDriverScheduleSub('upcoming')" id="drvSubBtnUpcoming">วันข้างหน้า (0)</button>
                 <button type="button" class="drv-pill" data-qsub="past" onclick="switchDriverScheduleSub('past')" id="drvSubBtnPast">ที่ผ่านมา (0)</button>
                 <button type="button" class="drv-pill" data-qsub="stats" onclick="switchDriverScheduleSub('stats')" id="drvSubBtnStats">📊 สถิติ</button>
               </div>
-              <div class="drv-card-box" id="drvBoxUpcoming"><div id="driverUpcomingQueue"></div></div>
-              <div class="drv-card-box" id="drvBoxPast" style="display:none"><div id="driverPastQueue"></div></div>
-              <div class="drv-card-box" id="drvBoxStats" style="display:none">
-                <div class="drv-section-hd" style="margin-top:0;">📊 สถิติการทำงานของฉัน</div>
+              <div class="drv-fit-box" id="drvBoxUpcoming"><div id="driverUpcomingQueue" class="drv-fit-box"></div></div>
+              <div class="drv-fit-box" id="drvBoxPast" style="display:none"><div id="driverPastQueue" class="drv-fit-box"></div></div>
+              <div class="drv-fit-box" id="drvBoxStats" style="display:none">
                 <div class="drv-stats-grid" id="driverKpi"></div>
-                <div id="drvRecentCompleted"></div>
+                <div id="drvRecentCompleted" style="flex:0 0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:10px 12px;"></div>
               </div>
             </div>
 
-            <!-- Panel 4: ลางาน (ปุ่มใหญ่ + ล็อกคิวอัตโนมัติ) -->
+            <!-- Screen 4: ลางาน (Zero-Scroll Paged) -->
             <div id="drvPanelLeave" class="drv-panel">
-              <button type="button" class="drv-big-cta" style="background:#0284c7;margin-bottom:12px;" onclick="openDriverLeaveModal()">➕ แจ้งลางาน</button>
-              <div style="background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:12px;padding:10px 12px;font-size:0.86rem;font-weight:600;margin-bottom:12px;">
-                🔒 เมื่อแจ้งลา ระบบจะล็อกคิวไม่ให้จัดงานในวันที่ลาโดยอัตโนมัติครับ
+              <button type="button" class="drv-big-cta" style="flex:0 0 auto;background:#0284c7;margin-bottom:8px;" onclick="openDriverLeaveModal()">➕ แจ้งลางาน</button>
+              <div style="flex:0 0 auto;background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:11px;padding:7px 10px;font-size:0.78rem;font-weight:700;margin-bottom:8px;text-align:center;">
+                🔒 แจ้งลาแล้ว ระบบจะล็อกคิวไม่ให้จัดงานในวันที่ลาโดยอัตโนมัติ
               </div>
-              <div class="drv-card-box">
-                <div class="drv-section-hd" style="margin-top:0;">ประวัติการลางานของฉัน</div>
-                <div id="driverLeaveList"><p style="color:#64748b;text-align:center;padding:14px;font-size:0.9rem;">กำลังโหลดข้อมูล...</p></div>
-              </div>
+              <div id="driverLeaveList" class="drv-fit-box"></div>
             </div>
           </div>
 
@@ -1215,12 +1379,14 @@
 
         function _kpi(val,label,sub){return'<div style="background:var(--color-bg-white);border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:1rem;text-align:center"><div style="font-size:1.8rem;font-weight:700;color:var(--color-primary)">'+val+'</div><div style="font-size:.82rem;color:var(--color-text-muted);margin-top:4px">'+label+'</div>'+(sub?'<div style="font-size:.78rem;color:var(--color-text-light)">'+sub+'</div>':'')+'</div>'}
 
+        var _drvState = { todayList: [], upList: [], pastList: [], leaveList: [], todayIdx: 0, upPage: 0, pastPage: 0, leavePage: 0 };
+
         window.switchDriverTab = function(tab){
-          // Normalize aliases (queues -> today, stats -> schedule + stats sub)
           var subToOpen = null;
           if(tab === 'queues') tab = 'today';
           if(tab === 'stats'){ tab = 'schedule'; subToOpen = 'stats'; }
           var panels = { today:'drvPanelToday', actions:'drvPanelActions', schedule:'drvPanelSchedule', leave:'drvPanelLeave' };
+          var titles = { today:'🚗 งานวันนี้', actions:'📷 บันทึกงาน', schedule:'📅 ตารางคิว', leave:'🏖️ แจ้งลางาน' };
           if(!panels[tab]) tab = 'today';
           Object.keys(panels).forEach(function(k){
             var el = document.getElementById(panels[k]);
@@ -1232,20 +1398,261 @@
           document.querySelectorAll('#mobile-bottom-nav .mbn-item[data-dtab]').forEach(function(a){
             a.classList.toggle('active', a.getAttribute('data-dtab') === tab);
           });
+          var topTitle = document.querySelector('.topbar-title');
+          if(topTitle) topTitle.textContent = titles[tab] || 'PPK DriveHub';
           if(subToOpen) switchDriverScheduleSub(subToOpen);
-          try { window.scrollTo(0, 0); } catch(e){}
         };
 
         function switchDriverScheduleSub(sub){
-          document.getElementById('drvBoxUpcoming').style.display = (sub === 'upcoming') ? 'block' : 'none';
-          document.getElementById('drvBoxPast').style.display = (sub === 'past') ? 'block' : 'none';
-          document.getElementById('drvBoxStats').style.display = (sub === 'stats') ? 'block' : 'none';
+          document.getElementById('drvBoxUpcoming').style.display = (sub === 'upcoming') ? 'flex' : 'none';
+          document.getElementById('drvBoxPast').style.display = (sub === 'past') ? 'flex' : 'none';
+          document.getElementById('drvBoxStats').style.display = (sub === 'stats') ? 'flex' : 'none';
           document.querySelectorAll('.drv-pill').forEach(function(b){
             b.classList.toggle('active', b.getAttribute('data-qsub') === sub);
           });
+          var topTitle = document.querySelector('.topbar-title');
+          if(topTitle) topTitle.textContent = (sub === 'stats') ? '📊 สถิติการทำงาน' : '📅 ตารางคิว';
+        }
+
+        function _fmtPhoneDrv(p){
+          if(!p)return'';
+          var c=String(p).replace(/\D/g,'');
+          if(c.length===10)return c.replace(/(\d{3})(\d{3})(\d{4})/,'$1-$2-$3');
+          if(c.length===9)return c.replace(/(\d{2})(\d{3})(\d{4})/,'$1-$2-$3');
+          return p;
+        }
+        function _buildNavUrl(q){
+          return (q.request_dest_lat&&q.request_dest_lng)
+            ? ('https://www.google.com/maps/dir/?api=1&origin=19.17031,99.90916&destination='+q.request_dest_lat+','+q.request_dest_lng+'&travelmode=driving')
+            : (q.destination ? ('https://www.google.com/maps/dir/?api=1&origin=19.17031,99.90916&destination='+encodeURIComponent(q.destination)+'&travelmode=driving') : '');
+        }
+
+        function openDriverJobDetail(qId){
+          var all = _drvState.todayList.concat(_drvState.upList).concat(_drvState.pastList);
+          var q = all.find(function(x){ return String(x.id) === String(qId); });
+          if(!q) return;
+          var m = document.getElementById('drvDetailModal');
+          if(!m){
+            m = document.createElement('div');
+            m.id = 'drvDetailModal';
+            m.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:9999;align-items:flex-end;justify-content:center;padding:10px;';
+            m.onclick = function(ev){ if(ev.target === m) m.style.display = 'none'; };
+            document.body.appendChild(m);
+          }
+          var dLabel = (typeof formatDateThai==='function') ? formatDateThai(q.date||q.departure_date) : (q.date||'-');
+          var reqName = q.requested_by || q.requester_display_name || '-';
+          var reqPhone = _fmtPhoneDrv(q.requester_phone);
+          var reqPhoneRaw = String(q.requester_phone||'').replace(/\D/g,'');
+          var paxNames = '';
+          try{ var pn=JSON.parse(q.request_passenger_names||'[]'); if(Array.isArray(pn)&&pn.length) paxNames=pn.join(', '); }catch(e){}
+          var noteTxt = q.notes || q.request_notes || '';
+          var navUrl = _buildNavUrl(q);
+          m.innerHTML =
+            '<div style="background:#fff;border-radius:18px;max-width:460px;width:100%;max-height:82vh;overflow-y:auto;padding:16px;box-shadow:0 16px 40px rgba(0,0,0,.25);">' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
+                '<strong style="font-size:1rem;color:#0369a1;">📋 รายละเอียดงาน</strong>' +
+                '<button type="button" onclick="document.getElementById(\'drvDetailModal\').style.display=\'none\'" style="border:none;background:#f1f5f9;border-radius:999px;width:34px;height:34px;font-size:1.1rem;cursor:pointer;">✕</button>' +
+              '</div>' +
+              '<div style="display:grid;gap:7px;font-size:0.9rem;color:#1e293b;">' +
+                '<div>📅 <strong>วันที่:</strong> '+dLabel+' ('+(q.time_start||'--:--')+'–'+(q.time_end||'--:--')+' น.)</div>' +
+                '<div>📍 <strong>ปลายทาง:</strong> '+(q.destination||'-')+'</div>' +
+                (q.request_route ? '<div>🛣️ <strong>เส้นทาง:</strong> '+q.request_route+'</div>' : '') +
+                '<div>🚐 <strong>รถ:</strong> '+(q.license_plate||'-')+' · 👥 '+(q.passengers||1)+' คน'+(q.estimated_km?' · '+q.estimated_km+' กม.':'')+'</div>' +
+                '<div>👤 <strong>ผู้ขอใช้รถ:</strong> '+reqName+(q.requester_department?' ('+q.requester_department+')':'')+'</div>' +
+                (q.mission ? '<div>📝 <strong>ภารกิจ:</strong> '+q.mission+'</div>' : '') +
+                (paxNames ? '<div>👥 <strong>ผู้ร่วมเดินทาง:</strong> '+paxNames+'</div>' : '') +
+                (noteTxt ? '<div style="background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:10px;padding:8px;">💬 <strong>หมายเหตุ:</strong> '+noteTxt+'</div>' : '') +
+              '</div>' +
+              '<div class="drv-helper-row" style="margin-top:12px;margin-bottom:0;">' +
+                (reqPhone ? '<a class="drv-helper-btn" href="tel:'+reqPhoneRaw+'" style="background:#ecfdf5;color:#047857;border:1.5px solid #a7f3d0;">📞 โทร '+reqPhone+'</a>' : '') +
+                (navUrl ? '<a class="drv-helper-btn" href="'+navUrl+'" target="_blank" rel="noopener" style="background:#eff6ff;color:#1d4ed8;border:1.5px solid #bfdbfe;'+(reqPhone?'':'grid-column:1/-1;')+'">🗺️ เปิดนำทาง</a>' : '') +
+              '</div>' +
+            '</div>';
+          m.style.display = 'flex';
+        }
+
+        function renderDriverTodayCard(){
+          var todayList = _drvState.todayList;
+          var upList = _drvState.upList;
+          var el = document.getElementById('driverTodayQueue');
+          if(!el) return;
+          if(todayList.length === 0){
+            var nextHint = upList.length
+              ? ('<div style="margin-top:12px;padding:10px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;font-size:0.86rem;color:#334155;width:100%;">📅 คิวถัดไป: <strong>' + ((typeof formatDateThai==='function')?formatDateThai(upList[0].date):upList[0].date) + '</strong><div class="drv-clamp-1" style="margin-top:2px;">📍 ' + (upList[0].destination||'-') + '</div></div>')
+              : '';
+            el.innerHTML =
+              '<div class="drv-empty-fit">' +
+                '<div style="font-size:2.8rem;margin-bottom:8px;">☕</div>' +
+                '<div style="font-size:1.12rem;font-weight:800;color:#0f172a;">วันนี้ไม่มีคิวขับรถครับ</div>' +
+                '<div style="font-size:0.86rem;color:#64748b;margin-top:4px;">เลือกเมนูด้านล่างเพื่อบันทึกงาน หรือดูคิววันข้างหน้า</div>' +
+                nextHint +
+                (upList.length ? '<button type="button" class="drv-sub-cta" style="margin-top:12px;border-color:#0284c7;color:#0369a1;" onclick="switchDriverTab(\'schedule\')">📅 ดูคิววันข้างหน้า ('+upList.length+')</button>' : '') +
+              '</div>';
+            return;
+          }
+          if(_drvState.todayIdx >= todayList.length) _drvState.todayIdx = 0;
+          var q = todayList[_drvState.todayIdx];
+          var time = (q.time_start||q.departure_time||'--:--')+' – '+(q.time_end||q.return_time||'--:--')+' น.';
+          var isDone = q.status === 'completed';
+          var statusLabel = isDone ? '✅ เสร็จแล้ว' : (q.status==='ongoing' ? '🚗 กำลังเดินทาง' : (q.driver_confirmed_at ? '👍 รอออกรถ' : '🔔 รอรับคิว'));
+          var statusStyle = isDone ? 'background:#dcfce7;color:#166534;' : (q.status==='ongoing' ? 'background:#dbeafe;color:#1d4ed8;' : (q.driver_confirmed_at ? 'background:#e0f2fe;color:#0369a1;' : 'background:#fef3c7;color:#92400e;'));
+          var p1 = q.driver_confirmed_at ? 'done' : (!isDone ? 'now' : 'done');
+          var p2 = (q.status==='ongoing'||isDone) ? 'done' : (q.driver_confirmed_at ? 'now' : '');
+          var p3 = q.arrival_at ? 'done' : (q.status==='ongoing' ? 'now' : '');
+          var p4 = isDone ? 'done' : (q.arrival_at ? 'now' : '');
+          var reqName = q.requested_by || q.requester_display_name || '';
+          var reqPhone = _fmtPhoneDrv(q.requester_phone);
+          var reqPhoneRaw = String(q.requester_phone||'').replace(/\D/g,'');
+          var navUrl = _buildNavUrl(q);
+          var depLink = 'qr-usage-record.html?type=departure&car_id='+encodeURIComponent(q.car_id||'')+'&queue_id='+encodeURIComponent(q.id);
+          var retLink = 'qr-usage-record.html?type=return&car_id='+encodeURIComponent(q.car_id||'')+'&queue_id='+encodeURIComponent(q.id);
+          var arrFn = 'openArrivalModal(\''+q.id+'\',\''+String(q.destination||'').replace(/'/g,"\\'")+'\')';
+
+          var h = '';
+          if(todayList.length > 1){
+            h += '<div class="drv-pager drv-pager-top">' +
+              '<button type="button" class="drv-pager-btn" '+(_drvState.todayIdx<=0?'disabled':'')+' onclick="_drvState.todayIdx--;renderDriverTodayCard()">‹ งานก่อน</button>' +
+              '<span class="drv-pager-txt">งานที่ '+(_drvState.todayIdx+1)+' / '+todayList.length+'</span>' +
+              '<button type="button" class="drv-pager-btn" '+(_drvState.todayIdx>=todayList.length-1?'disabled':'')+' onclick="_drvState.todayIdx++;renderDriverTodayCard()">งานถัดไป ›</button>' +
+            '</div>';
+          }
+          h += '<div class="drv-job-card'+(isDone?' is-done':'')+'">';
+          h += '<div>';
+          h += '<div class="drv-job-top"><div class="drv-job-time">⏰ '+time+'</div><span class="drv-job-badge" style="'+statusStyle+'">'+statusLabel+'</span></div>';
+          h += '<div class="drv-prog">' +
+            '<div class="drv-prog-step '+p1+'">1. รับคิว</div>' +
+            '<div class="drv-prog-step '+p2+'">2. ออกรถ</div>' +
+            '<div class="drv-prog-step '+p3+'">3. ถ่ายรูป</div>' +
+            '<div class="drv-prog-step '+p4+'">4. กลับ รร.</div>' +
+          '</div>';
+          h += '</div>';
+
+          h += '<div class="drv-job-body">';
+          h += '<div class="drv-job-dest">📍 '+(q.destination||'-')+'</div>';
+          h += '<div class="drv-job-car">🚐 '+(q.license_plate||'ยังไม่ระบุทะเบียน')+' · 👥 '+(q.passengers||1)+' คน'+(q.estimated_km?' · '+q.estimated_km+' กม.':'')+'</div>';
+          h += '<div class="drv-job-info">';
+          if(reqName) h += '<div class="drv-clamp-1">👤 <strong>ผู้ขอ:</strong> '+reqName+'</div>';
+          if(q.mission) h += '<div class="drv-clamp-1">📝 <strong>ภารกิจ:</strong> '+q.mission+'</div>';
+          h += '<button type="button" class="drv-more-link" onclick="openDriverJobDetail(\''+q.id+'\')">ดูรายละเอียดเพิ่มเติม ›</button>';
+          h += '</div>';
+          h += '</div>';
+
+          h += '<div class="drv-job-foot">';
+          if(reqPhone || navUrl){
+            h += '<div class="drv-helper-row">';
+            if(reqPhone) h += '<a class="drv-helper-btn" href="tel:'+reqPhoneRaw+'" style="background:#ecfdf5;color:#047857;border:1.5px solid #a7f3d0;">📞 โทรหาผู้ขอ</a>';
+            if(navUrl) h += '<a class="drv-helper-btn" href="'+navUrl+'" target="_blank" rel="noopener" style="background:#eff6ff;color:#1d4ed8;border:1.5px solid #bfdbfe;'+(reqPhone?'':'grid-column:1/-1;')+'">🗺️ นำทาง</a>';
+            h += '</div>';
+          }
+          if(isDone){
+            h += '<div style="background:#dcfce7;color:#166534;text-align:center;padding:11px;border-radius:12px;font-weight:800;font-size:0.94rem;">✅ เสร็จสิ้นงานนี้แล้ว ขอบคุณครับ</div>';
+          }else if(!q.driver_confirmed_at){
+            h += '<button type="button" class="drv-big-cta" style="background:#059669;" onclick="driverConfirmQueue(\''+q.id+'\',this)">✅ กดรับคิวงานนี้</button>';
+          }else if(q.status === 'scheduled'){
+            h += '<a class="drv-big-cta" style="background:#0284c7;" href="'+depLink+'">🚗 สแกนก่อนออกเดินทาง</a>';
+          }else if(!q.arrival_at){
+            h += '<button type="button" class="drv-big-cta" style="background:#0369a1;" onclick="'+arrFn+'">📸 ถ่ายรูปถึงจุดหมายปลายทาง</button>';
+            h += '<a class="drv-sub-cta" href="'+retLink+'">🏁 หรือบันทึกกลับถึงโรงเรียน</a>';
+          }else{
+            h += '<a class="drv-big-cta" style="background:#16a34a;" href="'+retLink+'">🏁 สแกนกลับถึงโรงเรียน</a>';
+            h += '<button type="button" class="drv-sub-cta" onclick="'+arrFn+'">📸 ถ่ายรูปปลายทางเพิ่มเติม</button>';
+          }
+          h += '</div></div>';
+          el.innerHTML = h;
+        }
+
+        function renderDriverSchedulePage(kind){
+          var list = (kind === 'upcoming') ? _drvState.upList : _drvState.pastList;
+          var pageKey = (kind === 'upcoming') ? 'upPage' : 'pastPage';
+          var el = document.getElementById(kind === 'upcoming' ? 'driverUpcomingQueue' : 'driverPastQueue');
+          if(!el) return;
+          if(list.length === 0){
+            el.innerHTML = '<div class="drv-empty-fit"><div style="font-size:2rem;margin-bottom:6px;">📅</div><div style="font-weight:700;color:#64748b;">'+(kind==='upcoming'?'ยังไม่มีคิวในวันข้างหน้าครับ':'ยังไม่มีประวัติงานที่ผ่านมาครับ')+'</div></div>';
+            return;
+          }
+          var perPage = 3;
+          var totalPages = Math.max(1, Math.ceil(list.length / perPage));
+          if(_drvState[pageKey] >= totalPages) _drvState[pageKey] = totalPages - 1;
+          if(_drvState[pageKey] < 0) _drvState[pageKey] = 0;
+          var slice = list.slice(_drvState[pageKey]*perPage, (_drvState[pageKey]+1)*perPage);
+          var h = '<div class="drv-list-stack">';
+          slice.forEach(function(q){
+            var d = q.date||q.departure_date||'';
+            var dLabel = (typeof formatDateThai==='function')?formatDateThai(d):d;
+            h += '<div class="drv-mini-card" onclick="openDriverJobDetail(\''+q.id+'\')">';
+            h += '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:3px;">';
+            h += '<strong style="font-size:0.86rem;color:#0369a1;">📅 '+dLabel+'</strong>';
+            if(kind === 'upcoming'){
+              h += q.driver_confirmed_at
+                ? '<span style="font-size:0.72rem;font-weight:800;padding:2px 8px;border-radius:999px;background:#dcfce7;color:#166534;">✅ รับแล้ว</span>'
+                : '<button type="button" onclick="event.stopPropagation();driverConfirmQueue(\''+q.id+'\',this)" style="border:none;background:#059669;color:#fff;font-family:inherit;font-size:0.74rem;font-weight:800;padding:4px 10px;border-radius:8px;cursor:pointer;">✅ กดรับคิว</button>';
+            }else{
+              h += '<span style="font-size:0.72rem;font-weight:800;padding:2px 8px;border-radius:999px;background:#dcfce7;color:#166534;">✅ เสร็จ</span>';
+            }
+            h += '</div>';
+            h += '<div class="drv-clamp-1" style="font-size:0.92rem;font-weight:800;color:#0f172a;">📍 '+(q.destination||q.mission||'-')+'</div>';
+            h += '<div class="drv-clamp-1" style="font-size:0.78rem;color:#64748b;margin-top:2px;">⏰ '+(q.time_start||'--:--')+'–'+(q.time_end||'--:--')+' น. · 🚐 '+(q.license_plate||'-')+'</div>';
+            h += '</div>';
+          });
+          h += '</div>';
+          if(totalPages > 1){
+            h += '<div class="drv-pager">' +
+              '<button type="button" class="drv-pager-btn" '+(_drvState[pageKey]<=0?'disabled':'')+' onclick="_drvState.'+pageKey+'--;renderDriverSchedulePage(\''+kind+'\')">‹ ก่อนหน้า</button>' +
+              '<span class="drv-pager-txt">หน้า '+(_drvState[pageKey]+1)+' / '+totalPages+'</span>' +
+              '<button type="button" class="drv-pager-btn" '+(_drvState[pageKey]>=totalPages-1?'disabled':'')+' onclick="_drvState.'+pageKey+'++;renderDriverSchedulePage(\''+kind+'\')">ถัดไป ›</button>' +
+            '</div>';
+          }
+          el.innerHTML = h;
+        }
+
+        function renderDriverLeavePage(){
+          var el = document.getElementById('driverLeaveList');
+          if(!el) return;
+          var list = _drvState.leaveList || [];
+          if(list.length === 0){
+            el.innerHTML = '<div class="drv-empty-fit"><div style="font-size:2rem;margin-bottom:6px;">🏖️</div><div style="font-weight:700;color:#64748b;">ยังไม่มีรายการลางาน</div><div style="font-size:0.8rem;color:#94a3b8;margin-top:3px;">กดปุ่ม "➕ แจ้งลางาน" ด้านบนเมื่อต้องการลา</div></div>';
+            return;
+          }
+          var typeMap = { sick: '🤒 ลาป่วย', personal: '📋 ลากิจ', vacation: '🏖️ ลาพักผ่อน' };
+          var stMap = {
+            pending:  { txt: '🟡 รออนุมัติ', bg: '#fef3c7', color: '#92400e' },
+            approved: { txt: '🟢 อนุมัติแล้ว', bg: '#dcfce7', color: '#166534' },
+            rejected: { txt: '🔴 ไม่อนุมัติ', bg: '#fee2e2', color: '#991b1b' }
+          };
+          var perPage = 3;
+          var totalPages = Math.max(1, Math.ceil(list.length / perPage));
+          if(_drvState.leavePage >= totalPages) _drvState.leavePage = totalPages - 1;
+          if(_drvState.leavePage < 0) _drvState.leavePage = 0;
+          var slice = list.slice(_drvState.leavePage*perPage, (_drvState.leavePage+1)*perPage);
+          var h = '<div class="drv-list-stack">';
+          slice.forEach(function(lv){
+            var st = stMap[lv.status] || { txt: lv.status || '-', bg: '#f1f5f9', color: '#475569' };
+            var d1 = (typeof formatDateThai === 'function') ? formatDateThai(lv.start_date) : lv.start_date;
+            var d2 = (typeof formatDateThai === 'function') ? formatDateThai(lv.end_date) : lv.end_date;
+            var dTxt = (lv.start_date === lv.end_date) ? d1 : (d1 + ' – ' + d2);
+            h += '<div class="drv-mini-card" style="cursor:default;">' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:3px;">' +
+                '<strong style="font-size:0.9rem;color:#0f172a;">' + (typeMap[lv.leave_type] || lv.leave_type || 'ลางาน') + '</strong>' +
+                '<span style="font-size:0.72rem;font-weight:800;padding:2px 8px;border-radius:999px;background:' + st.bg + ';color:' + st.color + ';">' + st.txt + '</span>' +
+              '</div>' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
+                '<div class="drv-clamp-1" style="font-size:0.82rem;color:#475569;">📅 ' + dTxt + (lv.reason ? ' · ' + lv.reason : '') + '</div>' +
+                (lv.status === 'pending' ? '<button type="button" onclick="cancelDriverLeave(\'' + lv.id + '\')" style="border:1px solid #fca5a5;background:#fff;color:#b91c1c;font-family:inherit;font-size:0.72rem;font-weight:700;padding:3px 8px;border-radius:7px;cursor:pointer;flex-shrink:0;">ยกเลิก</button>' : '') +
+              '</div></div>';
+          });
+          h += '</div>';
+          if(totalPages > 1){
+            h += '<div class="drv-pager">' +
+              '<button type="button" class="drv-pager-btn" '+(_drvState.leavePage<=0?'disabled':'')+' onclick="_drvState.leavePage--;renderDriverLeavePage()">‹ ก่อนหน้า</button>' +
+              '<span class="drv-pager-txt">หน้า '+(_drvState.leavePage+1)+' / '+totalPages+'</span>' +
+              '<button type="button" class="drv-pager-btn" '+(_drvState.leavePage>=totalPages-1?'disabled':'')+' onclick="_drvState.leavePage++;renderDriverLeavePage()">ถัดไป ›</button>' +
+            '</div>';
+          }
+          el.innerHTML = h;
         }
 
         async function loadDriverDashboard(user){
+          document.documentElement.classList.add('driver-app-lock');
           document.body.classList.add('driver-mode');
           document.getElementById('loading').style.display='block';
           try{
@@ -1260,32 +1667,33 @@
               ? qRes.data.filter(function(q){ return q.status!=='cancelled' && (q.driver_id===driverId || q.backup_driver_id===driverId); })
               : [];
 
-            var todayList = allQ.filter(function(q){
+            _drvState.todayList = allQ.filter(function(q){
               var d1 = q.date||q.departure_date||'';
               var d2 = q.return_date||d1;
               return d1 <= today && d2 >= today;
             });
-            var upList = allQ.filter(function(q){ return (q.date||q.departure_date||'') > today; })
+            _drvState.upList = allQ.filter(function(q){ return (q.date||q.departure_date||'') > today; })
               .sort(function(a,b){ return String(a.date||'').localeCompare(String(b.date||'')); });
-            var pastList = allQ.filter(function(q){ return (q.return_date||q.date||'') < today || q.status === 'completed'; })
+            _drvState.pastList = allQ.filter(function(q){ return (q.return_date||q.date||'') < today || q.status === 'completed'; })
               .sort(function(a,b){ return String(b.date||'').localeCompare(String(a.date||'')); });
+
+            var todayList = _drvState.todayList, upList = _drvState.upList, pastList = _drvState.pastList;
 
             // Friendly Greeting Bar
             var helloBar = document.getElementById('drvHelloBar');
             if(helloBar){
               helloBar.innerHTML =
-                '<div>' +
+                '<div style="min-width:0;">' +
                   '<div class="drv-hello-name">สวัสดีครับ ' + driverName + '</div>' +
                   '<div class="drv-hello-date">📅 ' + todayThai + '</div>' +
                 '</div>' +
                 '<div class="drv-hello-badge">' + (todayList.length ? ('วันนี้ ' + todayList.length + ' งาน') : 'วันนี้ว่าง') + '</div>';
             }
 
-            // Update schedule pill counts
             if(document.getElementById('drvSubBtnUpcoming')) document.getElementById('drvSubBtnUpcoming').textContent = 'วันข้างหน้า (' + upList.length + ')';
             if(document.getElementById('drvSubBtnPast')) document.getElementById('drvSubBtnPast').textContent = 'ที่ผ่านมา (' + pastList.length + ')';
 
-            // Panel 3 (Stats sub-view)
+            // Stats (2x2 full-fit + 2 recent items)
             var thisMonthPrefix = today.substring(0, 7);
             var monthTrips = allQ.filter(function(q){ return String(q.date||'').indexOf(thisMonthPrefix) === 0; }).length;
             var completedTrips = allQ.filter(function(q){ return q.status === 'completed'; }).length;
@@ -1297,15 +1705,15 @@
               '<div class="drv-stat-tile"><div class="drv-stat-num">' + Math.round(totalKm).toLocaleString('th-TH') + '</div><div class="drv-stat-lbl">ระยะทาง (กม.)</div></div>' +
               '<div class="drv-stat-tile"><div class="drv-stat-num">' + confirmedCount + '</div><div class="drv-stat-lbl">รับคิวแล้ว</div></div>';
 
-            var recentDone = pastList.slice(0, 4);
+            var recentDone = pastList.slice(0, 2);
             document.getElementById('drvRecentCompleted').innerHTML = recentDone.length
-              ? ('<div style="font-size:0.88rem;font-weight:800;color:#334155;margin:6px 0;">งานล่าสุดที่ผ่านมา</div>' + recentDone.map(function(q){
+              ? ('<div style="font-size:0.78rem;font-weight:800;color:#64748b;margin-bottom:4px;">งานล่าสุด</div>' + recentDone.map(function(q){
                   var dl = (typeof formatDateThai==='function') ? formatDateThai(q.date) : (q.date||'-');
-                  return '<div style="display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #f1f5f9;font-size:0.88rem;"><span>📅 '+dl+' · '+(q.destination||'-')+'</span><strong style="white-space:nowrap;color:#15803d;">'+(q.status==='completed'?'✅ เสร็จ':'📋 '+(q.license_plate||''))+'</strong></div>';
+                  return '<div style="display:flex;justify-content:space-between;gap:6px;padding:4px 0;font-size:0.8rem;"><span class="drv-clamp-1">📅 '+dl+' · '+(q.destination||'-')+'</span><strong style="white-space:nowrap;color:#15803d;">'+(q.status==='completed'?'✅':'📋')+'</strong></div>';
                 }).join(''))
-              : '<div style="font-size:0.88rem;color:#64748b;text-align:center;padding:12px;">ยังไม่มีประวัติงานก่อนหน้า</div>';
+              : '<div style="font-size:0.82rem;color:#64748b;text-align:center;">ยังไม่มีประวัติงานก่อนหน้า</div>';
 
-            // Panel 2: 5 Big Horizontal Action Rows
+            // Screen 2: 5 Equal-Height Native Action Rows
             var activeJob = todayList.find(function(q){ return q.status !== 'completed'; }) || todayList[0] || null;
             var depHref = activeJob ? ('qr-usage-record.html?type=departure&car_id='+encodeURIComponent(activeJob.car_id||'')+'&queue_id='+encodeURIComponent(activeJob.id)) : 'qr-scan.html';
             var retHref = activeJob ? ('qr-usage-record.html?type=return&car_id='+encodeURIComponent(activeJob.car_id||'')+'&queue_id='+encodeURIComponent(activeJob.id)) : 'qr-scan.html';
@@ -1313,7 +1721,7 @@
               ? ('openArrivalModal(\''+activeJob.id+'\',\''+String(activeJob.destination||'').replace(/'/g,"\\'")+'\')')
               : ('alert(\'วันนี้ยังไม่มีคิวเดินทางครับ\')');
             document.getElementById('drvActiveTripBanner').innerHTML = activeJob
-              ? ('<div style="background:#e0f2fe;border:1px solid #bae6fd;color:#0369a1;border-radius:12px;padding:10px 12px;font-size:0.9rem;font-weight:700;">🚐 คิววันนี้: '+(activeJob.license_plate||'-')+' → '+(activeJob.destination||'-')+'</div>')
+              ? ('<div class="drv-clamp-1" style="background:#e0f2fe;border:1px solid #bae6fd;color:#0369a1;border-radius:11px;padding:7px 10px;font-size:0.82rem;font-weight:700;margin-bottom:8px;">🚐 คิววันนี้: '+(activeJob.license_plate||'-')+' → '+(activeJob.destination||'-')+'</div>')
               : '';
             document.getElementById('drvFieldActionGrid').innerHTML =
               '<a href="'+depHref+'" class="drv-action-row">' +
@@ -1337,172 +1745,24 @@
                 '<div class="drv-action-txt"><div class="drv-action-title">แจ้งซ่อมรถ</div><div class="drv-action-desc">แจ้งอาการเสียหรือปัญหาของรถ</div></div>' +
                 '<div class="drv-action-arrow">›</div></a>';
 
-            function _fmtPhoneDrv(p){
-              if(!p)return'';
-              var c=String(p).replace(/\D/g,'');
-              if(c.length===10)return c.replace(/(\d{3})(\d{3})(\d{4})/,'$1-$2-$3');
-              if(c.length===9)return c.replace(/(\d{2})(\d{3})(\d{4})/,'$1-$2-$3');
-              return p;
-            }
-            function _buildNavUrl(q){
-              return (q.request_dest_lat&&q.request_dest_lng)
-                ? ('https://www.google.com/maps/dir/?api=1&origin=19.17031,99.90916&destination='+q.request_dest_lat+','+q.request_dest_lng+'&travelmode=driving')
-                : (q.destination ? ('https://www.google.com/maps/dir/?api=1&origin=19.17031,99.90916&destination='+encodeURIComponent(q.destination)+'&travelmode=driving') : '');
-            }
-
-            // Panel 1: Today's Queue — Super clean, 1 giant next-step button!
-            if(todayList.length===0){
-              var nextHint = upList.length
-                ? ('<div style="margin-top:10px;padding:10px 12px;background:#f8fafc;border-radius:12px;font-size:0.88rem;color:#334155;">📅 คิวถัดไป: <strong>' + ((typeof formatDateThai==='function')?formatDateThai(upList[0].date):upList[0].date) + '</strong><br>📍 ' + (upList[0].destination||'-') + '</div>')
-                : '';
-              document.getElementById('driverTodayQueue').innerHTML =
-                '<div class="drv-card-box" style="text-align:center;padding:28px 18px;">' +
-                  '<div style="font-size:2.6rem;margin-bottom:8px;">☕</div>' +
-                  '<div style="font-size:1.12rem;font-weight:800;color:#0f172a;">วันนี้ไม่มีคิวขับรถครับ</div>' +
-                  '<div style="font-size:0.88rem;color:#64748b;margin-top:4px;">หากต้องการบันทึกเติมน้ำมัน แจ้งซ่อม หรือแจ้งลา กดแถบด้านล่างได้เลย</div>' +
-                  nextHint +
-                  (upList.length ? '<button type="button" class="drv-sub-cta" style="margin-top:12px;border-color:#0284c7;color:#0369a1;" onclick="switchDriverTab(\'schedule\')">📅 ดูตารางคิววันข้างหน้า ('+upList.length+')</button>' : '') +
-                '</div>';
-            }else{
-              var h='';
-              todayList.forEach(function(q){
-                var time=(q.time_start||q.departure_time||'--:--')+' – '+(q.time_end||q.return_time||'--:--')+' น.';
-                var isDone = q.status === 'completed';
-                var statusLabel = isDone ? '✅ เสร็จงานแล้ว' : (q.status==='ongoing' ? '🚗 กำลังเดินทาง' : (q.driver_confirmed_at ? '👍 รอออกเดินทาง' : '🔔 รอรับคิว'));
-                var statusStyle = isDone ? 'background:#dcfce7;color:#166534;' : (q.status==='ongoing' ? 'background:#dbeafe;color:#1d4ed8;' : (q.driver_confirmed_at ? 'background:#e0f2fe;color:#0369a1;' : 'background:#fef3c7;color:#92400e;'));
-
-                var p1 = q.driver_confirmed_at ? 'done' : (!isDone ? 'now' : 'done');
-                var p2 = (q.status==='ongoing'||isDone) ? 'done' : (q.driver_confirmed_at ? 'now' : '');
-                var p3 = q.arrival_at ? 'done' : (q.status==='ongoing' ? 'now' : '');
-                var p4 = isDone ? 'done' : (q.arrival_at ? 'now' : '');
-
-                var reqName = q.requested_by || q.requester_display_name || '';
-                var reqPhone = _fmtPhoneDrv(q.requester_phone);
-                var reqPhoneRaw = String(q.requester_phone||'').replace(/\D/g,'');
-                var navUrl = _buildNavUrl(q);
-                var noteTxt = q.notes || q.request_notes || '';
-                var paxNames = '';
-                try{ var pn=JSON.parse(q.request_passenger_names||'[]'); if(Array.isArray(pn)&&pn.length) paxNames=pn.join(', '); }catch(e){}
-
-                h += '<div class="drv-job-card'+(isDone?' is-done':'')+'">';
-                h += '<div class="drv-job-top"><div class="drv-job-time">⏰ '+time+'</div><span class="drv-job-badge" style="'+statusStyle+'">'+statusLabel+'</span></div>';
-
-                // Simple 4-step strip
-                h += '<div class="drv-prog">' +
-                  '<div class="drv-prog-step '+p1+'">1. รับคิว</div>' +
-                  '<div class="drv-prog-step '+p2+'">2. ออกรถ</div>' +
-                  '<div class="drv-prog-step '+p3+'">3. ถ่ายรูป</div>' +
-                  '<div class="drv-prog-step '+p4+'">4. กลับ รร.</div>' +
-                '</div>';
-
-                h += '<div class="drv-job-dest">📍 '+(q.destination||'-')+'</div>';
-                h += '<div class="drv-job-car">🚐 '+(q.license_plate||'ยังไม่ระบุทะเบียน')+' &nbsp;·&nbsp; 👥 '+(q.passengers||1)+' คน'+(q.estimated_km?' &nbsp;·&nbsp; '+q.estimated_km+' กม.':'')+'</div>';
-
-                // Clean details box
-                h += '<div class="drv-job-info">';
-                if(reqName) h += '<div>👤 <strong>ผู้ขอใช้รถ:</strong> '+reqName+(q.requester_department?' ('+q.requester_department+')':'')+'</div>';
-                if(q.mission) h += '<div>📝 <strong>ภารกิจ:</strong> '+q.mission+'</div>';
-                if(paxNames) h += '<div>👥 <strong>ผู้ร่วมเดินทาง:</strong> '+paxNames+'</div>';
-                if(noteTxt) h += '<div style="color:#92400e;">💬 <strong>หมายเหตุ:</strong> '+noteTxt+'</div>';
-                h += '</div>';
-
-                // Call + Map helper row
-                if(reqPhone || navUrl){
-                  h += '<div class="drv-helper-row">';
-                  if(reqPhone){
-                    h += '<a class="drv-helper-btn" href="tel:'+reqPhoneRaw+'" style="background:#ecfdf5;color:#047857;border:1.5px solid #a7f3d0;">📞 โทรหาผู้ขอ</a>';
-                  }
-                  if(navUrl){
-                    h += '<a class="drv-helper-btn" href="'+navUrl+'" target="_blank" rel="noopener" style="background:#eff6ff;color:#1d4ed8;border:1.5px solid #bfdbfe;'+(reqPhone?'':'grid-column:1/-1;')+'">🗺️ เปิดแผนที่นำทาง</a>';
-                  }
-                  h += '</div>';
-                }
-
-                // ONE GIANT OBVIOUS NEXT-STEP BUTTON
-                var depLink = 'qr-usage-record.html?type=departure&car_id='+encodeURIComponent(q.car_id||'')+'&queue_id='+encodeURIComponent(q.id);
-                var retLink = 'qr-usage-record.html?type=return&car_id='+encodeURIComponent(q.car_id||'')+'&queue_id='+encodeURIComponent(q.id);
-                var arrFn = 'openArrivalModal(\''+q.id+'\',\''+String(q.destination||'').replace(/'/g,"\\'")+'\')';
-
-                if(isDone){
-                  h += '<div style="background:#dcfce7;color:#166534;text-align:center;padding:12px;border-radius:12px;font-weight:800;font-size:0.95rem;">✅ เสร็จสิ้นงานนี้แล้ว ขอบคุณครับ</div>';
-                }else if(!q.driver_confirmed_at){
-                  h += '<button type="button" class="drv-big-cta" style="background:#059669;" onclick="driverConfirmQueue(\''+q.id+'\',this)">✅ กดรับคิวงานนี้</button>';
-                }else if(q.status === 'scheduled'){
-                  h += '<a class="drv-big-cta" style="background:#0284c7;" href="'+depLink+'">🚗 สแกนก่อนออกเดินทาง</a>';
-                }else if(!q.arrival_at){
-                  h += '<button type="button" class="drv-big-cta" style="background:#0369a1;" onclick="'+arrFn+'">📸 ถ่ายรูปถึงจุดหมายปลายทาง</button>';
-                  h += '<a class="drv-sub-cta" href="'+retLink+'">🏁 หรือกดบันทึกกลับถึงโรงเรียน</a>';
-                }else{
-                  h += '<a class="drv-big-cta" style="background:#16a34a;" href="'+retLink+'">🏁 สแกนกลับถึงโรงเรียน</a>';
-                  h += '<button type="button" class="drv-sub-cta" onclick="'+arrFn+'">📸 ถ่ายรูปปลายทางเพิ่มเติม</button>';
-                }
-                h += '</div>';
-              });
-              document.getElementById('driverTodayQueue').innerHTML=h;
-            }
-
-            // Upcoming queues (clean & readable)
-            if(upList.length===0){
-              document.getElementById('driverUpcomingQueue').innerHTML='<p style="color:#64748b;text-align:center;padding:24px;font-size:0.95rem;">ยังไม่มีคิวในวันข้างหน้าครับ</p>';
-            }else{
-              var h2='';
-              upList.slice(0,12).forEach(function(q){
-                var d=q.date||q.departure_date||'';
-                var dLabel=(typeof formatDateThai==='function')?formatDateThai(d):d;
-                var retLabel=(q.return_date && q.return_date!==d)?(' ถึง '+((typeof formatDateThai==='function')?formatDateThai(q.return_date):q.return_date)):'';
-                var reqName=q.requested_by||q.requester_display_name||'';
-                var reqPhone=_fmtPhoneDrv(q.requester_phone);
-                var reqPhoneRaw=String(q.requester_phone||'').replace(/\D/g,'');
-                h2+='<div class="drv-simple-item">';
-                h2+='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">';
-                h2+='<strong style="font-size:0.96rem;color:#0369a1;">📅 '+dLabel+retLabel+'</strong>';
-                h2+=q.driver_confirmed_at
-                  ? '<span style="font-size:0.78rem;font-weight:800;padding:3px 10px;border-radius:999px;background:#dcfce7;color:#166534;">✅ รับคิวแล้ว</span>'
-                  : '<span style="font-size:0.78rem;font-weight:800;padding:3px 10px;border-radius:999px;background:#fef3c7;color:#92400e;">🔔 รอรับคิว</span>';
-                h2+='</div>';
-                h2+='<div style="font-size:1rem;font-weight:800;color:#0f172a;margin-bottom:4px;">📍 '+(q.destination||'-')+'</div>';
-                h2+='<div style="font-size:0.88rem;color:#475569;margin-bottom:4px;">⏰ '+(q.time_start||'--:--')+'–'+(q.time_end||'--:--')+' น. · 🚐 '+(q.license_plate||'-')+' · 👥 '+(q.passengers||1)+' คน</div>';
-                if(reqName) h2+='<div style="font-size:0.86rem;color:#334155;">👤 '+reqName+(reqPhone?' · <a href="tel:'+reqPhoneRaw+'" style="color:#047857;font-weight:700;text-decoration:none;">📞 '+reqPhone+'</a>':'')+'</div>';
-                if(!q.driver_confirmed_at){
-                  h2+='<button type="button" class="drv-big-cta" style="background:#059669;min-height:46px;font-size:0.95rem;margin-top:8px;" onclick="driverConfirmQueue(\''+q.id+'\',this)">✅ กดรับคิวงานนี้</button>';
-                }
-                h2+='</div>';
-              });
-              document.getElementById('driverUpcomingQueue').innerHTML=h2;
-            }
-
-            // Past queues (clean & readable)
-            if(pastList.length===0){
-              document.getElementById('driverPastQueue').innerHTML='<p style="color:#64748b;text-align:center;padding:24px;font-size:0.95rem;">ยังไม่มีประวัติงานที่ผ่านมาครับ</p>';
-            }else{
-              var h3='';
-              pastList.slice(0,15).forEach(function(q){
-                var d=q.date||q.departure_date||'';
-                var dLabel=(typeof formatDateThai==='function')?formatDateThai(d):d;
-                h3+='<div class="drv-simple-item">';
-                h3+='<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:3px;"><strong style="font-size:0.92rem;color:#334155;">📅 '+dLabel+'</strong><span style="font-size:0.78rem;font-weight:800;padding:3px 10px;border-radius:999px;background:#dcfce7;color:#166534;">'+(q.status==='completed'?'✅ เสร็จสิ้น':q.status)+'</span></div>';
-                h3+='<div style="font-size:0.96rem;font-weight:700;color:#0f172a;">📍 '+(q.destination||q.mission||'-')+'</div>';
-                h3+='<div style="font-size:0.84rem;color:#64748b;margin-top:2px;">🚐 '+(q.license_plate||'-')+' · ⏰ '+(q.time_start||'-')+'–'+(q.time_end||'-')+' น.'+(q.estimated_km?' · '+q.estimated_km+' กม.':'')+'</div>';
-                h3+='</div>';
-              });
-              document.getElementById('driverPastQueue').innerHTML=h3;
-            }
+            renderDriverTodayCard();
+            renderDriverSchedulePage('upcoming');
+            renderDriverSchedulePage('past');
 
             window._lastDriverUser = user;
             loadDriverLeaves(driverId);
 
-            // Handle URL ?dtab=... and ?open=arrival
             var _dp = new URLSearchParams(window.location.search);
             var initTab = _dp.get('dtab') || 'today';
             switchDriverTab(initTab);
             if(_dp.get('open') === 'arrival' && activeJob){
               setTimeout(function(){ openArrivalModal(activeJob.id, activeJob.destination || ''); }, 150);
             }
-            document.getElementById('driverDashboard').style.display='block';
+            document.getElementById('driverDashboard').style.display='flex';
           }catch(e){
             console.error(e);
-            document.getElementById('driverTodayQueue').innerHTML='<div class="drv-card-box" style="text-align:center;padding:24px;color:#64748b;">ไม่สามารถโหลดข้อมูลคิวได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง</div>';
-            document.getElementById('driverDashboard').style.display='block';
+            document.getElementById('driverTodayQueue').innerHTML='<div class="drv-empty-fit"><div style="color:#64748b;">ไม่สามารถโหลดข้อมูลคิวได้ในขณะนี้</div></div>';
+            document.getElementById('driverDashboard').style.display='flex';
           }
           finally{document.getElementById('loading').style.display='none'}
         }
@@ -1512,35 +1772,10 @@
           if(!el || !driverId) return;
           try{
             var res = await API.get('/api/drivers/' + encodeURIComponent(driverId) + '/leaves');
-            var list = (res && res.success && Array.isArray(res.data)) ? res.data : [];
-            if(list.length === 0){
-              el.innerHTML = '<p style="color:var(--color-text-muted);text-align:center;padding:14px;font-size:0.88rem;">ยังไม่มีรายการแจ้งลางาน กดปุ่ม "➕ แจ้งลางาน" ด้านบนเมื่อต้องการลา</p>';
-              return;
-            }
-            var typeMap = { sick: '🤒 ลาป่วย', personal: '📋 ลากิจ', vacation: '🏖️ ลาพักผ่อน' };
-            var stMap = {
-              pending:  { txt: '🟡 รออนุมัติ', bg: '#fef3c7', color: '#92400e' },
-              approved: { txt: '🟢 อนุมัติแล้ว', bg: '#dcfce7', color: '#166534' },
-              rejected: { txt: '🔴 ไม่อนุมัติ', bg: '#fee2e2', color: '#991b1b' }
-            };
-            el.innerHTML = list.slice(0, 10).map(function(lv){
-              var st = stMap[lv.status] || { txt: lv.status || '-', bg: '#f1f5f9', color: '#475569' };
-              var d1 = (typeof formatDateThai === 'function') ? formatDateThai(lv.start_date) : lv.start_date;
-              var d2 = (typeof formatDateThai === 'function') ? formatDateThai(lv.end_date) : lv.end_date;
-              var dTxt = (lv.start_date === lv.end_date) ? d1 : (d1 + ' – ' + d2);
-              return '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--color-border);font-size:0.88rem;">' +
-                '<div style="flex:1;min-width:170px;">' +
-                  '<div style="font-weight:700;">' + (typeMap[lv.leave_type] || lv.leave_type || 'ลางาน') + '</div>' +
-                  '<div style="color:#334155;font-size:0.84rem;margin-top:2px;">📅 ' + dTxt + '</div>' +
-                  (lv.reason ? '<div style="color:var(--color-text-muted);font-size:0.82rem;margin-top:2px;">💬 ' + lv.reason + '</div>' : '') +
-                '</div>' +
-                '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">' +
-                  '<span style="font-size:0.75rem;font-weight:700;padding:3px 9px;border-radius:999px;background:' + st.bg + ';color:' + st.color + ';">' + st.txt + '</span>' +
-                  (lv.status === 'pending' ? '<button type="button" class="btn btn-sm btn-outline" onclick="cancelDriverLeave(\'' + lv.id + '\')" style="font-size:0.74rem;padding:3px 8px;color:#b91c1c;border-color:#fca5a5;">🗑️ ยกเลิก</button>' : '') +
-                '</div></div>';
-            }).join('');
+            _drvState.leaveList = (res && res.success && Array.isArray(res.data)) ? res.data : [];
+            renderDriverLeavePage();
           }catch(e){
-            el.innerHTML = '<p style="color:var(--color-text-muted);text-align:center;padding:12px;font-size:0.85rem;">ไม่สามารถโหลดข้อมูลการลาได้</p>';
+            el.innerHTML = '<div class="drv-empty-fit"><div style="color:#64748b;">ไม่สามารถโหลดข้อมูลการลาได้</div></div>';
           }
         }
 
