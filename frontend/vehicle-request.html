@@ -418,6 +418,16 @@
                   <label>จำนวนผู้ร่วมเดินทาง (คน) <span style="color:var(--color-danger)">*</span></label>
                   <input type="number" id="fPassengers" class="form-control" min="1" value="1" onchange="updatePassengerFields()" required>
                 </div>
+                <div class="form-group">
+                  <label>กลุ่มเป้าหมาย / ลำดับความสำคัญ <span style="color:var(--color-danger)">*</span></label>
+                  <select id="fPriority" class="form-control" required>
+                    <option value="student">🥇 อันดับ 1: เพื่อนักเรียน (แข่งขัน / ค่าย / ทัศนศึกษา / รับ-ส่งนักเรียน)</option>
+                    <option value="staff" selected>🥈 อันดับ 2: ครู-บุคลากร (ไปราชการ / ประชุม / อบรม)</option>
+                    <option value="executive">🥉 อันดับ 3: ผู้บริหาร (ผู้อำนวยการ / รองผู้อำนวยการ)</option>
+                    <option value="community">4️⃣ อันดับ 4: ชุมชน (บริการชุมชน / กิจกรรมชุมชน)</option>
+                    <option value="external">5️⃣ อันดับ 5: หน่วยงานอื่น (สนับสนุนหน่วยงานภายนอก)</option>
+                  </select>
+                </div>
                 <div class="form-group" style="grid-column:1/-1">
                   <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
                     <label style="margin:0; font-weight:600;">รายชื่อผู้ร่วมเดินทาง (ถ้ามี)</label>
@@ -875,6 +885,7 @@
         province: provinceVal,
         is_backdate: isBackdate,
         purpose: document.getElementById('fPurpose').value.trim(),
+        priority: (document.getElementById('fPriority') && document.getElementById('fPriority').value) || 'staff',
         passengers: Math.max(1, Math.min(200, parseInt(document.getElementById('fPassengers').value, 10) || 1)),
         passenger_names: getPassengerNames(),
         notes: document.getElementById('fNotes').value.trim(),
@@ -1518,25 +1529,33 @@ ${dateLine}
 
     // Iron-clad priority classifier: 1. นักเรียน > 2. ครู-บุคลากร > 3. ผู้บริหาร > 4. ชุมชน > 5. หน่วยงานอื่น
     function classifyRequestPriority(r) {
-      var text = [
-        r.priority || '', r.purpose || '', r.destination || '',
-        r.notes || '', r.requester_department || '', r.requester_name || '',
-        typeof r.passenger_names === 'string' ? r.passenger_names : ''
-      ].join(' ').toLowerCase();
+      var explicit = String(r.priority || '').toLowerCase().trim();
+      var MAP = {
+        student:   { rank: 1, key: 'student',   label: 'เพื่อนักเรียน',   badge: '🥇 อันดับ 1: เพื่อนักเรียน',   bg: '#fef2f2', color: '#b91c1c', border: '#fecaca', desc: 'กฎเหล็กอันดับสูงสุด — จัดรถให้ก่อนภารกิจอื่นทุกกรณี' },
+        staff:     { rank: 2, key: 'staff',     label: 'ครู-บุคลากร',     badge: '🥈 อันดับ 2: ครู-บุคลากร',     bg: '#e0f2fe', color: '#0369a1', border: '#bae6fd', desc: 'ลำดับที่ 2 — จัดสรรรองจากภารกิจเพื่อนักเรียน' },
+        executive: { rank: 3, key: 'executive', label: 'ผู้บริหาร',       badge: '🥉 อันดับ 3: ผู้บริหาร',       bg: '#f3e8ff', color: '#6d28d9', border: '#ddd6fe', desc: 'ลำดับที่ 3 — จัดสรรหลังภารกิจเพื่อนักเรียนและครู-บุคลากร' },
+        community: { rank: 4, key: 'community', label: 'ชุมชน',           badge: '4️⃣ อันดับ 4: ชุมชน',           bg: '#fffbeb', color: '#b45309', border: '#fde68a', desc: 'ลำดับที่ 4 — จัดสรรหลังภารกิจนักเรียน ครู และผู้บริหาร' },
+        external:  { rank: 5, key: 'external',  label: 'หน่วยงานอื่น',    badge: '5️⃣ อันดับ 5: หน่วยงานอื่น',    bg: '#f1f5f9', color: '#475569', border: '#cbd5e1', desc: 'จัดสรรเมื่อภารกิจภายในโรงเรียนและชุมชนว่าง' }
+      };
+      if (MAP[explicit]) return MAP[explicit];
 
-      if (r.priority === 'student' || /นักเรียน|นร\.|นักกีฬา|แข่งขัน|ศิลปหัตถกรรม|ค่าย|ลูกเสือ|เนตรนารี|ยุวกาชาด|ทัศนศึกษา|รับ-ส่งนักเรียน|ส่งนักเรียน|รับนักเรียน|student/.test(text)) {
-        return { rank: 1, key: 'student', label: 'เพื่อนักเรียน', badge: '🥇 อันดับ 1: เพื่อนักเรียน', bg: '#fef2f2', color: '#b91c1c', border: '#fecaca', desc: 'กฎเหล็กอันดับสูงสุด — จัดรถให้ก่อนภารกิจอื่นทุกกรณี' };
+      // Fallback for legacy requests: scan ONLY purpose & notes (never destination address like "เทศบาลตำบล...")
+      var purposeText = [r.purpose || '', r.notes || ''].join(' ').toLowerCase();
+      var personText = [r.requester_department || '', r.requester_name || ''].join(' ').toLowerCase();
+
+      if (/นักเรียน|นร\.|นักกีฬา|แข่งขัน|ศิลปหัตถกรรม|ค่าย|ลูกเสือ|เนตรนารี|ยุวกาชาด|ทัศนศึกษา|รับ-ส่งนักเรียน|ส่งนักเรียน|รับนักเรียน|student/.test(purposeText)) {
+        return MAP.student;
       }
-      if (r.priority === 'external' || /หน่วยงานอื่น|หน่วยงานภายนอก|ขอความอนุเคราะห์|องค์กรภายนอก|สมาคม|มูลนิธิ/.test(text)) {
-        return { rank: 5, key: 'external', label: 'หน่วยงานอื่น', badge: '5️⃣ อันดับ 5: หน่วยงานอื่น', bg: '#f1f5f9', color: '#475569', border: '#cbd5e1', desc: 'จัดสรรเมื่อภารกิจภายในโรงเรียนและชุมชนว่าง' };
+      if (/หน่วยงานอื่น|หน่วยงานภายนอก|ขอความอนุเคราะห์|องค์กรภายนอก/.test(purposeText)) {
+        return MAP.external;
       }
-      if (r.priority === 'community' || /ชุมชน|วัด|พระ|เทศบาล|อบต\.|หมู่บ้าน|สาธารณประโยชน์/.test(text)) {
-        return { rank: 4, key: 'community', label: 'ชุมชน', badge: '4️⃣ อันดับ 4: ชุมชน', bg: '#fffbeb', color: '#b45309', border: '#fde68a', desc: 'ลำดับที่ 4 — จัดสรรหลังภารกิจนักเรียน ครู และผู้บริหาร' };
+      if (/บริการชุมชน|กิจกรรมชุมชน|งานชุมชน|สาธารณประโยชน์|รับ-ส่งพระ|นิมนต์พระ/.test(purposeText)) {
+        return MAP.community;
       }
-      if (r.priority === 'executive' || /ผู้อำนวยการ|รองผู้อำนวยการ|รองฯ|ผอ\.|ผู้บริหาร/.test(text)) {
-        return { rank: 3, key: 'executive', label: 'ผู้บริหาร', badge: '🥉 อันดับ 3: ผู้บริหาร', bg: '#f3e8ff', color: '#6d28d9', border: '#ddd6fe', desc: 'ลำดับที่ 3 — จัดสรรหลังภารกิจเพื่อนักเรียนและครู-บุคลากร' };
+      if (/ผู้อำนวยการ|รองผู้อำนวยการ|รองฯ|ผอ\.|ผู้บริหาร/.test(personText) && !/ครู|กลุ่มสาระ/.test(personText)) {
+        return MAP.executive;
       }
-      return { rank: 2, key: 'staff', label: 'ครู-บุคลากร', badge: '🥈 อันดับ 2: ครู-บุคลากร', bg: '#e0f2fe', color: '#0369a1', border: '#bae6fd', desc: 'ลำดับที่ 2 — จัดสรรรองจากภารกิจเพื่อนักเรียน' };
+      return MAP.staff;
     }
 
     async function loadPendingRequests() {
@@ -2626,6 +2645,10 @@ ${dateLine}
       if (pEl) {
         pEl.value = text;
         pEl.focus();
+      }
+      var prioEl = document.getElementById('fPriority');
+      if (prioEl) {
+        prioEl.value = /นักเรียน|แข่งขัน/.test(text) ? 'student' : 'staff';
       }
     }
 
