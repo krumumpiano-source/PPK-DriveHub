@@ -809,19 +809,42 @@
         <div class="content">
           <div id="loading" class="loading">กำลังโหลดข้อมูล...</div>
 
-          <!-- Driver Dashboard -->
-          <div id="driverDashboard" style="display:none">
-            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-bottom:1.5rem" id="driverKpi"></div>
-            <div style="background:var(--color-bg-white);border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:1.2rem;margin-bottom:1.5rem">
-              <h2 style="margin-bottom:1rem;font-size:1.1rem">📋 คิวของฉันวันนี้</h2>
+          <!-- Driver Dashboard (Mobile-First for iOS & Android, Old & New) -->
+          <style>
+            .drv-wrap{max-width:680px;margin:0 auto;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));}
+            .drv-kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+            .drv-card-box{background:var(--color-bg-white);border:1px solid var(--color-border);border-radius:14px;padding:14px;margin-bottom:14px;}
+            .drv-card-title{margin:0 0 12px 0;font-size:1.05rem;font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:8px;}
+            .drv-job{background:#f8fafc;border:1.5px solid var(--color-primary);border-radius:14px;padding:14px;margin-bottom:12px;word-break:break-word;overflow-wrap:anywhere;}
+            .drv-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:10px 0;padding:8px 6px;background:#fff;border:1px solid #e2e8f0;border-radius:10px;text-align:center;font-size:0.72rem;line-height:1.25;}
+            .drv-step{padding:4px 2px;border-radius:6px;color:#64748b;font-weight:600;}
+            .drv-step.done{background:#dcfce7;color:#166534;}
+            .drv-step.active{background:#e0f2fe;color:#0369a1;box-shadow:inset 0 0 0 1.5px #38bdf8;}
+            .drv-quick-contact{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0;}
+            .drv-quick-contact a{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 10px;border-radius:10px;font-size:0.86rem;font-weight:700;text-decoration:none;text-align:center;}
+            .drv-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;}
+            .drv-actions .btn,.drv-actions a{min-height:46px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:0.9rem;font-weight:700;border-radius:10px;padding:10px 8px;text-decoration:none;line-height:1.25;}
+            .drv-actions .drv-full{grid-column:1 / -1;}
+            .drv-qr-cta{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;background:var(--color-primary);color:#fff;padding:14px 20px;border-radius:14px;font-size:1.05rem;text-decoration:none;font-weight:700;box-shadow:0 4px 14px rgba(2,132,199,0.28);}
+            @media (max-width: 360px) {
+              .drv-card-box{padding:10px;}
+              .drv-job{padding:11px;}
+              .drv-steps{font-size:0.66rem;gap:2px;}
+              .drv-actions,.drv-quick-contact{grid-template-columns:1fr;}
+            }
+          </style>
+          <div id="driverDashboard" class="drv-wrap" style="display:none">
+            <div class="drv-kpi-grid" id="driverKpi"></div>
+            <div class="drv-card-box">
+              <h2 class="drv-card-title"><span>📋 คิวของฉันวันนี้</span><button type="button" class="btn btn-sm btn-outline" onclick="if(window._lastDriverUser)loadDriverDashboard(window._lastDriverUser)" style="min-height:34px;padding:4px 10px;font-size:0.78rem;">🔄 รีเฟรช</button></h2>
               <div id="driverTodayQueue"></div>
             </div>
-            <div style="background:var(--color-bg-white);border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:1.2rem;margin-bottom:1.5rem">
-              <h2 style="margin-bottom:1rem;font-size:1.1rem">📅 คิวที่จะถึง (7 วัน)</h2>
+            <div class="drv-card-box">
+              <h2 class="drv-card-title"><span>📅 คิวที่จะถึง (7 วัน)</span></h2>
               <div id="driverUpcomingQueue"></div>
             </div>
-            <div style="text-align:center;margin-top:1rem">
-              <a href="qr-scan.html" style="display:inline-block;background:var(--color-primary);color:#fff;padding:16px 40px;border-radius:var(--radius-lg);font-size:1.2rem;text-decoration:none;font-weight:700">📱 สแกน QR Code</a>
+            <div style="margin-top:12px">
+              <a href="qr-scan.html" class="drv-qr-cta">📱 สแกน QR Code ประจำรถ</a>
             </div>
           </div>
 
@@ -1115,34 +1138,44 @@
             }
             function _renderDrvDetails(q){
               var out='';
-              out+='<div style="font-weight:700;margin-bottom:3px;">📍 '+(q.destination||'-')+'</div>';
+              out+='<div style="font-weight:700;font-size:1rem;color:#0f172a;margin-bottom:4px;">📍 '+(q.destination||'-')+'</div>';
               if(q.request_route) out+='<div style="font-size:.82rem;color:var(--color-text-muted);">🛣️ '+q.request_route+'</div>';
-              if(q.mission) out+='<div style="font-size:.84rem;color:#334155;margin-top:2px;">📝 ภารกิจ: '+q.mission+'</div>';
-              out+='<div style="font-size:.84rem;color:var(--color-text-muted);margin-top:3px;">';
-              if(q.license_plate) out+='🚗 <strong>'+q.license_plate+'</strong> &nbsp;';
+              if(q.mission) out+='<div style="font-size:.86rem;color:#334155;margin-top:3px;">📝 ภารกิจ: '+q.mission+'</div>';
+              out+='<div style="font-size:.86rem;color:var(--color-text-muted);margin-top:4px;">';
+              if(q.license_plate) out+='🚗 <strong style="color:#0f172a;">'+q.license_plate+'</strong> &nbsp;';
               out+='👥 '+(q.passengers||1)+' คน';
               if(q.estimated_km) out+=' &nbsp;📏 ~'+q.estimated_km+' กม.';
               out+='</div>';
               var paxNames='';
               try{ var pn=JSON.parse(q.request_passenger_names||'[]'); if(Array.isArray(pn)&&pn.length) paxNames=pn.join(', '); }catch(e){}
-              if(paxNames) out+='<div style="font-size:.82rem;color:#475569;margin-top:2px;">👥 รายชื่อผู้ร่วมเดินทาง: '+paxNames+'</div>';
+              if(paxNames) out+='<div style="font-size:.82rem;color:#475569;margin-top:3px;">👥 ผู้ร่วมเดินทาง: '+paxNames+'</div>';
               var reqName=q.requested_by||q.requester_display_name||'';
               var reqPhone=_fmtPhoneDrv(q.requester_phone);
               var reqPhoneRaw=String(q.requester_phone||'').replace(/\D/g,'');
-              if(reqName||reqPhone){
-                out+='<div style="font-size:.84rem;color:#0f172a;margin-top:3px;">👤 ผู้ขอ: <strong>'+(reqName||'-')+'</strong>'+(q.requester_department?' ('+q.requester_department+')':'');
-                if(reqPhone) out+=' &nbsp;<a href="tel:'+reqPhoneRaw+'" style="color:#0284c7;font-weight:700;text-decoration:none;">📞 '+reqPhone+'</a>';
-                out+='</div>';
+              if(reqName){
+                out+='<div style="font-size:.86rem;color:#0f172a;margin-top:4px;">👤 ผู้ขอ: <strong>'+reqName+'</strong>'+(q.requester_department?' ('+q.requester_department+')':'')+'</div>';
               }
               var noteTxt=q.notes||q.request_notes||'';
-              if(noteTxt) out+='<div style="font-size:.82rem;color:#92400e;margin-top:2px;">💬 หมายเหตุ: '+noteTxt+'</div>';
-              if(q.request_dest_lat&&q.request_dest_lng){
-                out+='<div style="margin-top:4px;"><a href="https://www.google.com/maps/dir/?api=1&destination='+q.request_dest_lat+','+q.request_dest_lng+'" target="_blank" rel="noopener" style="font-size:.82rem;color:#0284c7;font-weight:700;text-decoration:none;">🗺️ เปิดนำทาง Google Maps</a></div>';
+              if(noteTxt) out+='<div style="font-size:.82rem;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:6px 8px;margin-top:6px;">💬 หมายเหตุ: '+noteTxt+'</div>';
+
+              // Big 1-tap Call & Google Maps buttons for phones
+              var navUrl = (q.request_dest_lat&&q.request_dest_lng)
+                ? ('https://www.google.com/maps/dir/?api=1&origin=19.17031,99.90916&destination='+q.request_dest_lat+','+q.request_dest_lng+'&travelmode=driving')
+                : (q.destination ? ('https://www.google.com/maps/dir/?api=1&origin=19.17031,99.90916&destination='+encodeURIComponent(q.destination)+'&travelmode=driving') : '');
+              if(reqPhone||navUrl){
+                out+='<div class="drv-quick-contact">';
+                if(reqPhone){
+                  out+='<a href="tel:'+reqPhoneRaw+'" style="background:#ecfdf5;color:#047857;border:1.5px solid #a7f3d0;">📞 โทร '+reqPhone+'</a>';
+                }
+                if(navUrl){
+                  out+='<a href="'+navUrl+'" target="_blank" rel="noopener" style="background:#eff6ff;color:#1d4ed8;border:1.5px solid #bfdbfe;'+(reqPhone?'':'grid-column:1/-1;')+'">🗺️ เปิดนำทาง</a>';
+                }
+                out+='</div>';
               }
               return out;
             }
 
-            // Today's queue — full driver workflow (Confirm → Departure → Arrival Photo → Return)
+            // Today's queue — Mobile-First 4-step workflow (Confirm → Departure → Arrival Photo → Return)
             if(todayList.length===0){
               document.getElementById('driverTodayQueue').innerHTML='<p style="color:var(--color-text-muted);text-align:center;padding:20px">ไม่มีคิววันนี้</p>';
             }else{
@@ -1150,33 +1183,38 @@
                 var time=(q.time_start||q.departure_time||'--:--')+' - '+(q.time_end||q.return_time||'--:--');
                 var statusLabel = q.status==='completed' ? '✅ เสร็จสิ้น' : (q.status==='ongoing' ? '🚗 กำลังเดินทาง' : '📅 รอออกเดินทาง');
                 var statusBg = q.status==='completed' ? '#dcfce7;color:#166534' : (q.status==='ongoing' ? '#dbeafe;color:#1e40af' : '#fef3c7;color:#92400e');
-                h+='<div style="background:var(--color-bg-light);padding:14px;border-radius:var(--radius-md);margin-bottom:10px;border:1.5px solid var(--color-primary);">';
-                h+='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">';
-                h+='<strong>⏰ '+time+'</strong>';
+                var s1 = q.driver_confirmed_at ? 'done' : (q.status!=='completed' ? 'active' : 'done');
+                var s2 = (q.status==='ongoing'||q.status==='completed') ? 'done' : (q.driver_confirmed_at ? 'active' : '');
+                var s3 = q.arrival_at ? 'done' : (q.status==='ongoing' ? 'active' : '');
+                var s4 = q.status==='completed' ? 'done' : (q.arrival_at ? 'active' : '');
+
+                h+='<div class="drv-job">';
+                h+='<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">';
+                h+='<strong style="font-size:0.96rem;">⏰ '+time+' น.</strong>';
                 h+='<span style="font-size:.76rem;font-weight:700;padding:3px 9px;border-radius:999px;background:'+statusBg+';">'+statusLabel+'</span>';
                 h+='</div>';
-                h+='<div style="margin-bottom:8px;">'+_renderDrvDetails(q)+'</div>';
-                // Badges for confirm & arrival
-                h+='<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">';
-                if(q.driver_confirmed_at){
-                  h+='<span style="font-size:.76rem;font-weight:600;padding:2px 8px;border-radius:999px;background:#dcfce7;color:#166534;">✅ ยืนยันรับคิวแล้ว ('+_fmtTimeShort(q.driver_confirmed_at)+' น.)</span>';
-                }
-                if(q.arrival_at){
-                  h+='<span style="font-size:.76rem;font-weight:600;padding:2px 8px;border-radius:999px;background:#e0f2fe;color:#0369a1;">📸 ถึงปลายทางแล้ว ('+_fmtTimeShort(q.arrival_at)+' น.)</span>';
-                }
+
+                // 4-step visual tracker
+                h+='<div class="drv-steps">';
+                h+='<div class="drv-step '+s1+'">1. ยืนยันคิว'+(q.driver_confirmed_at?' ✓':'')+'</div>';
+                h+='<div class="drv-step '+s2+'">2. ออกรถ'+(s2==='done'?' ✓':'')+'</div>';
+                h+='<div class="drv-step '+s3+'">3. ถ่ายปลายทาง'+(q.arrival_at?' ✓':'')+'</div>';
+                h+='<div class="drv-step '+s4+'">4. กลับ รร.'+(q.status==='completed'?' ✓':'')+'</div>';
                 h+='</div>';
-                // Action buttons
+
+                h+='<div>'+_renderDrvDetails(q)+'</div>';
+
                 if(q.status!=='completed'){
-                  h+='<div style="display:flex;flex-wrap:wrap;gap:6px;">';
+                  h+='<div class="drv-actions">';
                   if(!q.driver_confirmed_at){
-                    h+='<button type="button" class="btn btn-sm btn-primary" onclick="driverConfirmQueue(\''+q.id+'\',this)">✅ ยืนยันรับคิว</button>';
+                    h+='<button type="button" class="btn btn-primary drv-full" onclick="driverConfirmQueue(\''+q.id+'\',this)">✅ กดยืนยันรับคิวงานนี้</button>';
                   }
                   if(q.status==='scheduled'){
-                    h+='<a class="btn btn-sm btn-secondary" href="qr-usage-record.html?type=departure&car_id='+encodeURIComponent(q.car_id||'')+'&queue_id='+encodeURIComponent(q.id)+'">🚗 บันทึกออกเดินทาง</a>';
+                    h+='<a class="btn btn-secondary" href="qr-usage-record.html?type=departure&car_id='+encodeURIComponent(q.car_id||'')+'&queue_id='+encodeURIComponent(q.id)+'">🚗 บันทึกออกเดินทาง</a>';
                   }
-                  h+='<button type="button" class="btn btn-sm" style="background:#0284c7;color:#fff;border:none;" onclick="openArrivalModal(\''+q.id+'\',\''+String(q.destination||'').replace(/'/g,"\\'")+'\')">📸 '+(q.arrival_at?'อัปเดตรูปปลายทาง':'ถึงปลายทาง (ถ่ายรูป)')+'</button>';
+                  h+='<button type="button" class="btn" style="background:#0284c7;color:#fff;border:none;" onclick="openArrivalModal(\''+q.id+'\',\''+String(q.destination||'').replace(/'/g,"\\'")+'\')">📸 '+(q.arrival_at?'อัปเดตรูปปลายทาง':'ถึงปลายทาง (ถ่ายรูป)')+'</button>';
                   if(q.status==='ongoing'){
-                    h+='<a class="btn btn-sm" style="background:#16a34a;color:#fff;border:none;" href="qr-usage-record.html?type=return&car_id='+encodeURIComponent(q.car_id||'')+'&queue_id='+encodeURIComponent(q.id)+'">🏁 บันทึกกลับโรงเรียน</a>';
+                    h+='<a class="btn" style="background:#16a34a;color:#fff;border:none;" href="qr-usage-record.html?type=return&car_id='+encodeURIComponent(q.car_id||'')+'&queue_id='+encodeURIComponent(q.id)+'">🏁 บันทึกกลับโรงเรียน</a>';
                   }
                   h+='</div>';
                 }
@@ -1238,23 +1276,23 @@
           if(document.getElementById('driverArrivalModal')) return;
           var m = document.createElement('div');
           m.id = 'driverArrivalModal';
-          m.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:9999;align-items:center;justify-content:center;padding:16px;';
-          m.innerHTML = '<div style="background:#fff;border-radius:16px;max-width:440px;width:100%;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.25);">' +
-            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">' +
-              '<h3 style="margin:0;font-size:1.1rem;color:#0369a1;">📸 เช็กอินถึงปลายทาง</h3>' +
-              '<button type="button" onclick="closeArrivalModal()" style="border:none;background:none;font-size:1.3rem;cursor:pointer;">✕</button>' +
+          m.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(15,23,42,.6);z-index:9999;align-items:center;justify-content:center;padding:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));';
+          m.innerHTML = '<div style="background:#fff;border-radius:16px;max-width:440px;width:100%;max-height:92vh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.25);">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
+              '<h3 style="margin:0;font-size:1.05rem;color:#0369a1;">📸 เช็กอินถึงปลายทาง</h3>' +
+              '<button type="button" onclick="closeArrivalModal()" style="border:none;background:none;font-size:1.35rem;min-width:40px;min-height:40px;cursor:pointer;">✕</button>' +
             '</div>' +
-            '<div id="arrivalDestLabel" style="font-size:.9rem;font-weight:600;margin-bottom:10px;color:#334155;"></div>' +
-            '<label style="display:block;border:2px dashed #93c5fd;border-radius:12px;padding:16px;text-align:center;cursor:pointer;background:#f0f9ff;margin-bottom:10px;">' +
+            '<div id="arrivalDestLabel" style="font-size:.88rem;font-weight:600;margin-bottom:10px;color:#334155;word-break:break-word;"></div>' +
+            '<label style="display:block;border:2px dashed #93c5fd;border-radius:12px;padding:18px 12px;text-align:center;cursor:pointer;background:#f0f9ff;margin-bottom:10px;">' +
               '<input type="file" id="arrivalPhotoInput" accept="image/*" capture="environment" style="display:none;" onchange="handleArrivalPhotoSelect(this)">' +
-              '<div id="arrivalPhotoPlaceholder" style="color:#0369a1;font-weight:600;">📷 แตะเพื่อถ่ายรูปปลายทาง / เลือกรูป</div>' +
-              '<img id="arrivalPhotoPreview" style="display:none;max-width:100%;max-height:220px;border-radius:10px;margin:0 auto;">' +
+              '<div id="arrivalPhotoPlaceholder" style="color:#0369a1;font-weight:700;font-size:0.95rem;">📷 แตะเพื่อถ่ายรูปปลายทาง / เลือกรูป</div>' +
+              '<img id="arrivalPhotoPreview" style="display:none;max-width:100%;max-height:200px;border-radius:10px;margin:0 auto;">' +
             '</label>' +
             '<div id="arrivalGpsStatus" style="font-size:.8rem;color:#64748b;margin-bottom:8px;">📍 กำลังดึงพิกัด GPS...</div>' +
-            '<input type="text" id="arrivalNoteInput" class="form-control" placeholder="หมายเหตุเพิ่มเติม (ไม่บังคับ) เช่น ถึงจุดหมายเรียบร้อย" style="width:100%;margin-bottom:12px;">' +
-            '<div style="display:flex;gap:8px;justify-content:flex-end;">' +
-              '<button type="button" class="btn btn-secondary" onclick="closeArrivalModal()">ยกเลิก</button>' +
-              '<button type="button" class="btn btn-primary" id="btnSubmitArrival" onclick="submitArrivalCheckin()">📤 ส่งรูปถึงปลายทาง</button>' +
+            '<input type="text" id="arrivalNoteInput" class="form-control" placeholder="หมายเหตุเพิ่มเติม (ไม่บังคับ)" style="width:100%;font-size:16px;min-height:44px;margin-bottom:12px;">' +
+            '<div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;">' +
+              '<button type="button" class="btn btn-secondary" style="min-height:46px;font-weight:700;" onclick="closeArrivalModal()">ยกเลิก</button>' +
+              '<button type="button" class="btn btn-primary" id="btnSubmitArrival" style="min-height:46px;font-weight:700;" onclick="submitArrivalCheckin()">📤 ส่งรูปถึงปลายทาง</button>' +
             '</div>' +
           '</div>';
           document.body.appendChild(m);
