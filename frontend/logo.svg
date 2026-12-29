@@ -1,0 +1,188 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <!-- Rich Soft Sky Blue to Deep Cerulean studio backdrop -->
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="42%" stop-color="#0369A1"/>
+      <stop offset="100%" stop-color="#082F49"/>
+    </linearGradient>
+
+    <!-- Studio top-left radial key light -->
+    <radialGradient id="keyLight" cx="28%" cy="22%" r="68%">
+      <stop offset="0%" stop-color="#BAE6FD" stop-opacity="0.45"/>
+      <stop offset="45%" stop-color="#0EA5E9" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#082F49" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Subtle inner glass arc highlight -->
+    <linearGradient id="glassArc" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- Sweeping route ribbon gradient -->
+    <linearGradient id="routeGrad" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#7DD3FC" stop-opacity="0.15"/>
+      <stop offset="35%" stop-color="#BAE6FD" stop-opacity="0.88"/>
+      <stop offset="70%" stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.25"/>
+    </linearGradient>
+
+    <!-- Vehicle body pearlescent white shading -->
+    <linearGradient id="vanBody" x1="25%" y1="0%" x2="65%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="58%" stop-color="#F1F7FC"/>
+      <stop offset="86%" stop-color="#D7E6F4"/>
+      <stop offset="100%" stop-color="#B9D2E8"/>
+    </linearGradient>
+
+    <!-- Vehicle lower skirt metallic shading -->
+    <linearGradient id="vanSkirt" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#DCEAF6"/>
+      <stop offset="100%" stop-color="#9BBBD6"/>
+    </linearGradient>
+
+    <!-- Tinted panoramic glass gradient -->
+    <linearGradient id="glassTint" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0C4A6E"/>
+      <stop offset="55%" stop-color="#073452"/>
+      <stop offset="100%" stop-color="#041F33"/>
+    </linearGradient>
+
+    <!-- Glass specular reflection -->
+    <linearGradient id="glassShine" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.45"/>
+      <stop offset="55%" stop-color="#7DD3FC" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- Alloy wheel rim gradient -->
+    <radialGradient id="wheelRim" cx="40%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#CBD5E1"/>
+      <stop offset="100%" stop-color="#64748B"/>
+    </radialGradient>
+
+    <!-- Soft drop shadow for vehicle -->
+    <filter id="vanShadow" x="-15%" y="-15%" width="130%" height="145%">
+      <feDropShadow dx="0" dy="14" stdDeviation="12" flood-color="#041929" flood-opacity="0.45"/>
+    </filter>
+
+    <!-- LED headlight glow -->
+    <filter id="ledGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Full-bleed background -->
+  <rect width="512" height="512" fill="url(#bgGrad)"/>
+  <rect width="512" height="512" fill="url(#keyLight)"/>
+
+  <!-- Subtle top studio sheen -->
+  <path d="M0 0 H512 V175 Q256 240 0 155 Z" fill="url(#glassArc)"/>
+
+  <!-- Soft ambient halo behind vehicle -->
+  <ellipse cx="262" cy="255" rx="178" ry="132" fill="#38BDF8" opacity="0.16"/>
+
+  <!-- Sweeping dynamic highway / route ribbon -->
+  <path d="M58 378 C132 342, 232 332, 344 338 C398 341, 434 334, 456 322 C436 350, 392 365, 326 368 C222 373, 134 384, 72 410 Z"
+        fill="url(#routeGrad)"/>
+  <!-- Subtle secondary speed trail -->
+  <path d="M88 398 C166 374, 256 368, 358 370 C394 371, 422 366, 440 359 C418 377, 384 386, 336 388 C244 391, 166 398, 108 416 Z"
+        fill="#7DD3FC" opacity="0.32"/>
+
+  <!-- Ground contact shadow under tires -->
+  <ellipse cx="256" cy="346" rx="146" ry="16" fill="#031624" opacity="0.58"/>
+
+  <!-- Location / GPS Hub Pin subtly poised above the fleet vehicle -->
+  <g transform="translate(256, 118)">
+    <circle cx="0" cy="0" r="28" fill="#38BDF8" opacity="0.22"/>
+    <path d="M0 -24 C-13.2 -24 -24 -13.2 -24 0 C-24 16.5 0 36 0 36 C0 36 24 16.5 24 0 C24 -13.2 13.2 -24 0 -24 Z"
+          fill="#E0F2FE" stroke="#FFFFFF" stroke-width="2.5"/>
+    <circle cx="0" cy="-1" r="9" fill="#0369A1"/>
+    <circle cx="-2.5" cy="-3.5" r="2.5" fill="#BAE6FD"/>
+  </g>
+
+  <!-- Modern Executive Commuter Van / School Shuttle -->
+  <g filter="url(#vanShadow)">
+    <!-- Main sculpted body -->
+    <path d="M104 316
+             L104 224
+             C104 196 122 178 152 178
+             L312 178
+             C340 178 360 190 376 216
+             L400 254
+             C410 264 416 276 416 292
+             L416 314
+             C416 326 406 334 392 334
+             L124 334
+             C112 334 104 326 104 316 Z"
+          fill="url(#vanBody)"/>
+
+    <!-- Lower aerodynamic bumper & skirt -->
+    <path d="M104 302 L416 302 L416 314 C416 326 406 334 392 334 L124 334 C112 334 104 326 104 316 Z"
+          fill="url(#vanSkirt)"/>
+
+    <!-- Crisp shoulder body crease line -->
+    <path d="M108 268 L398 268" stroke="#94B8D8" stroke-width="2.5" opacity="0.65"/>
+
+    <!-- Subtle sky-blue school livery accent stripe along the side -->
+    <path d="M112 284 L366 284 L356 293 L112 293 Z" fill="#0284C7" opacity="0.88"/>
+    <path d="M112 294 L352 294 L348 298 L112 298 Z" fill="#38BDF8" opacity="0.75"/>
+
+    <!-- Panoramic side windows -->
+    <rect x="122" y="196" width="66" height="54" rx="10" fill="url(#glassTint)"/>
+    <rect x="198" y="196" width="74" height="54" rx="10" fill="url(#glassTint)"/>
+
+    <!-- Front windshield (sleek angled glass) -->
+    <path d="M282 196 L326 196 C344 196 358 205 368 222 L384 250 L282 250 Z"
+          fill="url(#glassTint)"/>
+
+    <!-- Window glass diagonal specular reflections -->
+    <path d="M128 200 L156 200 L134 246 L124 246 Z" fill="url(#glassShine)"/>
+    <path d="M206 200 L240 200 L218 246 L200 246 Z" fill="url(#glassShine)"/>
+    <path d="M292 200 L332 200 L312 246 L284 246 Z" fill="url(#glassShine)"/>
+
+    <!-- Side mirror -->
+    <path d="M366 242 L386 242 C390 242 392 245 392 249 L392 256 C392 260 389 262 385 262 L372 262 Z"
+          fill="#E2EEF8" stroke="#94B8D8" stroke-width="1.5"/>
+
+    <!-- Glowing LED Headlight -->
+    <path d="M386 276 L412 278 C414 278 415 280 415 283 L415 292 C415 295 413 297 410 297 L384 295 C381 295 379 292 379 289 L379 282 C379 278 382 276 386 276 Z"
+          fill="#E0F2FE" filter="url(#ledGlow)"/>
+    <rect x="387" y="282" width="23" height="7" rx="3.5" fill="#FFFFFF"/>
+
+    <!-- Subtle rear taillight -->
+    <rect x="104" y="274" width="10" height="22" rx="4" fill="#FB7185"/>
+
+    <!-- Roof specular highlight -->
+    <path d="M148 183 L312 183 C328 183 340 187 350 194"
+          fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.9"/>
+
+    <!-- Wheel arches (cutouts) -->
+    <circle cx="176" cy="332" r="36" fill="#082F49"/>
+    <circle cx="348" cy="332" r="36" fill="#082F49"/>
+
+    <!-- Rear Wheel -->
+    <g transform="translate(176, 332)">
+      <circle cx="0" cy="0" r="30" fill="#0F172A"/>
+      <circle cx="0" cy="0" r="24" fill="#1E293B"/>
+      <circle cx="0" cy="0" r="17" fill="url(#wheelRim)"/>
+      <circle cx="0" cy="0" r="7" fill="#0369A1"/>
+      <circle cx="0" cy="0" r="3" fill="#E0F2FE"/>
+    </g>
+
+    <!-- Front Wheel -->
+    <g transform="translate(348, 332)">
+      <circle cx="0" cy="0" r="30" fill="#0F172A"/>
+      <circle cx="0" cy="0" r="24" fill="#1E293B"/>
+      <circle cx="0" cy="0" r="17" fill="url(#wheelRim)"/>
+      <circle cx="0" cy="0" r="7" fill="#0369A1"/>
+      <circle cx="0" cy="0" r="3" fill="#E0F2FE"/>
+    </g>
+  </g>
+</svg>

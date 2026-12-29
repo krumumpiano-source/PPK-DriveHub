@@ -223,8 +223,8 @@ a:focus-visible { outline: none; box-shadow: var(--shadow-focus); }
 .sidebar-brand:hover { text-decoration: none; }
 
 .sidebar-brand-icon {
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   background: var(--color-primary);
   color: #FFFFFF;
   border-radius: var(--radius-md);
@@ -232,6 +232,8 @@ a:focus-visible { outline: none; box-shadow: var(--shadow-focus); }
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  overflow: hidden;
+  box-shadow: 0 2px 6px rgba(3, 105, 161, 0.22);
 }
 .sidebar-brand-icon svg {
   width: 19px;

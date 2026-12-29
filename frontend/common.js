@@ -23,6 +23,20 @@ if (typeof flatpickr !== 'undefined') {
 }
 
 
+// Ensure crisp favicon on every page
+(function ensureFavicon() {
+    try {
+        if (typeof document === 'undefined' || !document.head) return;
+        if (!document.querySelector('link[rel="icon"]')) {
+            var fav = document.createElement('link');
+            fav.rel = 'icon';
+            fav.type = 'image/png';
+            fav.href = '/favicon.png';
+            document.head.appendChild(fav);
+        }
+    } catch (e) {}
+})();
+
 var currentUser = null;
 
 function checkAuth() {
@@ -325,7 +339,7 @@ function renderNavigation() {
     var nav = '';
     // Brand
     nav += '<a class="sidebar-brand" href="dashboard.html">' +
-        '<div class="sidebar-brand-icon">' + PPKIcon('truck') + '</div>' +
+        '<div class="sidebar-brand-icon"><img src="icon-192.png" alt="PPK DriveHub" style="width:100%;height:100%;object-fit:cover;display:block;"></div>' +
         '<div class="sidebar-brand-text">' +
         '<div class="sidebar-brand-title">PPK DriveHub</div>' +
         '<div class="sidebar-brand-sub">ระบบจัดการยานพาหนะ</div>' +

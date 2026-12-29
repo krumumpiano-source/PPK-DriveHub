@@ -1,6 +1,6 @@
 // sw.js — PPK DriveHub Service Worker
 // v26: Strict network-first with cache:'no-store' for JS/CSS + clean URL no-cache protection
-var CACHE_NAME = 'ppk-20261229_0835';
+var CACHE_NAME = 'ppk-20261229_0921';
 
 // Only pre-cache truly static fallback assets. HTML/JS/CSS always fetch fresh from network.
 var STATIC_ASSETS = [
