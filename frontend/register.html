@@ -135,30 +135,6 @@
       border-color: var(--color-primary);
     }
 
-    .dept-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
-      margin-bottom: 6px;
-    }
-    .dept-chip {
-      min-height: 30px;
-      padding: 3px 9px;
-      border-radius: var(--radius-md);
-      border: 1px solid var(--color-border);
-      background: var(--color-bg-light);
-      color: var(--color-text-muted);
-      font-family: inherit;
-      font-size: 0.74rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .dept-chip:hover {
-      border-color: var(--color-primary);
-      color: var(--color-primary-dark);
-      background: var(--color-primary-bg);
-    }
-
     .form-group input,
     .form-group textarea,
     .form-group select {
@@ -307,16 +283,36 @@
         </div>
 
         <div class="form-group">
-          <label for="department">หน่วยงาน / กลุ่มงาน <span class="required">*</span></label>
-          <div class="dept-chips">
-            <button type="button" class="dept-chip" onclick="document.getElementById('department').value='กลุ่มสาระการเรียนรู้'">กลุ่มสาระฯ</button>
-            <button type="button" class="dept-chip" onclick="document.getElementById('department').value='งานยานพาหนะ'">งานยานพาหนะ</button>
-            <button type="button" class="dept-chip" onclick="document.getElementById('department').value='กลุ่มงานบริหารบุคคล'">บริหารบุคคล</button>
-            <button type="button" class="dept-chip" onclick="document.getElementById('department').value='กลุ่มงานบริหารวิชาการ'">วิชาการ</button>
-            <button type="button" class="dept-chip" onclick="document.getElementById('department').value='กลุ่มงานบริหารทั่วไป'">บริหารทั่วไป</button>
-            <button type="button" class="dept-chip" onclick="document.getElementById('department').value='กลุ่มงานงบประมาณ'">งบประมาณ</button>
-          </div>
-          <input type="text" id="department" name="department" required placeholder="แตะเลือกด้านบน หรือพิมพ์หน่วยงาน">
+          <label for="department">กลุ่มสาระการเรียนรู้ / กลุ่มงาน <span class="required">*</span></label>
+          <select id="department" name="department" required onchange="handleDepartmentChange(this.value)">
+            <option value="">-- เลือกกลุ่มสาระการเรียนรู้ / กลุ่มงาน --</option>
+            <optgroup label="กลุ่มสาระการเรียนรู้">
+              <option value="กลุ่มสาระการเรียนรู้ภาษาไทย">กลุ่มสาระการเรียนรู้ภาษาไทย</option>
+              <option value="กลุ่มสาระการเรียนรู้คณิตศาสตร์">กลุ่มสาระการเรียนรู้คณิตศาสตร์</option>
+              <option value="กลุ่มสาระการเรียนรู้วิทยาศาสตร์และเทคโนโลยี">กลุ่มสาระการเรียนรู้วิทยาศาสตร์และเทคโนโลยี</option>
+              <option value="กลุ่มสาระการเรียนรู้สังคมศึกษา ศาสนา และวัฒนธรรม">กลุ่มสาระการเรียนรู้สังคมศึกษา ศาสนา และวัฒนธรรม</option>
+              <option value="กลุ่มสาระการเรียนรู้สุขศึกษาและพลศึกษา">กลุ่มสาระการเรียนรู้สุขศึกษาและพลศึกษา</option>
+              <option value="กลุ่มสาระการเรียนรู้ศิลปะ">กลุ่มสาระการเรียนรู้ศิลปะ</option>
+              <option value="กลุ่มสาระการเรียนรู้การงานอาชีพ">กลุ่มสาระการเรียนรู้การงานอาชีพ</option>
+              <option value="กลุ่มสาระการเรียนรู้ภาษาต่างประเทศ">กลุ่มสาระการเรียนรู้ภาษาต่างประเทศ</option>
+              <option value="กิจกรรมพัฒนาผู้เรียน">กิจกรรมพัฒนาผู้เรียน</option>
+            </optgroup>
+            <optgroup label="กลุ่มงาน / ฝ่ายบริหาร">
+              <option value="ฝ่ายบริหาร">ฝ่ายบริหาร</option>
+              <option value="กลุ่มงานบริหารวิชาการ">กลุ่มงานบริหารวิชาการ</option>
+              <option value="กลุ่มงานบริหารงบประมาณและแผนงาน">กลุ่มงานบริหารงบประมาณและแผนงาน</option>
+              <option value="กลุ่มงานบริหารบุคคล">กลุ่มงานบริหารบุคคล</option>
+              <option value="กลุ่มงานบริหารทั่วไป">กลุ่มงานบริหารทั่วไป</option>
+              <option value="กลุ่มงานกิจการนักเรียน">กลุ่มงานกิจการนักเรียน</option>
+              <option value="สำนักงานอำนวยการ">สำนักงานอำนวยการ</option>
+              <option value="งานยานพาหนะ / กลุ่มงานบริหารบุคคล">งานยานพาหนะ / กลุ่มงานบริหารบุคคล</option>
+              <option value="เจ้าหน้าที่">เจ้าหน้าที่ / บุคลากรสายสนับสนุน</option>
+            </optgroup>
+            <optgroup label="อื่นๆ">
+              <option value="__custom__">อื่นๆ (ระบุหน่วยงานเอง)</option>
+            </optgroup>
+          </select>
+          <input type="text" id="department_custom" name="department_custom" placeholder="พิมพ์ชื่อหน่วยงาน / โครงการของคุณ" style="display: none; margin-top: 6px;">
         </div>
 
         <div class="form-group">
@@ -420,6 +416,20 @@
       }
     }
 
+    function handleDepartmentChange(value) {
+      var deptCustom = document.getElementById('department_custom');
+      if (!deptCustom) return;
+      if (value === '__custom__') {
+        deptCustom.style.display = 'block';
+        deptCustom.required = true;
+        deptCustom.focus();
+      } else {
+        deptCustom.style.display = 'none';
+        deptCustom.required = false;
+        deptCustom.value = '';
+      }
+    }
+
     async function handleRegister(event) {
       event.preventDefault();
 
@@ -442,10 +452,21 @@
         return;
       }
 
+      var deptSelectVal = document.getElementById('department').value.trim();
+      var deptCustomEl = document.getElementById('department_custom');
+      var departmentValue = deptSelectVal === '__custom__'
+        ? (deptCustomEl ? deptCustomEl.value.trim() : '')
+        : deptSelectVal;
+
+      if (!departmentValue) {
+        document.getElementById('alert-container').innerHTML = '<div class="alert alert-error">กรุณาเลือกหรือระบุกลุ่มสาระการเรียนรู้ / กลุ่มงาน</div>';
+        return;
+      }
+
       var formData = {
         title: titleValue,
         full_name: document.getElementById('full_name').value.trim(),
-        department: document.getElementById('department').value.trim(),
+        department: departmentValue,
         phone: document.getElementById('phone').value.trim(),
         email: document.getElementById('email').value.trim(),
         password: document.getElementById('password').value,
@@ -513,12 +534,12 @@
         } else {
           alertContainer.innerHTML = '<div class="alert alert-error">' + (result.error || result.message || 'สมัครไม่สำเร็จ') + '</div>';
           registerBtn.disabled = false;
-          registerBtn.textContent = '📤 สมัครสมาชิก';
+          registerBtn.textContent = 'สมัครเข้าใช้งาน';
         }
       } catch (error) {
         alertContainer.innerHTML = '<div class="alert alert-error">' + handleError(error) + '</div>';
         registerBtn.disabled = false;
-        registerBtn.textContent = '📤 สมัครสมาชิก';
+        registerBtn.textContent = 'สมัครเข้าใช้งาน';
       }
     }
   </script>
