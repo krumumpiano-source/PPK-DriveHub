@@ -35,7 +35,7 @@
       border: 1px solid var(--color-border);
       border-radius: var(--radius-xl);
       box-shadow: var(--shadow-md);
-      max-width: 540px;
+      max-width: 500px;
       width: 100%;
       overflow: hidden;
     }
@@ -43,86 +43,135 @@
     .register-header {
       background: #FFFFFF;
       color: var(--color-text);
-      padding: 26px 28px 18px;
+      padding: 20px 24px 14px;
       text-align: center;
       border-bottom: 1px solid var(--color-border-light);
     }
+    .reg-logo {
+      width: 42px;
+      height: 42px;
+      margin: 0 auto 8px;
+      background: var(--color-primary);
+      border-radius: var(--radius-lg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #FFFFFF;
+    }
+    .reg-logo svg { width: 22px; height: 22px; fill: none; stroke: #FFFFFF; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 
     .register-header h1 {
-      font-size: 1.4rem;
+      font-size: 1.3rem;
       font-weight: 700;
-      margin-bottom: 4px;
+      margin-bottom: 2px;
       color: var(--color-text);
     }
 
     .register-header p {
-      font-size: 0.86rem;
+      font-size: 0.82rem;
       color: var(--color-text-light);
     }
 
     .register-body {
-      padding: 30px;
+      padding: 18px 22px 18px;
     }
 
     .form-group {
-      margin-bottom: 20px;
+      margin-bottom: 12px;
     }
 
     .form-group label {
       display: block;
-      margin-bottom: 8px;
+      margin-bottom: 4px;
       color: var(--color-text);
       font-weight: 600;
-      font-size: 0.9em;
+      font-size: 0.82rem;
     }
 
     .form-group label .required {
       color: var(--color-danger);
     }
 
-    .title-options {
-      display: flex;
+    .reg-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
       gap: 10px;
-      flex-wrap: wrap;
-      margin-bottom: 8px;
+    }
+    @media (max-width: 520px) {
+      .reg-grid-2 { grid-template-columns: 1fr; }
+      body { padding: 10px; }
+      .register-body { padding: 14px 16px 16px; }
+    }
+
+    .title-options {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 5px;
     }
 
     .title-option-btn {
-      flex: 1;
-      min-width: 80px;
-      padding: 10px 16px;
-      border: 2px solid #e0e0e0;
+      padding: 7px 4px;
+      min-height: 36px;
+      border: 1.5px solid var(--color-border);
       border-radius: var(--radius-md);
-      background: white;
+      background: var(--color-bg-light);
       color: var(--color-text);
-      font-size: 0.95em;
+      font-size: 0.8rem;
       font-weight: 600;
       cursor: pointer;
-      transition: all 0.3s;
+      transition: background 0.12s, border-color 0.12s, color 0.12s;
       font-family: inherit;
+      text-align: center;
     }
 
     .title-option-btn:hover {
       border-color: var(--color-primary);
-      background: #f0f7ff;
+      background: var(--color-primary-bg);
     }
 
     .title-option-btn.active {
-      background: var(--gradient-primary);
-      color: white;
+      background: var(--color-primary);
+      color: #FFFFFF;
       border-color: var(--color-primary);
+    }
+
+    .dept-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 6px;
+    }
+    .dept-chip {
+      min-height: 30px;
+      padding: 3px 9px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--color-border);
+      background: var(--color-bg-light);
+      color: var(--color-text-muted);
+      font-family: inherit;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .dept-chip:hover {
+      border-color: var(--color-primary);
+      color: var(--color-primary-dark);
+      background: var(--color-primary-bg);
     }
 
     .form-group input,
     .form-group textarea,
     .form-group select {
       width: 100%;
-      padding: 12px 15px;
-      border: 2px solid #e0e0e0;
+      padding: 9px 12px;
+      min-height: 42px;
+      border: 1.5px solid var(--color-border);
       border-radius: var(--radius-md);
-      font-size: 1rem;
-      transition: all 0.3s;
+      font-size: 0.94rem;
+      transition: border-color 0.14s, box-shadow 0.14s;
       font-family: inherit;
+      background: #FFFFFF;
+      color: var(--color-text);
     }
 
     .form-group input:focus,
@@ -135,98 +184,82 @@
 
     .form-group textarea {
       resize: vertical;
-      min-height: 100px;
+      min-height: 64px;
     }
 
     .form-group small {
       display: block;
-      margin-top: 5px;
-      color: var(--color-text-muted);
-      font-size: 0.85em;
+      margin-top: 3px;
+      color: var(--color-text-light);
+      font-size: 0.76rem;
     }
 
     .btn {
       width: 100%;
-      padding: 14px;
-      background: var(--gradient-primary);
-      color: white;
+      padding: 12px 16px;
+      min-height: 46px;
+      background: var(--color-primary);
+      color: #FFFFFF;
       border: none;
       border-radius: var(--radius-md);
-      font-size: 1em;
+      font-size: 0.96rem;
       font-weight: 600;
       cursor: pointer;
-      transition: all 0.3s;
+      transition: background 0.14s;
       font-family: inherit;
     }
 
-    .btn:hover {
-      transform: translateY(-2px);
-      box-shadow: var(--shadow-hover);
-    }
+    .btn:hover { background: var(--color-primary-dark); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
-    .btn:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-      transform: none;
+    .reg-back-row {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 0.84rem;
+      color: var(--color-text-light);
     }
-
-    .btn-secondary {
-      background: white;
+    .reg-back-row a {
       color: var(--color-primary);
-      border: 2px solid var(--color-primary);
-      margin-top: 15px;
+      font-weight: 600;
+      text-decoration: none;
     }
+    .reg-back-row a:hover { text-decoration: underline; }
 
-    .btn-secondary:hover {
-      background: var(--color-bg-lighter);
+    .reg-opt-details {
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      margin-bottom: 12px;
+      background: #FFFFFF;
     }
+    .reg-opt-details summary {
+      list-style: none;
+      padding: 8px 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--color-text-muted);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+    }
+    .reg-opt-details summary::-webkit-details-marker { display: none; }
 
     .alert {
-      padding: 12px 15px;
+      padding: 10px 12px;
       border-radius: var(--radius-md);
-      margin-bottom: 20px;
-      font-size: 0.9em;
+      margin-bottom: 12px;
+      font-size: 0.85rem;
     }
+    .alert-info { background: var(--color-bg-info); color: var(--color-primary-dark); border: 1px solid var(--color-primary-lighter); }
+    .alert-success { background: var(--color-bg-success); color: #0A593E; border: 1px solid #AEE3CF; }
+    .alert-error { background: var(--color-bg-danger); color: var(--color-danger-dark); border: 1px solid #F7C2BE; }
 
-    .alert-info {
-      background: var(--color-bg-info);
-      color: #1565c0;
-      border: 1px solid #1565c0;
-    }
-
-    .alert-success {
-      background: var(--color-bg-success);
-      color: var(--color-secondary-dark);
-      border: 1px solid #2e7d32;
-    }
-
-    .alert-error {
-      background: var(--color-bg-danger);
-      color: var(--color-danger-dark);
-      border: 1px solid #c62828;
-    }
-
-    .info-box {
-      background: #fff3cd;
-      border: 1px solid #ffc107;
-      border-radius: var(--radius-md);
-      padding: 15px;
-      margin-bottom: 20px;
-      font-size: 0.9em;
-      color: #856404;
-    }
-
-    .info-box strong {
-      display: block;
-      margin-bottom: 5px;
-    }
     .password-wrapper { position: relative; }
-    .password-wrapper input { padding-right: 48px; }
+    .password-wrapper input { padding-right: 42px; }
     .toggle-password {
       position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
-      background: none; border: none; cursor: pointer; padding: 8px 10px;
-      font-size: 1.2em; color: #94a3b8; transition: color 0.2s;
-      border-radius: var(--radius-sm); line-height: 1;
+      background: none; border: none; cursor: pointer; padding: 6px 8px;
+      color: var(--color-text-light); border-radius: var(--radius-sm);
+      display: inline-flex; align-items: center; justify-content: center;
     }
     .toggle-password:hover { color: var(--color-primary); }
   </style>
@@ -240,15 +273,13 @@
 <body>
   <div class="register-container">
     <div class="register-header">
-      <h1>📝 สมัครเข้าใช้งานครั้งแรก</h1>
-      <p>PPK DriveHub - ระบบจัดการยานพาหนะ</p>
+      <div class="reg-logo">
+        <svg viewBox="0 0 24 24"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>
+      </div>
+      <h1>สมัครเข้าใช้งานครั้งแรก</h1>
+      <p>PPK DriveHub · สมัครแล้วเข้าใช้งานขอใช้รถได้ทันที</p>
     </div>
     <div class="register-body">
-      <div class="info-box">
-        <strong>ℹ️ สมัครแล้วใช้งานได้ทันที</strong>
-        หลังสมัครสำเร็จ เข้าสู่ระบบได้ทันทีด้วยสิทธิ์ผู้ขอใช้รถ (ดูข้อมูลได้ทุกเมนู) ผู้ดูแลระบบจะกำหนดสิทธิ์เพิ่มเติมตามความเหมาะสม
-      </div>
-
       <div id="alert-container"></div>
 
       <form id="registerForm" onsubmit="handleRegister(event); return false;">
@@ -257,91 +288,99 @@
           <div class="title-options">
             <button type="button" class="title-option-btn" data-title="นาย" onclick="selectTitle('นาย')">นาย</button>
             <button type="button" class="title-option-btn" data-title="นาง" onclick="selectTitle('นาง')">นาง</button>
-            <button type="button" class="title-option-btn" data-title="นางสาว"
-              onclick="selectTitle('นางสาว')">นางสาว</button>
-            <button type="button" class="title-option-btn" data-title="__custom__"
-              onclick="selectTitle('__custom__')">อื่นๆ</button>
+            <button type="button" class="title-option-btn" data-title="นางสาว" onclick="selectTitle('นางสาว')">นางสาว</button>
+            <button type="button" class="title-option-btn" data-title="ครู" onclick="selectTitle('ครู')">ครู</button>
+            <button type="button" class="title-option-btn" data-title="__custom__" onclick="selectTitle('__custom__')">อื่นๆ</button>
           </div>
           <input type="hidden" id="title" name="title" required>
-          <input type="text" id="title_custom" name="title_custom" placeholder="พิมพ์คำนำหน้าของคุณ"
-            style="display: none; margin-top: 8px; width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: var(--radius-md); font-size: 1em; font-family: inherit;">
+          <input type="text" id="title_custom" name="title_custom" placeholder="พิมพ์คำนำหน้าของคุณ" style="display: none; margin-top: 6px;">
         </div>
 
-        <div class="form-group">
-          <label for="full_name">ชื่อ-สกุล <span class="required">*</span></label>
-          <input type="text" id="full_name" name="full_name" required>
+        <div class="reg-grid-2">
+          <div class="form-group">
+            <label for="full_name">ชื่อ-สกุล <span class="required">*</span></label>
+            <input type="text" id="full_name" name="full_name" required placeholder="ชื่อจริง นามสกุล">
+          </div>
+          <div class="form-group">
+            <label for="phone">เบอร์โทรศัพท์ <span class="required">*</span></label>
+            <input type="tel" id="phone" name="phone" inputmode="tel" required pattern="[0-9]{9,10}" placeholder="0812345678">
+          </div>
         </div>
 
         <div class="form-group">
           <label for="department">หน่วยงาน / กลุ่มงาน <span class="required">*</span></label>
-          <input type="text" id="department" name="department" required>
-          <small>เช่น กลุ่มสาระการเรียนรู้ฯ, กลุ่มงานบริหารบุคคล (งานยานพาหนะ), กลุ่มงานวิชาการ</small>
-        </div>
-
-        <div class="form-group">
-          <label for="phone">เบอร์โทร <span class="required">*</span></label>
-          <input type="tel" id="phone" name="phone" required pattern="[0-9]{9,10}">
-          <small>ใช้สำหรับติดต่อยืนยัน</small>
-        </div>
-
-        <div class="form-group">
-          <label for="email">อีเมล <span class="required">*</span></label>
-          <input type="email" id="email" name="email" required>
-          <small>ใช้เป็น username สำหรับเข้าสู่ระบบ</small>
-        </div>
-
-        <div class="form-group">
-          <label for="password">ตั้งรหัสผ่าน <span class="required">*</span></label>
-          <div class="password-wrapper">
-            <input type="password" id="password" name="password" required minlength="8" autocomplete="new-password" placeholder="อย่างน้อย 8 ตัวอักษร">
-            <button type="button" class="toggle-password" onclick="togglePassword('password', this)" title="แสดง/ซ่อนรหัสผ่าน">👁️</button>
+          <div class="dept-chips">
+            <button type="button" class="dept-chip" onclick="document.getElementById('department').value='กลุ่มสาระการเรียนรู้'">กลุ่มสาระฯ</button>
+            <button type="button" class="dept-chip" onclick="document.getElementById('department').value='งานยานพาหนะ'">งานยานพาหนะ</button>
+            <button type="button" class="dept-chip" onclick="document.getElementById('department').value='กลุ่มงานบริหารบุคคล'">บริหารบุคคล</button>
+            <button type="button" class="dept-chip" onclick="document.getElementById('department').value='กลุ่มงานบริหารวิชาการ'">วิชาการ</button>
+            <button type="button" class="dept-chip" onclick="document.getElementById('department').value='กลุ่มงานบริหารทั่วไป'">บริหารทั่วไป</button>
+            <button type="button" class="dept-chip" onclick="document.getElementById('department').value='กลุ่มงานงบประมาณ'">งบประมาณ</button>
           </div>
-          <small>อย่างน้อย 8 ตัวอักษร ต้องมีตัวอักษรภาษาอังกฤษและตัวเลขอย่างละอย่างน้อย 1 ตัว</small>
-          <div id="password-strength" style="margin-top: 5px; font-size: 0.85em;"></div>
+          <input type="text" id="department" name="department" required placeholder="แตะเลือกด้านบน หรือพิมพ์หน่วยงาน">
         </div>
 
         <div class="form-group">
-          <label for="password_confirm">ยืนยันรหัสผ่าน <span class="required">*</span></label>
-          <div class="password-wrapper">
-            <input type="password" id="password_confirm" name="password_confirm" required minlength="8" autocomplete="new-password" placeholder="กรอกรหัสผ่านอีกครั้ง">
-            <button type="button" class="toggle-password" onclick="togglePassword('password_confirm', this)" title="แสดง/ซ่อนรหัสผ่าน">👁️</button>
+          <label for="email">อีเมล (ใช้เข้าสู่ระบบ) <span class="required">*</span></label>
+          <input type="email" id="email" name="email" required autocomplete="email" placeholder="เช่น name@ppk.ac.th">
+        </div>
+
+        <div class="reg-grid-2">
+          <div class="form-group">
+            <label for="password">ตั้งรหัสผ่าน <span class="required">*</span></label>
+            <div class="password-wrapper">
+              <input type="password" id="password" name="password" required minlength="8" autocomplete="new-password" placeholder="8+ ตัว (อักษร+เลข)">
+              <button type="button" class="toggle-password" onclick="togglePassword('password', this)" aria-label="แสดงหรือซ่อนรหัสผ่าน">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+            <div id="password-strength" style="margin-top: 3px; font-size: 0.76rem;"></div>
           </div>
-          <div id="password-match" style="margin-top: 5px; font-size: 0.85em;"></div>
+
+          <div class="form-group">
+            <label for="password_confirm">ยืนยันรหัสผ่าน <span class="required">*</span></label>
+            <div class="password-wrapper">
+              <input type="password" id="password_confirm" name="password_confirm" required minlength="8" autocomplete="new-password" placeholder="กรอกรหัสผ่านอีกครั้ง">
+              <button type="button" class="toggle-password" onclick="togglePassword('password_confirm', this)" aria-label="แสดงหรือซ่อนรหัสผ่าน">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+            <div id="password-match" style="margin-top: 3px; font-size: 0.76rem;"></div>
+          </div>
         </div>
 
-        <div class="form-group">
-          <label for="reason">หมายเหตุเพิ่มเติม / บทบาทที่ต้องการ (ไม่บังคับ)</label>
-          <textarea id="reason" name="reason" placeholder="เช่น ต้องการสิทธิ์เจ้าหน้าที่จัดคิว หรือพนักงานขับรถ (ถ้ามี)"></textarea>
-          <small>สมัครสมาชิกแล้วสามารถเข้าใช้งานในสิทธิ์ผู้ขอใช้รถได้ทันที</small>
-        </div>
+        <details class="reg-opt-details">
+          <summary><span>หมายเหตุ / ขอสิทธิ์เพิ่มเติม (ไม่บังคับ)</span><span style="color:var(--color-primary);">แตะเพื่อกรอก ▾</span></summary>
+          <div style="padding:10px 12px;border-top:1px solid var(--color-border-light);">
+            <textarea id="reason" name="reason" placeholder="เช่น ต้องการสิทธิ์เจ้าหน้าที่จัดคิว หรือพนักงานขับรถ (ถ้ามี)"></textarea>
+          </div>
+        </details>
 
-        <button type="submit" class="btn" id="registerBtn">
-          📤 สมัครสมาชิก
-        </button>
+        <button type="submit" class="btn" id="registerBtn">สมัครเข้าใช้งาน</button>
       </form>
 
-      <button type="button" class="btn btn-secondary" onclick="window.location.href='login.html'">
-        ← กลับไปหน้าเข้าสู่ระบบ
-      </button>
+      <div class="reg-back-row">
+        มีบัญชีอยู่แล้ว? <a href="login.html">กลับไปหน้าเข้าสู่ระบบ</a>
+      </div>
     </div>
 
-    <div
-      style="background: var(--color-bg-light); padding: 20px; text-align: center; color: var(--color-text-muted); font-size: 0.9em; margin-top: 20px; border-radius: 0 0 20px 20px;">
-      <p>ออกแบบและพัฒนาโดย ครูพงศธร โพธิแก้ว งานยานพาหนะ กลุ่มงานบริหารบุคคล โรงเรียนพะเยาพิทยาคม 2569</p>
+    <div style="background: var(--color-bg-light); padding: 12px 16px; text-align: center; color: var(--color-text-light); font-size: 0.76rem; border-top: 1px solid var(--color-border-light);">
+      PPK DriveHub · โรงเรียนพะเยาพิทยาคม 2569
     </div>
   </div>
 
   <script>
+    var REG_EYE_OPEN = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
+    var REG_EYE_OFF = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+
     function togglePassword(inputId, btn) {
       var input = document.getElementById(inputId);
       if (input.type === 'password') {
         input.type = 'text';
-        btn.textContent = '🙈';
-        btn.title = 'ซ่อนรหัสผ่าน';
+        btn.innerHTML = REG_EYE_OFF;
       } else {
         input.type = 'password';
-        btn.textContent = '👁️';
-        btn.title = 'แสดงรหัสผ่าน';
+        btn.innerHTML = REG_EYE_OPEN;
       }
     }
 
