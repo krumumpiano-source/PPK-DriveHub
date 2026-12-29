@@ -123,7 +123,7 @@
   </div>
 
   <script>
-    var carId=null,driverId=null;
+    var carId=null,driverId=null,queueId=null;
     var SCORES=['politeness','safety','punctuality','cleanliness','appearance','overall'];
 
     // Build star inputs
@@ -134,13 +134,14 @@
       }
     });
 
-    // Get car_id and/or driver_id from URL
+    // Get queue_id, car_id, and/or driver_id from URL — auto-links requester + driver + car + queue
     (async function(){
       var params=new URLSearchParams(window.location.search);
-      carId=params.get('car')||params.get('car_id')||params.get('vehicleId');
-      var forceDriverId=params.get('driver')||params.get('driver_id');
-      
-      if(!carId && !forceDriverId){
+      queueId=params.get('queue_id')||params.get('queue')||null;
+      carId=params.get('car')||params.get('car_id')||params.get('vehicleId')||null;
+      var forceDriverId=params.get('driver')||params.get('driver_id')||null;
+
+      if(!queueId && !carId && !forceDriverId){
         // Generic mode: let user select driver
         document.getElementById('carInfo').innerHTML = '<span>กำลังโหลดรายชื่อพนักงาน...</span>';
         try {
@@ -153,8 +154,7 @@
                 });
                 selectHtml += '</select></div>';
                 document.getElementById('carInfo').innerHTML = selectHtml;
-                
-                // When driver is selected, update driverId
+
                 document.getElementById('driverSelect').addEventListener('change', function(e) {
                     driverId = e.target.value;
                 });
@@ -168,14 +168,36 @@
         return;
       }
       try{
-        var query = forceDriverId ? ('driver_id=' + encodeURIComponent(forceDriverId)) : ('car_id=' + encodeURIComponent(carId));
+        var query = queueId
+          ? ('queue_id=' + encodeURIComponent(queueId))
+          : (forceDriverId ? ('driver_id=' + encodeURIComponent(forceDriverId)) : ('car_id=' + encodeURIComponent(carId)));
         var r=await API.get('/api/survey/info?' + query);
         if(r.success&&r.data){
+          queueId = r.data.queue_id || queueId;
           carId = r.data.car_id || r.data.id || carId;
           driverId = forceDriverId || r.data.driver_id || null;
-          var carText = '🚗 '+(r.data.license_plate||'')+' '+(r.data.brand||'')+' '+(r.data.model||'');
-          var driverText = r.data.driver_name ? ' 👨‍✈️ ' + r.data.driver_name : '';
-          document.getElementById('carInfo').textContent = carText + driverText;
+
+          var lines = [];
+          var carText = '🚗 '+(r.data.license_plate||'-')+(r.data.brand?' '+r.data.brand:'')+(r.data.model?' '+r.data.model:'');
+          var driverText = r.data.driver_name ? ' &nbsp;👨‍✈️ ' + r.data.driver_name : '';
+          lines.push('<div><strong>' + carText + driverText + '</strong></div>');
+          if(r.data.requester_name){
+            lines.push('<div style="font-size:.86rem;margin-top:4px;">👤 ผู้ขอใช้รถ: <strong>' + r.data.requester_name + '</strong></div>');
+            var respEl = document.getElementById('respondent');
+            if(respEl && !respEl.value) respEl.value = r.data.requester_name;
+          }
+          if(r.data.destination || r.data.date){
+            var dStr = (r.data.date && typeof formatDateThai === 'function') ? formatDateThai(r.data.date) : (r.data.date || '');
+            lines.push('<div style="font-size:.82rem;opacity:.9;margin-top:2px;">📍 ' + (r.data.destination || '-') + (dStr ? ' · 📅 ' + dStr : '') + '</div>');
+          }
+          document.getElementById('carInfo').innerHTML = lines.join('');
+
+          if(r.data.already_evaluated){
+            document.getElementById('formSection').style.display='none';
+            document.getElementById('thankYou').innerHTML = '<div class="icon">✅</div><h2>ประเมินการเดินทางนี้เรียบร้อยแล้ว</h2><p>ขอบคุณสำหรับความคิดเห็นของท่านครับ</p>';
+            document.getElementById('thankYou').style.display='block';
+            return;
+          }
         }else{
           document.getElementById('carInfo').textContent='🚗 รหัสรถ: '+(carId||'ไม่ได้ระบุ') + (forceDriverId ? ' 👨‍✈️ รหัสพนักงาน: '+forceDriverId : '');
           if(forceDriverId) driverId = forceDriverId;
@@ -189,15 +211,14 @@
 
     async function submitSurvey(e){
       e.preventDefault();
-      // Validate all scores filled
-      if(!driverId && !carId) {
+      if(!driverId && !carId && !queueId) {
           alert('กรุณาเลือกพนักงานขับรถที่ท่านใช้บริการ');
           var select = document.getElementById('driverSelect');
           if(select) select.focus();
           return;
       }
-      
-      var data={car_id:carId,driver_id:driverId};
+
+      var data={queue_id:queueId,car_id:carId,driver_id:driverId};
       var allFilled=true;
       SCORES.forEach(function(name){
         var checked=document.querySelector('input[name="'+name+'"]:checked');
@@ -220,7 +241,7 @@
           btn.disabled=false;btn.textContent='📩 ส่งแบบประเมิน';
         }
       }catch(e){
-        alert('เกิดข้อผิดพลาด กรุณาลองใหม่');
+        alert((e && e.message) || 'เกิดข้อผิดพลาด กรุณาลองใหม่');
         btn.disabled=false;btn.textContent='📩 ส่งแบบประเมิน';
       }
     }

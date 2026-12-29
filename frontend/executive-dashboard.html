@@ -117,6 +117,17 @@
       <div class="kpi-sec">📌 สถานะปัจจุบัน (ณ วันนี้)</div>
       <div id="kpiNow"></div>
 
+      <!-- Arrival Check-in Photos for Management & Deputy Director -->
+      <div class="chart-card" style="margin-bottom:18px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <h3 style="margin:0;">📸 ภาพเช็กอินถึงปลายทางล่าสุด (ทีมบริหารยานพาหนะ & รองผู้อำนวยการ)</h3>
+          <button type="button" class="pbtn" onclick="loadRecentArrivals()" style="font-size:.78rem;">🔄 รีเฟรช</button>
+        </div>
+        <div id="recentArrivalsGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;">
+          <div style="color:var(--color-text-muted);font-size:.86rem;">กำลังโหลดภาพเช็กอินปลายทาง...</div>
+        </div>
+      </div>
+
       <!-- KPI: period -->
       <div class="kpi-sec">📊 สรุปในช่วงที่เลือก: <span id="periodLabel" style="color:var(--color-primary)"></span></div>
       <div id="kpiPeriod"></div>
@@ -158,11 +169,45 @@
     await waitForCommon();
     if(typeof requireAuth==='function'&&!requireAuth())return;
     selPreset(document.querySelector('.pbtn.active'),'month');
+    loadRecentArrivals();
   });
+
+  function _escHtml(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+  async function loadRecentArrivals(){
+    var grid=document.getElementById('recentArrivalsGrid');
+    if(!grid)return;
+    try{
+      var res=await API.get('/api/queue/arrivals?limit=12');
+      var list=(res&&res.success&&Array.isArray(res.data))?res.data:[];
+      if(!list.length){
+        grid.innerHTML='<div style="color:var(--color-text-muted);font-size:.86rem;padding:12px 0;">ยังไม่มีรายการเช็กอินภาพถึงปลายทาง</div>';
+        return;
+      }
+      grid.innerHTML=list.map(function(item){
+        var photoUrl=item.arrival_photo?(typeof API.getFileUrl==='function'?API.getFileUrl(item.arrival_photo):item.arrival_photo):'';
+        var dtLabel=(typeof formatDateTimeThai==='function')?formatDateTimeThai(item.arrival_at):item.arrival_at;
+        var mapLink=(item.arrival_lat&&item.arrival_lng)
+          ?'<a href="https://www.google.com/maps?q='+item.arrival_lat+','+item.arrival_lng+'" target="_blank" rel="noopener" style="font-size:.78rem;color:#0284c7;text-decoration:none;font-weight:600;">📍 ดูพิกัด GPS</a>'
+          :'';
+        return '<div style="border:1px solid var(--color-border);border-radius:12px;overflow:hidden;background:#fff;display:flex;flex-direction:column;">'+
+          (photoUrl?'<a href="'+photoUrl+'" target="_blank" rel="noopener" style="display:block;background:#f1f5f9;"><img src="'+photoUrl+'" alt="ภาพถึงปลายทาง" style="width:100%;height:150px;object-fit:cover;display:block;"></a>':'')+
+          '<div style="padding:10px 12px;font-size:.82rem;line-height:1.45;">'+
+            '<div style="font-weight:700;color:#0f172a;margin-bottom:3px;">📍 '+_escHtml(item.destination||'-')+'</div>'+
+            '<div style="color:#475569;">🚗 '+_escHtml(item.license_plate||'-')+' · 👨‍✈️ '+_escHtml(item.driver_name||'-')+'</div>'+
+            '<div style="color:#64748b;">👤 ผู้ขอ: '+_escHtml(item.requested_by||item.requester_display_name||'-')+'</div>'+
+            '<div style="color:#0369a1;font-weight:600;margin-top:3px;">🕒 '+_escHtml(dtLabel)+'</div>'+
+            (item.arrival_note?'<div style="color:#334155;margin-top:3px;">💬 '+_escHtml(item.arrival_note)+'</div>':'')+
+            (mapLink?'<div style="margin-top:4px;">'+mapLink+'</div>':'')+
+          '</div></div>';
+      }).join('');
+    }catch(e){
+      grid.innerHTML='<div style="color:var(--color-text-muted);font-size:.84rem;">ไม่สามารถโหลดภาพเช็กอินปลายทางได้</div>';
+    }
+  }
 
   function pad2(n){return String(n).padStart(2,'0')}
   function fmtD(d){return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())}
-  function thDate(s){if(!s)return'-';var p=s.substr(0,10).split('-');return p[2]+'/'+p[1]+'/'+(parseInt(p[0])+543)}
+  function thDate(s){if(!s)return'-';return (typeof formatDateThai==='function')?formatDateThai(s):s;}
   function fmt$(n){return n?Number(n).toLocaleString('th-TH'):'-'}
   function fmtN(n){return(n!=null&&n!=='')?Number(n).toLocaleString('th-TH'):'-'}
 

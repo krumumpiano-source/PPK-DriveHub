@@ -164,7 +164,7 @@
                     list.forEach(item => {
                         const dateObj = new Date(item.created_at);
                         const formattedDate = dateObj.toLocaleString('th-TH', { 
-                            year: 'numeric', month: 'short', day: 'numeric', 
+                            year: 'numeric', month: 'long', day: 'numeric', 
                             hour: '2-digit', minute: '2-digit', second: '2-digit' 
                         });
 

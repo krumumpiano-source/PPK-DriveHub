@@ -1016,7 +1016,7 @@
 
             data.forEach((item, index) => {
                 const dateObj = new Date(item.created_at);
-                const dateFormatted = dateObj.toLocaleDateString('th-TH', { year: 'numeric', month: 'short', day: 'numeric' });
+                const dateFormatted = dateObj.toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' });
                 const timeFormatted = dateObj.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
 
                 const overall = item.overall_score || (((item.safety_score||0) + (item.politeness_score||0) + (item.punctuality_score||0)) / 3);

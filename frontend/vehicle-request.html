@@ -316,14 +316,6 @@
                 <div id="backdateNoticeBox" style="display:none; grid-column:1/-1; background:#fffbeb; border:1px solid #fcd34d; color:#92400e; padding:10px 14px; border-radius:var(--radius-md); font-size:0.86rem;">
                   ⚠️ <strong>โหมดบันทึกการใช้รถย้อนหลัง:</strong> ระบบได้ปลดล็อกให้เลือกวันที่ย้อนหลังได้แล้ว (สำหรับภารกิจฉุกเฉิน/เร่งด่วนที่เดินทางไปแล้ว) ระบบจะบันทึกสถานะกำกับไว้ในประวัติ
                 </div>
-                <div class="form-group" style="grid-column:1/-1; margin-bottom:2px;">
-                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                    <span style="font-size:0.78rem;color:var(--color-text-muted);font-weight:600;">ช่วงเวลาด่วน:</span>
-                    <button type="button" class="btn btn-secondary btn-sm" onclick="vrSetQuickTime('08:00','16:30')" style="min-height:34px;">ทั้งวัน (08:00-16:30)</button>
-                    <button type="button" class="btn btn-secondary btn-sm" onclick="vrSetQuickTime('08:00','12:00')" style="min-height:34px;">ครึ่งเช้า (08:00-12:00)</button>
-                    <button type="button" class="btn btn-secondary btn-sm" onclick="vrSetQuickTime('13:00','16:30')" style="min-height:34px;">ครึ่งบ่าย (13:00-16:30)</button>
-                  </div>
-                </div>
                 <div class="form-group">
                   <label>วันที่ออกเดินทาง <span style="color:var(--color-danger)">*</span></label>
                   <input type="text" id="fDate" class="form-control" placeholder="เลือกวันที่" required>
@@ -338,7 +330,7 @@
 
                 <div class="form-group" id="groupReturnDate" style="display:none;">
                   <label>วันที่กลับ <span style="color:var(--color-danger)">*</span></label>
-                  <input type="text" id="fReturnDate" class="form-control" placeholder="เลือกวันที่" required>
+                  <input type="text" id="fReturnDate" class="form-control" placeholder="เลือกวันที่">
                 </div>
                 <div class="form-group" id="groupReturnTime">
                   <label>เวลากลับถึงโรงเรียน <span style="color:var(--color-danger)">*</span></label>
@@ -384,19 +376,12 @@
                       </div>
                     </div>
                   </details>
-                  <script>
-                    function vrSetQuickTime(s,e){
-                      var sEl=document.getElementById('fTimeStart'), eEl=document.getElementById('fTimeEnd');
-                      if(sEl){sEl.value=s; if(sEl._flatpickr)sEl._flatpickr.setDate(s,true);}
-                      if(eEl){eEl.value=e; if(eEl._flatpickr)eEl._flatpickr.setDate(e,true);}
-                    }
-                  </script>
                   </div>
 
                   <!-- Map with collapse toggle (collapsed by default to keep form clean) -->
                   <div id="mapWrapper" class="map-touch-shield collapsed">
                     <button type="button" class="map-toggle-btn" onclick="toggleMap()" id="mapToggleBtn">
-                      <span>🗺️ เปิดแผนที่เพื่อปักหมุดจุดแวะพัก (ไม่บังคับ)</span>
+                      <span>🗺️ เปิดแผนที่เพื่อปักหมุดจุดหมาย</span>
                       <i class="map-toggle-icon" style="transform:rotate(-90deg)">▼</i>
                     </button>
                     <div id="map"></div>
@@ -540,7 +525,7 @@
           </div>
         </div>
         <div id="conflictWarning" style="display:none;background:#fee2e2;color:#991b1b;padding:8px;border-radius:var(--radius-md);margin-bottom:1rem;font-size:0.9rem"></div>
-        
+
         <div id="mOverrideContainer" style="display:none; background:#fff7ed; border:1px solid #fdba74; border-radius:var(--radius-md); padding:12px; margin-bottom:1rem;">
           <label style="display:flex; align-items:center; gap:8px; font-weight:600; color:#c2410c; cursor:pointer;">
             <input type="checkbox" id="mOverrideCheck" onchange="onOverrideToggle()">
@@ -673,7 +658,7 @@
     async function suggestDispatch() {
       var btn = document.querySelector('button[onclick="suggestDispatch()"]');
       if (btn) btn.innerHTML = '⏳ กำลังคำนวณ...';
-      
+
       var reqDate = document.getElementById('fModalReqDate').value;
       var url = '/api/queue/suggest?date=' + encodeURIComponent(reqDate);
       if (typeof currentApproveReqObj !== 'undefined' && currentApproveReqObj) {
@@ -689,19 +674,19 @@
           } else {
             showAlert('ไม่พบรถที่ว่างในวันดังกล่าว', 'error');
           }
-          
+
           if (res.data.best_driver) {
             document.getElementById('mAssignDriver').value = res.data.best_driver.id;
           } else {
             showAlert('ไม่พบพนักงานขับรถที่ว่างในวันดังกล่าว', 'error');
           }
-          
+
           checkConflicts();
         }
       } catch(e) {
         showAlert('เกิดข้อผิดพลาดในการแนะนำ: ' + e.message, 'error');
       }
-      
+
       if (btn) btn.innerHTML = '✨ แนะนำอัตโนมัติ';
     }
 
@@ -724,13 +709,15 @@
       var fReturnEl = document.getElementById('fReturnDate');
       if (isSameDay) {
         if (grp) grp.style.display = 'none';
+        if (fReturnEl) fReturnEl.required = false;
         if (fDateEl && fReturnEl && fDateEl.value) {
           fReturnEl.value = fDateEl.value;
           if (fReturnDateFlatpickr) fReturnDateFlatpickr.setDate(fDateEl.value);
         }
       } else {
         if (grp) grp.style.display = 'block';
-        if (fReturnEl && !fReturnEl.value && fDateEl && fDateEl.value) {
+        if (fReturnEl) fReturnEl.required = true;
+        if (fReturnEl && (!fReturnEl.value || (fDateEl && fDateEl.value && fReturnEl.value < fDateEl.value)) && fDateEl && fDateEl.value) {
           fReturnEl.value = fDateEl.value;
           if (fReturnDateFlatpickr) fReturnDateFlatpickr.setDate(fDateEl.value);
         }
@@ -758,7 +745,7 @@
       var tS = (r.time_start || '08:30').replace(':', '') + '00';
       var tE = (r.time_end || '16:30').replace(':', '') + '00';
       var datesParam = dateStart + 'T' + tS + '/' + dateEnd + 'T' + tE;
-      var title = '🚗 ภารกิจรถราชการ (' + (r.license_plate || 'รפ.') + ') ไป ' + (r.destination || '-');
+      var title = '🚗 ภารกิจรถราชการ (' + (r.license_plate || 'รถ') + ') ไป ' + (r.destination || '-');
       var details = [
         'เลขที่คำขอ: ' + (r.request_no || '-'),
         'ผู้ขอใช้รถ: ' + (r.requester_name || '-') + (r.requester_department ? ' (' + r.requester_department + ')' : ''),
@@ -889,7 +876,7 @@
         province: provinceVal,
         is_backdate: isBackdate,
         purpose: document.getElementById('fPurpose').value.trim(),
-        passengers: parseInt(document.getElementById('fPassengers').value) || 1,
+        passengers: Math.max(1, Math.min(200, parseInt(document.getElementById('fPassengers').value, 10) || 1)),
         passenger_names: getPassengerNames(),
         notes: document.getElementById('fNotes').value.trim(),
         waypoints: document.getElementById('fWaypoints').value || null,
@@ -898,6 +885,14 @@
         estimated_km: parseFloat(document.getElementById('fEstimatedKm').value) || null
       };
       if (!data.date || !data.destination) { showAlert('กรุณากรอกวันที่และสถานที่ปลายทาง', 'danger'); return; }
+      if (data.return_date && data.return_date < data.date) {
+        showAlert('วันที่กลับต้องไม่ก่อนวันที่ออกเดินทาง', 'warning');
+        return;
+      }
+      if (data.return_date === data.date && data.time_start && data.time_end && data.time_end <= data.time_start) {
+        showAlert('เวลากลับต้องมากกว่าเวลาออกเดินทาง', 'warning');
+        return;
+      }
 
       var btn = document.getElementById('btnSubmitRequest');
       if (btn && btn.disabled) return;
@@ -917,8 +912,16 @@
           if (reqName) localStorage.setItem('last_requester_name', reqName);
           if (dept) localStorage.setItem('last_department', dept);
           if (reqPhone) localStorage.setItem('last_phone', reqPhone);
-          
+
           document.getElementById('requestForm').reset();
+          if (fDateFlatpickr) fDateFlatpickr.clear();
+          if (fReturnDateFlatpickr) fReturnDateFlatpickr.clear();
+          var tsEl = document.getElementById('fTimeStart');
+          var teEl = document.getElementById('fTimeEnd');
+          if (tsEl && tsEl._flatpickr) tsEl._flatpickr.setDate('08:30', false);
+          if (teEl && teEl._flatpickr) teEl._flatpickr.setDate('16:30', false);
+          var availAlertEl = document.getElementById('availabilityAlert');
+          if (availAlertEl) availAlertEl.style.display = 'none';
           if (sameDay) {
             sameDay.checked = true;
             toggleSameDayTrip(true);
@@ -1120,7 +1123,7 @@
       var date = document.getElementById('fDate').value || '-';
       var sameDay = document.getElementById('fSameDayTrip');
       var returnDate = (sameDay && sameDay.checked) ? date : (document.getElementById('fReturnDate').value || date);
-      var dateDisplay = (returnDate && returnDate !== date) ? (date + ' ถึง ' + returnDate) : date;
+      var dateDisplay = (returnDate && returnDate !== date) ? (formatDateThai(date) + ' ถึง ' + formatDateThai(returnDate)) : formatDateThai(date);
       var dest = document.getElementById('fDestination').value || document.getElementById('fDestSearch').value || '-';
       var tambonVal = document.getElementById('fTambon') ? document.getElementById('fTambon').value.trim() : '';
       var amphoeVal = document.getElementById('fAmphoe') ? document.getElementById('fAmphoe').value.trim() : '';
@@ -1158,7 +1161,7 @@
         var dept = r.requester_department || '-';
         var date = r.date || '-';
         var returnDate = r.return_date || date;
-        var dateDisplay = (returnDate && returnDate !== date) ? (date + ' ถึง ' + returnDate) : date;
+        var dateDisplay = (returnDate && returnDate !== date) ? (formatDateThai(date) + ' ถึง ' + formatDateThai(returnDate)) : formatDateThai(date);
         var dest = r.destination || '-';
         var purpose = r.purpose || '-';
         var passengers = '';
@@ -1187,7 +1190,7 @@
     function renderRequestCard(r, showActions) {
       var passengers = '';
       try { var pn = JSON.parse(r.passenger_names || '[]'); passengers = pn.join(', '); } catch(e) {}
-      
+
       var todayStr = new Date().toISOString().substr(0, 10);
       var tripDate = new Date(r.date || todayStr);
       var todayDate = new Date(todayStr);
@@ -1198,9 +1201,10 @@
       var h = '<div class="vr-card">';
       h += '<div class="vr-header"><div>';
       if (r.request_no) h += '<span style="color:var(--color-primary);font-weight:bold;margin-right:8px">' + r.request_no + '</span>';
-      h += '<strong>' + (r.date || '-') + '</strong> &nbsp; <span class="vr-badge ' + (statusClass[r.status] || '') + '">' + (statusLabel[r.status] || r.status) + '</span>';
+      var dateDisplayCard = (typeof formatDateThai === 'function' && r.date) ? formatDateThai(r.date) : (r.date || '-');
+      h += '<strong>' + dateDisplayCard + '</strong> &nbsp; <span class="vr-badge ' + (statusClass[r.status] || '') + '">' + (statusLabel[r.status] || r.status) + '</span>';
       if (r.is_urgent) h += ' <span class="vr-badge" style="background:#fef3c7;color:#92400e">🚨 ฉุกเฉิน</span>';
-      
+
       if (r.status === 'pending_supervisor' || r.status === 'pending_executive') {
         if (canCancel) {
           h += ' <span class="vr-badge" style="background:#dcfce7;color:#15803d">🟢 ยกเลิกได้ (เหลืออีก ' + diffDays + ' วัน)</span>';
@@ -1219,6 +1223,22 @@
       if (r.requester_name) h += '<p>ขอโดย: ' + r.requester_name + (r.requester_department ? ' (' + r.requester_department + ')' : '') + '</p>';
       if (r.status === 'approved') {
         h += '<p style="color:#065f46">🚗 ' + (r.license_plate || '-') + ' ' + (r.car_brand || '') + ' &nbsp; 👤 ' + (r.driver_name || '-') + '</p>';
+        var lifeBadges = [];
+        if (r.driver_confirmed_at) {
+          lifeBadges.push('<span class="vr-badge" style="background:#dcfce7;color:#166534;">✅ คนขับยืนยันรับคิวแล้ว</span>');
+        } else if (r.queue_status !== 'completed') {
+          lifeBadges.push('<span class="vr-badge" style="background:#fef3c7;color:#92400e;">⏳ รอคนขับยืนยันรับคิว</span>');
+        }
+        if (r.arrival_at) {
+          var arrUrl = r.arrival_photo ? (typeof API !== 'undefined' && API.getFileUrl ? API.getFileUrl(r.arrival_photo) : r.arrival_photo) : '';
+          lifeBadges.push(arrUrl
+            ? '<a href="' + arrUrl + '" target="_blank" rel="noopener" class="vr-badge" style="background:#e0f2fe;color:#0369a1;text-decoration:none;">📸 ถึงปลายทางแล้ว (ดูรูป)</a>'
+            : '<span class="vr-badge" style="background:#e0f2fe;color:#0369a1;">📸 ถึงปลายทางแล้ว</span>');
+        }
+        if (r.queue_status === 'completed') {
+          lifeBadges.push('<span class="vr-badge" style="background:#dcfce7;color:#15803d;">🏁 เดินทางเสร็จสิ้น</span>');
+        }
+        if (lifeBadges.length) h += '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;">' + lifeBadges.join('') + '</div>';
       }
       if (r.status === 'rejected' && r.rejection_reason) {
         h += '<p style="color:#991b1b">❌ เหตุผล: ' + r.rejection_reason + '</p>';
@@ -1240,6 +1260,13 @@
       }
       if (!showActions) {
         h += '<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">';
+        if (r.status === 'approved' && r.assigned_queue_id) {
+          if (r.survey_id) {
+            h += '<span class="vr-badge" style="background:#dcfce7;color:#166534;">⭐ ประเมินการให้บริการแล้ว</span>';
+          } else if (r.queue_status === 'completed' || r.queue_status === 'ongoing' || r.arrival_at) {
+            h += '<a class="btn btn-primary btn-sm" href="qr-survey.html?queue_id=' + encodeURIComponent(r.assigned_queue_id) + '">⭐ ประเมินการให้บริการ</a>';
+          }
+        }
         h += '<button class="btn btn-outline btn-sm" onclick="printRequestById(\'' + r.id + '\')" title="พิมพ์แบบฟอร์มขอใช้รถ">🖨️ พิมพ์ใบคำขอ</button>';
         if (r.status === 'pending_supervisor' || r.status === 'pending_executive') {
           if (canCancel) {
@@ -1255,7 +1282,7 @@
       }
       if (r.status === 'approved') {
         var dTag = r.driver_line_id ? (r.driver_line_id.startsWith('@') ? r.driver_line_id : '@' + r.driver_line_id) : (r.driver_name || '-');
-        
+
         var formatPhoneFn = function(p) {
           if (!p || p === '-') return '';
           var c = String(p).replace(/\D/g, '');
@@ -1271,7 +1298,7 @@
             var d = new Date(s + 'T00:00:00');
             if (isNaN(d.getTime())) return dateStr;
             var days = ['วันอาทิตย์', 'วันจันทร์', 'วันอังคาร', 'วันพุธ', 'วันพฤหัสบดี', 'วันศุกร์', 'วันเสาร์'];
-            var months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+            var months = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
             return days[d.getDay()] + 'ที่ ' + d.getDate() + ' ' + months[d.getMonth()] + ' ' + (d.getFullYear() + 543);
           } catch (e) { return dateStr; }
         };
@@ -1340,16 +1367,16 @@ ${dateLine}
       var q = document.getElementById('filterApproveSearch') ? document.getElementById('filterApproveSearch').value.trim().toLowerCase() : '';
       var dFrom = document.getElementById('filterApproveDateFrom') ? document.getElementById('filterApproveDateFrom').value : '';
       var dTo = document.getElementById('filterApproveDateTo') ? document.getElementById('filterApproveDateTo').value : '';
-      
+
       var params = {};
       if (status) params.status = status;
       if (dFrom) params.date_from = dFrom;
       if (dTo) params.date_to = dTo;
-      
+
       try {
         var res = await apiCall('getVehicleRequests', params);
         var list = (res && res.success && Array.isArray(res.data)) ? res.data : [];
-        
+
         if (q) {
           list = list.filter(function(r) {
             return (r.requester_name && r.requester_name.toLowerCase().includes(q)) ||
@@ -1357,7 +1384,7 @@ ${dateLine}
                    (r.request_no && r.request_no.toLowerCase().includes(q));
           });
         }
-        
+
         if (list.length === 0) {
           document.getElementById('pendingRequestList').innerHTML = '<p style="color:var(--color-text-muted);text-align:center;padding:2rem">ไม่มีคำขอที่ตรงกับเงื่อนไข</p>';
           return;
@@ -1419,7 +1446,7 @@ ${dateLine}
       document.getElementById('approveModalTitle').innerText = 'ลงนามอนุมัติ (' + cbs.length + ' รายการ)';
       var body = '<p>กรุณาลงนามด้านล่างเพื่ออนุมัติคำขอที่เลือกทั้งหมด</p>';
       document.getElementById('approveModalBody').innerHTML = body;
-      
+
       // Hide dispatch fields
       document.getElementById('mAssignCar').parentElement.style.display = 'none';
       document.getElementById('mAssignDriver').parentElement.style.display = 'none';
@@ -1428,14 +1455,14 @@ ${dateLine}
       document.getElementById('fModalEstimatedFuel').parentElement.style.display = 'none';
       document.getElementById('btnAdminPrint').style.display = 'none';
       document.querySelector('button[onclick="suggestDispatch()"]').style.display = 'none';
-      
+
       // Change approve button action
       var btnApp = document.getElementById('btnApprove');
       btnApp.onclick = submitBulkApprove;
       btnApp.innerText = '✍️ ยืนยันลงนามอนุมัติ';
       var btnRej = document.getElementById('btnReject');
       if (btnRej) btnRej.style.display = 'none';
-      
+
       document.getElementById('approveModal').style.display = 'flex';
       setTimeout(function() {
         initSignaturePad();
@@ -1447,10 +1474,10 @@ ${dateLine}
       var cbs = document.querySelectorAll('.manager-checkbox:checked');
       var ids = Array.from(cbs).map(function(cb) { return cb.value; });
       if (ids.length === 0) return;
-      
+
       var sig = document.getElementById('fSignatureBase64').value;
       if (!sig) { showAlert('กรุณาเซ็นชื่อ', 'warning'); return; }
-      
+
       try {
         var res = await apiCall('bulkApproveVehicleRequests', { ids: ids, signature_base64: sig });
         if (res && res.success) {
@@ -1470,7 +1497,7 @@ ${dateLine}
 
     async function openApproveModal(id) {
       currentApproveId = id;
-      
+
       // Restore modal state from possible bulk approve view
       document.getElementById('approveModalTitle').innerText = 'จัดรถและอนุมัติคำขอ';
       document.getElementById('mAssignCar').parentElement.style.display = 'block';
@@ -1512,7 +1539,7 @@ ${dateLine}
           body += '<div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:12px; margin-top:12px;">';
           body += '<p style="margin:0; color:#166534">🗺️ ระยะทางประเมินไป-กลับ: <strong>' + r.estimated_km + ' กม.</strong></p>';
           body += '<p style="margin:4px 0 0 0; color:#166534">⛽ งบประมาณน้ำมันประเมิน: <strong>' + fuelCost + ' บาท</strong> <span style="font-size:0.8em">(คำนวณที่ 3 บาท/กม.)</span></p>';
-          
+
           var wps = [];
           try { if (r.waypoints) wps = JSON.parse(r.waypoints); } catch(e){}
           var routeCoords = [];
@@ -1608,7 +1635,9 @@ ${dateLine}
 
     async function checkAvailabilityLive() {
       var date = document.getElementById('fDate').value;
-      var returnDate = document.getElementById('fReturnDate').value || date;
+      var sameDayEl = document.getElementById('fSameDayTrip');
+      var isSameDay = !!(sameDayEl && sameDayEl.checked);
+      var returnDate = isSameDay ? date : (document.getElementById('fReturnDate').value || date);
       var timeStart = document.getElementById('fTimeStart').value || '00:00';
       var timeEnd = document.getElementById('fTimeEnd').value || '23:59';
       var alertEl = document.getElementById('availabilityAlert');
@@ -1618,6 +1647,26 @@ ${dateLine}
       if (!date) {
         alertEl.style.display = 'none';
         if (btn) btn.disabled = false;
+        return;
+      }
+
+      if (returnDate < date) {
+        alertEl.style.display = 'block';
+        alertEl.style.background = '#fee2e2';
+        alertEl.style.color = '#991b1b';
+        alertEl.style.border = '1px solid #fca5a5';
+        alertEl.innerHTML = '⚠️ <strong>วันที่ไม่ถูกต้อง:</strong> วันที่กลับต้องไม่ก่อนวันที่ออกเดินทาง';
+        if (btn) btn.disabled = true;
+        return;
+      }
+
+      if (returnDate === date && timeStart && timeEnd && timeEnd <= timeStart) {
+        alertEl.style.display = 'block';
+        alertEl.style.background = '#fee2e2';
+        alertEl.style.color = '#991b1b';
+        alertEl.style.border = '1px solid #fca5a5';
+        alertEl.innerHTML = '⚠️ <strong>เวลาไม่ถูกต้อง:</strong> เวลากลับต้องมากกว่าเวลาออกเดินทาง';
+        if (btn) btn.disabled = true;
         return;
       }
 
@@ -1658,6 +1707,14 @@ ${dateLine}
         }
       } catch (err) {
         console.error('Availability check error:', err);
+        if (alertEl) {
+          alertEl.style.display = 'block';
+          alertEl.style.background = '#fffbeb';
+          alertEl.style.color = '#92400e';
+          alertEl.style.border = '1px solid #fcd34d';
+          alertEl.innerHTML = '⚠️ <strong>ตรวจสอบความพร้อมรถไม่สำเร็จชั่วคราว:</strong> คุณยังสามารถส่งคำขอใช้รถได้ ระบบจะตรวจสอบซ้ำตอนอนุมัติ';
+        }
+        if (btn) btn.disabled = false;
       }
     }
 
@@ -1785,14 +1842,14 @@ ${dateLine}
       var warningEl = document.getElementById('conflictWarning');
       var overrideContainer = document.getElementById('mOverrideContainer');
       var btnApprove = document.getElementById('btnApprove');
-      
+
       if (!date || (!carId && !drvId)) {
         warningEl.style.display = 'none';
         if (overrideContainer) overrideContainer.style.display = 'none';
         btnApprove.disabled = false;
         return;
       }
-      
+
       try {
         var params = {
           date: date,
@@ -1809,14 +1866,14 @@ ${dateLine}
         if (res && res.success) {
           var blockers = res.data.blockers || [];
           var warnings = res.data.warnings || [];
-          
+
           if (blockers.length === 0 && warnings.length === 0) {
             warningEl.style.display = 'none';
             if (overrideContainer) overrideContainer.style.display = 'none';
             btnApprove.disabled = false;
             return;
           }
-          
+
           var html = '';
           if (blockers.length > 0) {
             html += '<strong>🔴 ไม่สามารถจัดคิวได้ตามกฎความพร้อม/ความปลอดภัย:</strong><ul style="margin:4px 0 8px 20px">';
@@ -1828,10 +1885,10 @@ ${dateLine}
             warnings.forEach(function(w) { html += '<li>' + w + '</li>'; });
             html += '</ul>';
           }
-          
+
           warningEl.innerHTML = html;
           warningEl.style.display = 'block';
-          
+
           if (blockers.length > 0) {
             warningEl.style.background = '#fee2e2';
             warningEl.style.color = '#991b1b';
@@ -1920,7 +1977,7 @@ ${dateLine}
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '© OpenStreetMap contributors'
       }).addTo(map);
-      
+
       // School marker
       var schoolIcon = L.divIcon({className: 'school-icon', html: '🏫', iconSize: [24,24]});
       L.marker([SCHOOL_LAT, SCHOOL_LNG], {icon: schoolIcon}).addTo(map).bindPopup('โรงเรียนพะเยาพิทยาคม').openPopup();
@@ -2065,9 +2122,9 @@ ${dateLine}
         if (data && data.routes && data.routes.length > 0) {
           var distanceKm = (data.routes[0].distance / 1000).toFixed(2);
           document.getElementById('fEstimatedKm').value = distanceKm;
-          
+
           document.getElementById('mapStatus').innerHTML = `ระยะทางคาดการณ์ไป-กลับ: <b style="color:var(--color-primary);font-size:1rem">${distanceKm} กม.</b> (แวะ ${markers.length} จุด)`;
-          
+
           if (routeLine) map.removeLayer(routeLine);
           var coords = data.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
           routeLine = L.polyline(coords, {color: 'var(--color-primary)', weight: 4}).addTo(map);
@@ -2109,13 +2166,26 @@ ${dateLine}
         var json = await res.json();
         var data = json.data || json;
         lastSearchResults = Array.isArray(data) ? data : [];
+        lastSearchResults.sort(function(a, b) {
+          var aProv = (a.thai_address && a.thai_address.province) || a.display_name || '';
+          var bProv = (b.thai_address && b.thai_address.province) || b.display_name || '';
+          var aInPy = /พะเยา|phayao/i.test(aProv);
+          var bInPy = /พะเยา|phayao/i.test(bProv);
+          if (aInPy !== bInPy) return aInPy ? -1 : 1;
+          var da = typeof a.distance_km === 'number' ? a.distance_km : 99999;
+          var db = typeof b.distance_km === 'number' ? b.distance_km : 99999;
+          return da - db;
+        });
         var listHTML = '';
         if (lastSearchResults.length > 0) {
           lastSearchResults.forEach(function(item, idx) {
             var lat = parseFloat(item.lat);
             var lon = parseFloat(item.lon);
             var displayName = htmlEsc(item.display_name);
-            listHTML += '<div onclick="selectLocation(' + lat + ', ' + lon + ', \'' + displayName.replace(/'/g, "\\'") + '\', ' + idx + ')">' + displayName + '</div>';
+            var distBadge = (typeof item.distance_km === 'number' && item.distance_km < 9999)
+              ? ' <span style="display:inline-block;margin-left:6px;padding:1px 6px;border-radius:999px;font-size:0.75rem;font-weight:600;background:#e0f2fe;color:#0369a1;white-space:nowrap;">~' + item.distance_km + ' กม.</span>'
+              : '';
+            listHTML += '<div onclick="selectLocation(' + lat + ', ' + lon + ', \'' + displayName.replace(/'/g, "\\'") + '\', ' + idx + ')">' + displayName + distBadge + '</div>';
           });
         } else {
           listHTML = '<div style="color:#999">ไม่พบสถานที่นี้ (คุณสามารถคลิกบนแผนที่ได้โดยตรง)</div>';
@@ -2134,6 +2204,12 @@ ${dateLine}
       if (typeof map !== 'undefined' && map) {
         map.setView([lat, lng], 13);
         addWaypointPin(lat, lng, name, addr);
+      } else {
+        document.getElementById('fDestination').value = name;
+        document.getElementById('fDestLat').value = lat;
+        document.getElementById('fDestLng').value = lng;
+        if (addr && typeof applyAddressFields === 'function') applyAddressFields(addr);
+        document.getElementById('fDestSearch').value = name;
       }
     }
 
@@ -2170,7 +2246,7 @@ ${dateLine}
         debounceSearch();
       }
     }
-    
+
     // Close dropdown when clicking outside
     document.addEventListener("click", function (e) {
       if (e.target.id !== "fDestSearch") {
@@ -2384,7 +2460,7 @@ ${dateLine}
         defaultName = localStorage.getItem('last_requester_name') || ''; // Use saved real Thai name if available
       }
       document.getElementById('fRequesterName').value = defaultName;
-      
+
       // Prefill department from profile or localStorage
       var savedDept = user.department || localStorage.getItem('last_department');
       if (savedDept) document.getElementById('fDepartment').value = savedDept;
@@ -2415,12 +2491,10 @@ ${dateLine}
       var canSign = false;
       try { canSign = hasPermission(['manager', 'admin', 'super_admin']); } catch(e) {}
       if (canSign) document.getElementById('tabManager').style.display = '';
-      
+
       // Init date picker
-      if (typeof flatpickr !== 'undefined') {
-        fReturnDateFlatpickr = flatpickr('#fReturnDate', { 
-          locale: 'th', 
-          dateFormat: 'Y-m-d', 
+      if (typeof initThaiDatePicker === 'function') {
+        fReturnDateFlatpickr = initThaiDatePicker('#fReturnDate', {
           minDate: 'today',
           onChange: function(selectedDates, dateStr) {
             calSelectedDate = dateStr;
@@ -2428,9 +2502,7 @@ ${dateLine}
             renderAvailabilityCalendar();
           }
         });
-        fDateFlatpickr = flatpickr('#fDate', { 
-          locale: 'th', 
-          dateFormat: 'Y-m-d', 
+        fDateFlatpickr = initThaiDatePicker('#fDate', {
           minDate: 'today',
           onChange: function(selectedDates, dateStr, instance) {
             calSelectedDate = dateStr;
@@ -2443,7 +2515,7 @@ ${dateLine}
               }
             } else {
               var returnInput = document.getElementById('fReturnDate').value;
-              if (!returnInput && dateStr && fReturnDateFlatpickr) {
+              if ((!returnInput || (dateStr && returnInput < dateStr)) && dateStr && fReturnDateFlatpickr) {
                 fReturnDateFlatpickr.setDate(dateStr);
               }
             }
@@ -2454,24 +2526,16 @@ ${dateLine}
             renderAvailabilityCalendar();
           }
         });
+      }
 
-        flatpickr('#fTimeStart', {
-          enableTime: true,
-          noCalendar: true,
-          dateFormat: 'H:i',
-          time_24hr: true,
+      if (typeof initThaiTimePicker === 'function') {
+        initThaiTimePicker('#fTimeStart', {
           defaultDate: '08:30',
-          minuteIncrement: 5,
           onChange: function() { checkAvailabilityLive(); }
         });
 
-        flatpickr('#fTimeEnd', {
-          enableTime: true,
-          noCalendar: true,
-          dateFormat: 'H:i',
-          time_24hr: true,
+        initThaiTimePicker('#fTimeEnd', {
           defaultDate: '16:30',
-          minuteIncrement: 5,
           onChange: function() { checkAvailabilityLive(); }
         });
       }

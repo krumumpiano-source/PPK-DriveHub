@@ -110,7 +110,7 @@
         locale: 'th',
         editable: !isMobile && (hasModulePermission('queue', 'edit') || hasPermission(['admin'])),
         eventDrop: async function(info) {
-          if (!confirm('คุณต้องการเลื่อนคิวไปเป็นวันที่ ' + info.event.start.toLocaleDateString('th-TH') + ' ใช่หรือไม่?')) {
+          if (!confirm('คุณต้องการเลื่อนคิวไปเป็นวันที่ ' + info.event.start.toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' }) + ' ใช่หรือไม่?')) {
             info.revert();
             return;
           }

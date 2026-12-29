@@ -1,10 +1,28 @@
 // Vehicle Request System — ขอใช้รถออนไลน์
 import {
-  dbAll, dbFirst, dbRun, generateUUID, now, success, error,
+  dbAll, dbFirst, dbRun, generateUUID, now, todayThai, success, error,
   parseBody, requirePermission, writeAuditLog,
   createNotification, uploadToR2, sendEmailViaGAS,
   sendRequestCreatedEmail, sendRequestCancelledEmail, sendRequestApprovedEmail
 } from '../../_helpers.js';
+
+const THAI_MONTHS_FULL = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+const THAI_DAYS_FULL = ['วันอาทิตย์', 'วันจันทร์', 'วันอังคาร', 'วันพุธ', 'วันพฤหัสบดี', 'วันศุกร์', 'วันเสาร์'];
+
+function formatThaiDateFull(dateStr, includeDay = false) {
+  if (!dateStr) return '-';
+  try {
+    const s = String(dateStr).substring(0, 10);
+    const d = new Date(s + 'T00:00:00');
+    if (isNaN(d.getTime())) return String(dateStr);
+    const base = `${d.getDate()} ${THAI_MONTHS_FULL[d.getMonth()]} ${d.getFullYear() + 543}`;
+    return includeDay ? `${THAI_DAYS_FULL[d.getDay()]}ที่ ${base}` : base;
+  } catch { return String(dateStr); }
+}
+
+function isIsoDate(s) {
+  return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
+}
 
 export async function onRequest(context) {
   try {
@@ -52,12 +70,18 @@ export async function onRequest(context) {
        u.display_name AS approved_by_name,
        uc.display_name AS requester_display_name,
        uc.phone AS requester_phone,
-       uc.display_name AS created_by_name
+       uc.display_name AS created_by_name,
+       q.status AS queue_status,
+       q.driver_confirmed_at,
+       q.arrival_at,
+       q.arrival_photo,
+       (SELECT sr.id FROM survey_responses sr WHERE sr.queue_id = vr.assigned_queue_id LIMIT 1) AS survey_id
        FROM vehicle_requests vr
        LEFT JOIN cars c ON vr.assigned_car_id = c.id
        LEFT JOIN drivers d ON vr.assigned_driver_id = d.id
        LEFT JOIN users u ON vr.approved_by = u.id
        LEFT JOIN users uc ON vr.requester_id = uc.id
+       LEFT JOIN queue q ON vr.assigned_queue_id = q.id
        ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
        ORDER BY vr.created_at DESC LIMIT 500`,
       params
@@ -94,11 +118,14 @@ export async function onRequest(context) {
     const body = await parseBody(request);
     if (!body?.date || !body?.destination) return error('กรุณาระบุวันที่และสถานที่ปลายทาง');
 
-    const reqDate = body.date;
-    const reqReturnDate = body.return_date || reqDate;
+    const reqDate = String(body.date).trim();
+    const reqReturnDate = String(body.return_date || reqDate).trim();
     const timeStart = body.time_start || '00:00';
     const timeEnd = body.time_end || '23:59';
 
+    if (!isIsoDate(reqDate) || !isIsoDate(reqReturnDate)) {
+      return error('รูปแบบวันที่ไม่ถูกต้อง (ต้องเป็น YYYY-MM-DD)', 400);
+    }
     if (reqReturnDate < reqDate) {
       return error('วันที่สิ้นสุดการเดินทางต้องไม่ก่อนวันที่เริ่มต้นเดินทาง', 400);
     }
@@ -108,63 +135,71 @@ export async function onRequest(context) {
 
     const queryStart = `${reqDate} ${timeStart}`;
     const queryEnd = `${reqReturnDate} ${timeEnd}`;
+    const today = todayThai();
+    const includesToday = (reqDate <= today && reqReturnDate >= today) ? 1 : 0;
 
-    // 1. Check available cars count during the period
-    const activeCarsCount = await dbFirst(env.DB, "SELECT COUNT(*) as count FROM cars WHERE status NOT IN ('under_repair', 'retired', 'inactive')");
-    
-    // Check cars currently under repair from repair_log
+    // 1. Check available cars during the period (intersect against active cars only — never double-count)
+    const activeCars = await dbAll(env.DB,
+      "SELECT id FROM cars WHERE (status IS NULL OR status NOT IN ('under_repair', 'maintenance', 'retired', 'inactive'))", []
+    );
+
     const repairingCars = await dbAll(env.DB, `
-      SELECT DISTINCT car_id FROM repair_log 
-      WHERE status IN ('requested', 'approved', 'inspected', 'documented', 'repairing')
-      AND date_reported <= ? AND (date_completed IS NULL OR date_completed >= ?)
-    `, [reqReturnDate, reqDate]);
+      SELECT DISTINCT car_id FROM repair_log
+      WHERE car_id IS NOT NULL
+        AND status = 'repairing'
+        AND date_reported <= ?
+        AND (
+          (date_completed IS NOT NULL AND date_completed >= ?)
+          OR (date_completed IS NULL AND ? = 1)
+        )
+    `, [reqReturnDate, reqDate, includesToday]);
     const busyCarIds = new Set(repairingCars.map(r => r.car_id));
 
     const usedCars = await dbAll(env.DB, `
-      SELECT DISTINCT car_id FROM queue 
+      SELECT DISTINCT car_id FROM queue
       WHERE car_id IS NOT NULL
         AND status NOT IN ('cancelled', 'completed')
         AND (
-          status = 'ongoing'
+          (? = 1 AND status = 'ongoing')
           OR (
-            (date || ' ' || COALESCE(time_start, '00:00')) < ?
-            AND (COALESCE(return_date, date) || ' ' || COALESCE(time_end, '23:59')) > ?
+            (date || ' ' || COALESCE(NULLIF(time_start, ''), '00:00')) < ?
+            AND (COALESCE(NULLIF(return_date, ''), date) || ' ' || COALESCE(NULLIF(time_end, ''), '23:59')) > ?
           )
         )
-    `, [queryEnd, queryStart]);
+    `, [includesToday, queryEnd, queryStart]);
     for (const c of usedCars) busyCarIds.add(c.car_id);
 
-    const totalCarsAvailable = Math.max(0, (activeCarsCount ? activeCarsCount.count : 0) - busyCarIds.size);
+    const totalCarsAvailable = activeCars.filter(c => !busyCarIds.has(c.id)).length;
 
-    // 2. Check available drivers count during the period
-    const activeDriversCount = await dbFirst(env.DB, `
-      SELECT COUNT(*) as count FROM drivers 
-      WHERE status = 'active' 
-      AND (license_expiry IS NULL OR license_expiry >= ?)
+    // 2. Check available drivers during the period (intersect against active drivers only)
+    const activeDrivers = await dbAll(env.DB, `
+      SELECT id FROM drivers
+      WHERE (status IS NULL OR status = 'active')
+        AND (license_expiry IS NULL OR license_expiry = '' OR license_expiry >= ?)
     `, [reqDate]);
 
     const busyDriverIds = new Set();
     const usedDrivers = await dbAll(env.DB, `
-      SELECT DISTINCT driver_id FROM queue 
+      SELECT DISTINCT driver_id FROM queue
       WHERE driver_id IS NOT NULL
         AND status NOT IN ('cancelled', 'completed')
         AND (
-          status = 'ongoing'
+          (? = 1 AND status = 'ongoing')
           OR (
-            (date || ' ' || COALESCE(time_start, '00:00')) < ?
-            AND (COALESCE(return_date, date) || ' ' || COALESCE(time_end, '23:59')) > ?
+            (date || ' ' || COALESCE(NULLIF(time_start, ''), '00:00')) < ?
+            AND (COALESCE(NULLIF(return_date, ''), date) || ' ' || COALESCE(NULLIF(time_end, ''), '23:59')) > ?
           )
         )
-    `, [queryEnd, queryStart]);
+    `, [includesToday, queryEnd, queryStart]);
     for (const d of usedDrivers) busyDriverIds.add(d.driver_id);
 
     const leaveDrivers = await dbAll(env.DB, `
       SELECT DISTINCT driver_id FROM leaves
-      WHERE status IN ('approved', 'pending') AND start_date <= ? AND end_date >= ?
+      WHERE status = 'approved' AND start_date <= ? AND end_date >= ?
     `, [reqReturnDate, reqDate]);
     for (const l of leaveDrivers) busyDriverIds.add(l.driver_id);
 
-    const totalDriversAvailable = Math.max(0, (activeDriversCount ? activeDriversCount.count : 0) - busyDriverIds.size);
+    const totalDriversAvailable = activeDrivers.filter(d => !busyDriverIds.has(d.id)).length;
 
     if (!body.is_backdate && (totalCarsAvailable <= 0 || totalDriversAvailable <= 0)) {
       let reason = [];
@@ -175,8 +210,9 @@ export async function onRequest(context) {
 
     const id = generateUUID();
     const ts = now();
-    const reqDateObj = body.date ? new Date(body.date) : new Date();
-    const yearBE = (reqDateObj.getFullYear() || new Date().getFullYear()) + 543;
+    const yearCE = parseInt(reqDate.substring(0, 4), 10) || new Date().getFullYear();
+    const yearBE = yearCE + 543;
+    const passengerCount = Math.max(1, Math.min(200, parseInt(body.passengers, 10) || 1));
     const prefixLike = `พค.(ยพ.) %/${yearBE}`;
     
     const maxRow = await dbFirst(env.DB, `SELECT MAX(request_no) as max_no FROM vehicle_requests WHERE request_no LIKE ?`, [prefixLike]);
@@ -214,7 +250,7 @@ export async function onRequest(context) {
        reqDept,
        body.date, body.return_date || body.date, body.time_start || null, body.time_end || null,
        body.destination, routeText,
-       body.purpose || '', body.passengers || 1,
+       body.purpose || '', passengerCount,
        JSON.stringify(body.passenger_names || []),
        body.priority || (body.is_backdate ? 'urgent' : 'general'), (body.is_urgent || body.is_backdate) ? 1 : 0,
        finalNotes, body.waypoints || null, body.dest_lat || null, body.dest_lng || null, body.estimated_km || null, user.id, ts, ts]
@@ -265,6 +301,22 @@ export async function onRequest(context) {
     if (row.requester_id !== user.id && user.role !== 'admin' && user.role !== 'super_admin')
       return error('ไม่มีสิทธิ์แก้ไขคำขอนี้', 403);
     const body = await parseBody(request);
+    const nextDate = body.date !== undefined ? String(body.date).trim() : row.date;
+    const nextReturnDate = body.return_date !== undefined ? String(body.return_date || nextDate).trim() : (row.return_date || nextDate);
+    const nextTimeStart = body.time_start !== undefined ? body.time_start : row.time_start;
+    const nextTimeEnd = body.time_end !== undefined ? body.time_end : row.time_end;
+    if (!isIsoDate(nextDate) || !isIsoDate(nextReturnDate)) {
+      return error('รูปแบบวันที่ไม่ถูกต้อง (ต้องเป็น YYYY-MM-DD)', 400);
+    }
+    if (nextReturnDate < nextDate) {
+      return error('วันที่สิ้นสุดการเดินทางต้องไม่ก่อนวันที่เริ่มต้นเดินทาง', 400);
+    }
+    if (nextDate === nextReturnDate && nextTimeStart && nextTimeEnd && nextTimeEnd <= nextTimeStart) {
+      return error('เวลาสิ้นสุดต้องมากกว่าเวลาเริ่มต้นเดินทาง', 400);
+    }
+    if (body.passengers !== undefined) {
+      body.passengers = Math.max(1, Math.min(200, parseInt(body.passengers, 10) || 1));
+    }
     const sets = [];
     const params = [];
     const fields = ['date','return_date','time_start','time_end','destination','route','purpose',
@@ -292,12 +344,16 @@ export async function onRequest(context) {
     if (row.requester_id !== user.id && user.role !== 'admin' && user.role !== 'super_admin' && user.role !== 'manager')
       return error('ไม่มีสิทธิ์ยกเลิกคำขอนี้', 403);
 
+    if (row.status === 'cancelled' || row.status === 'rejected') {
+      return error('คำขอนี้ถูกยกเลิกหรือไม่อนุมัติไปแล้ว', 400);
+    }
+
     // Rule 5: Cancellation must be at least 3 days in advance for normal requesters
     const isSpecialUser = (user.role === 'admin' || user.role === 'super_admin' || user.role === 'manager');
     if (!isSpecialUser && row.requester_id === user.id) {
-      const todayStr = new Date().toISOString().substr(0, 10);
-      const tripDate = new Date(row.date);
-      const todayDate = new Date(todayStr);
+      const todayStr = todayThai();
+      const tripDate = new Date(row.date + 'T00:00:00');
+      const todayDate = new Date(todayStr + 'T00:00:00');
       const diffTime = tripDate.getTime() - todayDate.getTime();
       const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
       
@@ -329,7 +385,7 @@ export async function onRequest(context) {
     }
 
     // Return line message template for frontend
-    const lineMessage = `🚫 [แจ้งยกเลิกการใช้รถราชการ]\n📌 เลขที่คำขอ: ${row.request_no}\n📅 วันที่เดินทาง: ${row.date}\n📍 ปลายทาง: ${row.destination}\n👤 ผู้ขอใช้: ${row.requester_name}\n❌ ยกเลิกโดย: ${user.display_name || user.username}`;
+    const lineMessage = `🚫 [แจ้งยกเลิกการใช้รถราชการ]\n📌 เลขที่คำขอ: ${row.request_no}\n📅 วันที่เดินทาง: ${formatThaiDateFull(row.date)}\n📍 ปลายทาง: ${row.destination}\n👤 ผู้ขอใช้: ${row.requester_name}\n❌ ยกเลิกโดย: ${user.display_name || user.username}`;
     return success({ message: 'ยกเลิกคำขอเรียบร้อย', lineMessage });
   }
 
@@ -487,7 +543,7 @@ export async function onRequest(context) {
          LEFT JOIN cars c ON q.car_id = c.id
          LEFT JOIN drivers d ON q.driver_id = d.id
          WHERE q.status NOT IN ('cancelled','completed')
-         AND q.date <= ? AND COALESCE(q.return_date, q.date) >= ?
+         AND q.date <= ? AND COALESCE(NULLIF(q.return_date, ''), q.date) >= ?
          AND (q.car_id = ? OR q.driver_id = ?)`,
         [returnDate, row.date, body.assigned_car_id, body.assigned_driver_id]
       );
@@ -563,34 +619,24 @@ export async function onRequest(context) {
     }
     const _closeQueueUrl = `${url.origin}/qr-usage-record.html?type=return&car_id=${body.assigned_car_id}&queue_id=${queueId}`;
 
-    // Get requester email and send confirmation
-    const requester = await dbFirst(env.DB, 'SELECT email, display_name, first_name FROM users WHERE id = ?', [row.requester_id]);
+    // Get requester email & phone and send confirmation
+    const requester = await dbFirst(env.DB, 'SELECT email, phone, display_name, first_name FROM users WHERE id = ?', [row.requester_id]);
     const confirmationUrl = `${url.origin}/vehicle-request.html?id=${id}`;
-    function formatThaiDate(dateStr) {
-      if (!dateStr) return '-';
-      try {
-        const s = String(dateStr).substring(0, 10);
-        const d = new Date(s + 'T00:00:00');
-        if (isNaN(d.getTime())) return dateStr;
-        const days = ['วันอาทิตย์', 'วันจันทร์', 'วันอังคาร', 'วันพุธ', 'วันพฤหัสบดี', 'วันศุกร์', 'วันเสาร์'];
-        const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-        return `${days[d.getDay()]}ที่ ${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear() + 543}`;
-      } catch { return dateStr; }
-    }
 
     const _driverTag = (driverCheck.line_id && driverCheck.line_id.startsWith('@')) ? driverCheck.line_id : (driverCheck.line_id ? `@${driverCheck.line_id}` : driverCheck.name);
     
     // Multi-day vs single day date formatting
     let dateLine = '';
     if (row.return_date && row.return_date !== row.date) {
-      dateLine = `📅 วันเดินทาง: ${formatThaiDate(row.date)} เวลา ${timeStart} น. ถึง ${formatThaiDate(row.return_date)} เวลา ${timeEnd} น.`;
+      dateLine = `📅 วันเดินทาง: ${formatThaiDateFull(row.date, true)} เวลา ${timeStart} น. ถึง ${formatThaiDateFull(row.return_date, true)} เวลา ${timeEnd} น.`;
     } else {
-      dateLine = `📅 วันเดินทาง: ${formatThaiDate(row.date)}  เวลา : ${timeStart} - ${timeEnd} น.`;
+      dateLine = `📅 วันเดินทาง: ${formatThaiDateFull(row.date, true)}  เวลา : ${timeStart} - ${timeEnd} น.`;
     }
 
-    // Requester phone
-    const cleanReqPhone = (row.requester_phone || '').replace(/\D/g, '');
-    const formattedReqPhone = cleanReqPhone.length === 10 ? cleanReqPhone.replace(/(\d{3})(\d{3})(\d{4})/, '$1-$2-$3') : (cleanReqPhone.length === 9 ? cleanReqPhone.replace(/(\d{2})(\d{3})(\d{4})/, '$1-$2-$3') : (row.requester_phone || ''));
+    // Requester phone (from request or users table)
+    const rawReqPhone = row.requester_phone || (requester && requester.phone) || '';
+    const cleanReqPhone = String(rawReqPhone).replace(/\D/g, '');
+    const formattedReqPhone = cleanReqPhone.length === 10 ? cleanReqPhone.replace(/(\d{3})(\d{3})(\d{4})/, '$1-$2-$3') : (cleanReqPhone.length === 9 ? cleanReqPhone.replace(/(\d{2})(\d{3})(\d{4})/, '$1-$2-$3') : rawReqPhone);
     const reqPhoneStr = formattedReqPhone ? ` (โทร ${formattedReqPhone})` : '';
 
     const _carPlateOnly = (carCheck?.license_plate || carLabel).split(' ')[0];

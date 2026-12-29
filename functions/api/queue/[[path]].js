@@ -3,8 +3,26 @@ import {
   dbAll, dbFirst, dbRun, generateUUID, now, success, error,
   parseBody, requirePermission, extractParam, writeAuditLog,
   sendTelegramMessage, createNotification, notifyAllAdmins,
-  formatQueueLineMessage, sendAdminManualQueueEmail
+  formatQueueLineMessage, sendAdminManualQueueEmail, uploadToR2
 } from '../../_helpers.js';
+
+let _queueColsEnsured = false;
+async function ensureQueueLifecycleColumns(db) {
+  if (_queueColsEnsured) return;
+  const cols = [
+    'ALTER TABLE queue ADD COLUMN driver_confirmed_at TEXT',
+    'ALTER TABLE queue ADD COLUMN driver_confirmed_by TEXT',
+    'ALTER TABLE queue ADD COLUMN arrival_at TEXT',
+    'ALTER TABLE queue ADD COLUMN arrival_photo TEXT',
+    'ALTER TABLE queue ADD COLUMN arrival_lat REAL',
+    'ALTER TABLE queue ADD COLUMN arrival_lng REAL',
+    'ALTER TABLE queue ADD COLUMN arrival_note TEXT'
+  ];
+  for (const sql of cols) {
+    try { await dbRun(db, sql, []); } catch (_) {}
+  }
+  _queueColsEnsured = true;
+}
 
 export async function onRequest(context) {
   try {
@@ -14,6 +32,7 @@ export async function onRequest(context) {
   const method = request.method;
   const user = env.user;
   if (!user) return error('Unauthorized', 401);
+  await ensureQueueLifecycleColumns(env.DB);
 
   // --- GET /api/queue ---
   if (path === '/api/queue' && method === 'GET') {
@@ -139,8 +158,41 @@ export async function onRequest(context) {
     });
   }
 
+  // --- GET /api/queue/arrivals --- รายการเช็กอินถึงปลายทางพร้อมรูปภาพ (สำหรับทีมบริหารยานพาหนะ & รอง ผอ.)
+  if (path === '/api/queue/arrivals' && method === 'GET') {
+    const isPrivileged = ['admin', 'super_admin', 'manager'].includes(user.role)
+      || (typeof user.permissions === 'string' && user.permissions.includes('"queue"'));
+    if (!isPrivileged && user.role !== 'driver') {
+      return error('ไม่มีสิทธิ์เข้าถึงข้อมูลเช็กอินปลายทาง', 403);
+    }
+    const limit = Math.min(200, Math.max(1, parseInt(url.searchParams.get('limit') || '50', 10) || 50));
+    const where = ['q.arrival_at IS NOT NULL'];
+    const params = [];
+    if (user.role === 'driver' && !isPrivileged && user.driver_id) {
+      where.push('(q.driver_id = ? OR q.backup_driver_id = ?)');
+      params.push(user.driver_id, user.driver_id);
+    }
+    const rows = await dbAll(env.DB,
+      `SELECT q.id, q.date, q.return_date, q.time_start, q.time_end, q.destination, q.mission,
+              q.requested_by, q.status, q.driver_confirmed_at,
+              q.arrival_at, q.arrival_photo, q.arrival_lat, q.arrival_lng, q.arrival_note,
+              c.license_plate, c.brand, c.model,
+              d.name AS driver_name, d.phone AS driver_phone,
+              u.display_name AS requester_display_name
+       FROM queue q
+       LEFT JOIN cars c ON q.car_id = c.id
+       LEFT JOIN drivers d ON q.driver_id = d.id
+       LEFT JOIN users u ON q.requester_id = u.id
+       WHERE ${where.join(' AND ')}
+       ORDER BY q.arrival_at DESC
+       LIMIT ?`,
+      [...params, limit]
+    );
+    return success(rows);
+  }
+
   // --- GET /api/queue/:id ---
-  if (path.match(/^\/api\/queue\/[^/]+$/) && !path.includes('/freeze') && !path.includes('/cancel') && !path.includes('/complete') && !path.includes('/rules') && !path.includes('/suggest') && method === 'GET') {
+  if (path.match(/^\/api\/queue\/[^/]+$/) && !path.includes('/freeze') && !path.includes('/cancel') && !path.includes('/complete') && !path.includes('/rules') && !path.includes('/suggest') && !path.includes('/arrivals') && !path.includes('/confirm') && !path.includes('/arrival') && method === 'GET') {
     try { requirePermission(user, 'queue', 'view'); } catch { return error('ไม่มีสิทธิ์', 403); }
     const id = extractParam(path, '/api/queue/');
     const row = await dbFirst(env.DB,
@@ -530,6 +582,120 @@ export async function onRequest(context) {
       [user.id, now(), id]
     );
     return success({ message: 'เริ่มดำเนินการคิว' });
+  }
+
+  // --- PUT /api/queue/:id/confirm --- พนักงานขับรถกดยืนยันรับคิว
+  if (path.match(/^\/api\/queue\/[^/]+\/confirm$/) && method === 'PUT') {
+    const id = path.split('/')[3];
+    const q = await dbFirst(env.DB,
+      `SELECT q.*, c.license_plate, d.name AS driver_name
+       FROM queue q
+       LEFT JOIN cars c ON q.car_id = c.id
+       LEFT JOIN drivers d ON q.driver_id = d.id
+       WHERE q.id = ?`, [id]);
+    if (!q) return error('ไม่พบคิว', 404);
+    if (q.status === 'cancelled' || q.status === 'completed') {
+      return error('ไม่สามารถยืนยันคิวที่ยกเลิกหรือเสร็จสิ้นแล้ว', 400);
+    }
+    const isPrivileged = ['admin', 'super_admin', 'manager'].includes(user.role)
+      || (typeof user.permissions === 'string' && user.permissions.includes('"queue"'));
+    const isAssignedDriver = user.driver_id && (user.driver_id === q.driver_id || user.driver_id === q.backup_driver_id);
+    if (!isPrivileged && !isAssignedDriver) {
+      return error('ไม่มีสิทธิ์ยืนยันรับคิวนี้ (เฉพาะพนักงานขับรถที่ได้รับมอบหมายหรือผู้ดูแลระบบ)', 403);
+    }
+    const ts = now();
+    await dbRun(env.DB,
+      `UPDATE queue SET driver_confirmed_at = ?, driver_confirmed_by = ?, updated_by = ?, updated_at = ? WHERE id = ?`,
+      [ts, user.id, user.id, ts, id]
+    );
+    await writeAuditLog(env.DB, user.id, user.display_name || user.username, 'confirm_queue', 'queue', id,
+      { destination: q.destination, date: q.date, driver: q.driver_name });
+    if (q.requester_id) {
+      await createNotification(env.DB, q.requester_id, 'queue', 'พนักงานขับรถยืนยันรับคิวแล้ว',
+        `${q.driver_name || user.display_name || 'พนักงานขับรถ'} ยืนยันรับคิววันที่ ${q.date} ไป${q.destination || ''} (รถ ${q.license_plate || '-'})`);
+    }
+    await notifyAllAdmins(env.DB, 'queue', 'พนักงานขับรถยืนยันรับคิวแล้ว',
+      `${q.driver_name || user.display_name || 'พนักงานขับรถ'} ยืนยันรับคิววันที่ ${q.date} ไป${q.destination || ''}`);
+    return success({ id, driver_confirmed_at: ts, message: 'ยืนยันรับคิวเรียบร้อยแล้ว' });
+  }
+
+  // --- POST /api/queue/:id/arrival --- พนักงานขับรถเช็กอินถึงปลายทางพร้อมถ่ายรูป
+  if (path.match(/^\/api\/queue\/[^/]+\/arrival$/) && method === 'POST') {
+    const id = path.split('/')[3];
+    const q = await dbFirst(env.DB,
+      `SELECT q.*, c.license_plate, d.name AS driver_name
+       FROM queue q
+       LEFT JOIN cars c ON q.car_id = c.id
+       LEFT JOIN drivers d ON q.driver_id = d.id
+       WHERE q.id = ?`, [id]);
+    if (!q) return error('ไม่พบคิว', 404);
+    if (q.status === 'cancelled') return error('ไม่สามารถบันทึกถึงปลายทางสำหรับคิวที่ยกเลิกแล้ว', 400);
+
+    const isPrivileged = ['admin', 'super_admin', 'manager'].includes(user.role)
+      || (typeof user.permissions === 'string' && user.permissions.includes('"queue"'));
+    const isAssignedDriver = user.driver_id && (user.driver_id === q.driver_id || user.driver_id === q.backup_driver_id);
+    if (!isPrivileged && !isAssignedDriver && user.role !== 'driver') {
+      return error('ไม่มีสิทธิ์บันทึกการถึงปลายทางสำหรับคิวนี้', 403);
+    }
+
+    const body = await parseBody(request);
+    if (!body?.photo_base64) {
+      return error('กรุณาถ่ายรูปหรือแนบรูปภาพเมื่อถึงปลายทาง', 400);
+    }
+    const ts = now();
+    let photoUrl = '';
+    if (env.STORAGE) {
+      const mimeMatch = String(body.photo_base64).match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,/);
+      const mime = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+      const ext = mime.includes('png') ? 'png' : (mime.includes('webp') ? 'webp' : 'jpg');
+      photoUrl = await uploadToR2(env, body.photo_base64, `arrival_${id}.${ext}`, 'ARRIVALS', mime);
+    }
+    if (!photoUrl) {
+      // Fallback for local dev without R2 binding (only accept reasonably sized data URLs)
+      const rawStr = String(body.photo_base64);
+      photoUrl = rawStr.length <= 600000 ? rawStr : '';
+    }
+    const lat = (body.lat !== undefined && body.lat !== null && body.lat !== '') ? parseFloat(body.lat) : null;
+    const lng = (body.lng !== undefined && body.lng !== null && body.lng !== '') ? parseFloat(body.lng) : null;
+    const note = String(body.note || '').trim();
+    const nextStatus = q.status === 'scheduled' ? 'ongoing' : q.status;
+
+    await dbRun(env.DB,
+      `UPDATE queue
+       SET arrival_at = ?, arrival_photo = ?, arrival_lat = ?, arrival_lng = ?, arrival_note = ?,
+           status = ?, updated_by = ?, updated_at = ?
+       WHERE id = ?`,
+      [ts, photoUrl, isNaN(lat) ? null : lat, isNaN(lng) ? null : lng, note, nextStatus, user.id, ts, id]
+    );
+    await writeAuditLog(env.DB, user.id, user.display_name || user.username, 'queue_arrival_checkin', 'queue', id,
+      { destination: q.destination, arrival_at: ts, lat, lng, note });
+
+    const timeHHMM = ts.length >= 16 ? ts.substring(11, 16) : '';
+    const msg = `รถ ${q.license_plate || '-'} (${q.driver_name || user.display_name || '-'}) ถึงปลายทาง "${q.destination || '-'}" แล้ว เวลา ${timeHHMM} น.${note ? ' — ' + note : ''}`;
+
+    // Notify vehicle management team + Deputy Directors (managers) + admins
+    const viewers = await dbAll(env.DB,
+      `SELECT id FROM users WHERE active = 1 AND (role IN ('admin','super_admin','manager') OR permissions LIKE '%"queue"%')`
+    );
+    const notified = new Set();
+    for (const v of viewers) {
+      if (v.id === user.id || notified.has(v.id)) continue;
+      notified.add(v.id);
+      await createNotification(env.DB, v.id, 'arrival', '📸 ถึงปลายทางแล้ว', msg);
+    }
+    if (q.requester_id && !notified.has(q.requester_id) && q.requester_id !== user.id) {
+      await createNotification(env.DB, q.requester_id, 'arrival', '📸 รถถึงปลายทางแล้ว', msg);
+    }
+
+    return success({
+      id,
+      arrival_at: ts,
+      arrival_photo: photoUrl,
+      arrival_lat: isNaN(lat) ? null : lat,
+      arrival_lng: isNaN(lng) ? null : lng,
+      arrival_note: note,
+      message: 'บันทึกภาพถึงปลายทางเรียบร้อยแล้ว'
+    }, 201);
   }
 
   // --- POST /api/queue/:id/evaluate --- ผู้ขอใช้รถกรอกประเมินหลังเดินทาง

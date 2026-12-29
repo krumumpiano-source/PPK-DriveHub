@@ -1097,41 +1097,81 @@
               apiCall('getQueue',{date_from:today,date_to:today,driver_id:driverId}),
               apiCall('getQueue',{date_from:today,date_to:next7,driver_id:driverId})
             ]);
-            var todayList=(qToday&&qToday.success&&Array.isArray(qToday.data))?qToday.data.filter(function(q){return(q.date||q.departure_date)===today&&q.driver_id===driverId}):[];
-            var upList=(qUpcoming&&qUpcoming.success&&Array.isArray(qUpcoming.data))?qUpcoming.data.filter(function(q){return q.driver_id===driverId&&(q.date||q.departure_date)>today}):[];
+            var todayList=(qToday&&qToday.success&&Array.isArray(qToday.data))?qToday.data.filter(function(q){return q.status!=='cancelled'&&(q.driver_id===driverId||q.backup_driver_id===driverId)}):[];
+            var upList=(qUpcoming&&qUpcoming.success&&Array.isArray(qUpcoming.data))?qUpcoming.data.filter(function(q){return q.status!=='cancelled'&&(q.driver_id===driverId||q.backup_driver_id===driverId)&&(q.date||q.departure_date)>today}):[];
 
             var kpiH=_kpi(todayList.length,'เที่ยววันนี้','');
             kpiH+=_kpi(upList.length,'เที่ยวที่จะถึง','7 วันข้างหน้า');
             document.getElementById('driverKpi').innerHTML=kpiH;
 
-            // Today's queue
+            function _fmtTimeShort(ts){ return (ts && ts.length >= 16) ? ts.substring(11,16) : ''; }
+
+            // Today's queue — full driver workflow (Confirm → Departure → Arrival Photo → Return)
             if(todayList.length===0){
               document.getElementById('driverTodayQueue').innerHTML='<p style="color:var(--color-text-muted);text-align:center;padding:20px">ไม่มีคิววันนี้</p>';
             }else{
               var h='';todayList.forEach(function(q){
                 var time=(q.time_start||q.departure_time||'--:--')+' - '+(q.time_end||q.return_time||'--:--');
-                h+='<div style="background:var(--color-bg-light);padding:12px;border-radius:var(--radius-md);margin-bottom:8px;border: 1px solid var(--color-primary);">';
-                h+='<strong>'+time+'</strong><br>';
-                h+='<span style="color:var(--color-text-muted)">'+((q.destination||q.mission||'-'))+'</span>';
-                if(q.license_plate)h+='<br><span style="font-size:.85rem">🚗 '+q.license_plate+'</span>';
+                var statusLabel = q.status==='completed' ? '✅ เสร็จสิ้น' : (q.status==='ongoing' ? '🚗 กำลังเดินทาง' : '📅 รอออกเดินทาง');
+                var statusBg = q.status==='completed' ? '#dcfce7;color:#166534' : (q.status==='ongoing' ? '#dbeafe;color:#1e40af' : '#fef3c7;color:#92400e');
+                h+='<div style="background:var(--color-bg-light);padding:14px;border-radius:var(--radius-md);margin-bottom:10px;border:1.5px solid var(--color-primary);">';
+                h+='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">';
+                h+='<strong>⏰ '+time+'</strong>';
+                h+='<span style="font-size:.76rem;font-weight:700;padding:3px 9px;border-radius:999px;background:'+statusBg+';">'+statusLabel+'</span>';
+                h+='</div>';
+                h+='<div style="font-weight:600;margin-bottom:4px;">📍 '+(q.destination||q.mission||'-')+'</div>';
+                h+='<div style="font-size:.84rem;color:var(--color-text-muted);margin-bottom:8px;">';
+                if(q.license_plate) h+='🚗 '+q.license_plate+' &nbsp;';
+                if(q.requested_by||q.requester_display_name) h+='👤 ผู้ขอ: '+(q.requested_by||q.requester_display_name);
+                h+='</div>';
+                // Badges for confirm & arrival
+                h+='<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">';
+                if(q.driver_confirmed_at){
+                  h+='<span style="font-size:.76rem;font-weight:600;padding:2px 8px;border-radius:999px;background:#dcfce7;color:#166534;">✅ ยืนยันรับคิวแล้ว ('+_fmtTimeShort(q.driver_confirmed_at)+' น.)</span>';
+                }
+                if(q.arrival_at){
+                  h+='<span style="font-size:.76rem;font-weight:600;padding:2px 8px;border-radius:999px;background:#e0f2fe;color:#0369a1;">📸 ถึงปลายทางแล้ว ('+_fmtTimeShort(q.arrival_at)+' น.)</span>';
+                }
+                h+='</div>';
+                // Action buttons
+                if(q.status!=='completed'){
+                  h+='<div style="display:flex;flex-wrap:wrap;gap:6px;">';
+                  if(!q.driver_confirmed_at){
+                    h+='<button type="button" class="btn btn-sm btn-primary" onclick="driverConfirmQueue(\''+q.id+'\',this)">✅ ยืนยันรับคิว</button>';
+                  }
+                  if(q.status==='scheduled'){
+                    h+='<a class="btn btn-sm btn-secondary" href="qr-usage-record.html?type=departure&car_id='+encodeURIComponent(q.car_id||'')+'&queue_id='+encodeURIComponent(q.id)+'">🚗 บันทึกออกเดินทาง</a>';
+                  }
+                  h+='<button type="button" class="btn btn-sm" style="background:#0284c7;color:#fff;border:none;" onclick="openArrivalModal(\''+q.id+'\',\''+String(q.destination||'').replace(/'/g,"\\'")+'\')">📸 '+(q.arrival_at?'อัปเดตรูปปลายทาง':'ถึงปลายทาง (ถ่ายรูป)')+'</button>';
+                  if(q.status==='ongoing'){
+                    h+='<a class="btn btn-sm" style="background:#16a34a;color:#fff;border:none;" href="qr-usage-record.html?type=return&car_id='+encodeURIComponent(q.car_id||'')+'&queue_id='+encodeURIComponent(q.id)+'">🏁 บันทึกกลับโรงเรียน</a>';
+                  }
+                  h+='</div>';
+                }
                 h+='</div>';
               });
               document.getElementById('driverTodayQueue').innerHTML=h;
             }
 
-            // Upcoming
+            // Upcoming (allow early confirmation!)
             if(upList.length===0){
               document.getElementById('driverUpcomingQueue').innerHTML='<p style="color:var(--color-text-muted);text-align:center;padding:20px">ไม่มีคิวที่จะถึง</p>';
             }else{
               var h2='';upList.slice(0,10).forEach(function(q){
                 var d=q.date||q.departure_date||'';
-                h2+='<div style="display:flex;justify-content:space-between;padding:8px 12px;border-bottom:1px solid var(--color-border);font-size:.9rem">';
-                h2+='<span>'+d+'</span>';
-                h2+='<span>'+(q.destination||q.mission||'-')+'</span>';
+                var dLabel = (typeof formatDateThai === 'function') ? formatDateThai(d) : d;
+                h2+='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid var(--color-border);font-size:.9rem">';
+                h2+='<div><strong>'+dLabel+'</strong> ('+(q.time_start||'--:--')+')<br><span style="color:var(--color-text-muted);font-size:.84rem;">📍 '+(q.destination||q.mission||'-')+(q.license_plate?' · 🚗 '+q.license_plate:'')+'</span></div>';
+                if(q.driver_confirmed_at){
+                  h2+='<span style="font-size:.76rem;font-weight:700;padding:3px 9px;border-radius:999px;background:#dcfce7;color:#166534;">✅ ยืนยันแล้ว</span>';
+                }else{
+                  h2+='<button type="button" class="btn btn-sm btn-primary" onclick="driverConfirmQueue(\''+q.id+'\',this)">✅ ยืนยันรับคิว</button>';
+                }
                 h2+='</div>';
               });
               document.getElementById('driverUpcomingQueue').innerHTML=h2;
             }
+            window._lastDriverUser = user;
             document.getElementById('driverDashboard').style.display='block';
           }catch(e){
             console.error(e);
@@ -1141,6 +1181,129 @@
             document.getElementById('driverDashboard').style.display='block';
           }
           finally{document.getElementById('loading').style.display='none'}
+        }
+
+        async function driverConfirmQueue(queueId, btn){
+          if(btn){ btn.disabled=true; btn.textContent='⏳ กำลังยืนยัน...'; }
+          try{
+            var res = await API.put('/api/queue/' + encodeURIComponent(queueId) + '/confirm', {});
+            if(res && res.success){
+              if(typeof showAlert==='function') showAlert('✅ ยืนยันรับคิวเรียบร้อยแล้ว แจ้งเตือนผู้ขอใช้รถและผู้จัดคิวแล้ว', 'success');
+              if(window._lastDriverUser) loadDriverDashboard(window._lastDriverUser);
+            }else{
+              alert((res && res.error) || 'ยืนยันไม่สำเร็จ');
+              if(btn){ btn.disabled=false; btn.textContent='✅ ยืนยันรับคิว'; }
+            }
+          }catch(err){
+            alert('เกิดข้อผิดพลาด: ' + err.message);
+            if(btn){ btn.disabled=false; btn.textContent='✅ ยืนยันรับคิว'; }
+          }
+        }
+
+        var _arrivalState = { queueId: null, photoBase64: '', lat: null, lng: null };
+        function _ensureArrivalModal(){
+          if(document.getElementById('driverArrivalModal')) return;
+          var m = document.createElement('div');
+          m.id = 'driverArrivalModal';
+          m.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:9999;align-items:center;justify-content:center;padding:16px;';
+          m.innerHTML = '<div style="background:#fff;border-radius:16px;max-width:440px;width:100%;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.25);">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">' +
+              '<h3 style="margin:0;font-size:1.1rem;color:#0369a1;">📸 เช็กอินถึงปลายทาง</h3>' +
+              '<button type="button" onclick="closeArrivalModal()" style="border:none;background:none;font-size:1.3rem;cursor:pointer;">✕</button>' +
+            '</div>' +
+            '<div id="arrivalDestLabel" style="font-size:.9rem;font-weight:600;margin-bottom:10px;color:#334155;"></div>' +
+            '<label style="display:block;border:2px dashed #93c5fd;border-radius:12px;padding:16px;text-align:center;cursor:pointer;background:#f0f9ff;margin-bottom:10px;">' +
+              '<input type="file" id="arrivalPhotoInput" accept="image/*" capture="environment" style="display:none;" onchange="handleArrivalPhotoSelect(this)">' +
+              '<div id="arrivalPhotoPlaceholder" style="color:#0369a1;font-weight:600;">📷 แตะเพื่อถ่ายรูปปลายทาง / เลือกรูป</div>' +
+              '<img id="arrivalPhotoPreview" style="display:none;max-width:100%;max-height:220px;border-radius:10px;margin:0 auto;">' +
+            '</label>' +
+            '<div id="arrivalGpsStatus" style="font-size:.8rem;color:#64748b;margin-bottom:8px;">📍 กำลังดึงพิกัด GPS...</div>' +
+            '<input type="text" id="arrivalNoteInput" class="form-control" placeholder="หมายเหตุเพิ่มเติม (ไม่บังคับ) เช่น ถึงจุดหมายเรียบร้อย" style="width:100%;margin-bottom:12px;">' +
+            '<div style="display:flex;gap:8px;justify-content:flex-end;">' +
+              '<button type="button" class="btn btn-secondary" onclick="closeArrivalModal()">ยกเลิก</button>' +
+              '<button type="button" class="btn btn-primary" id="btnSubmitArrival" onclick="submitArrivalCheckin()">📤 ส่งรูปถึงปลายทาง</button>' +
+            '</div>' +
+          '</div>';
+          document.body.appendChild(m);
+        }
+
+        function openArrivalModal(queueId, dest){
+          _ensureArrivalModal();
+          _arrivalState = { queueId: queueId, photoBase64: '', lat: null, lng: null };
+          document.getElementById('arrivalDestLabel').textContent = '📍 ปลายทาง: ' + (dest || '-');
+          document.getElementById('arrivalPhotoInput').value = '';
+          document.getElementById('arrivalPhotoPreview').style.display = 'none';
+          document.getElementById('arrivalPhotoPlaceholder').style.display = 'block';
+          document.getElementById('arrivalNoteInput').value = '';
+          document.getElementById('arrivalGpsStatus').textContent = '📍 กำลังดึงพิกัด GPS...';
+          document.getElementById('driverArrivalModal').style.display = 'flex';
+          if(navigator.geolocation){
+            navigator.geolocation.getCurrentPosition(function(pos){
+              _arrivalState.lat = Number(pos.coords.latitude.toFixed(6));
+              _arrivalState.lng = Number(pos.coords.longitude.toFixed(6));
+              var el = document.getElementById('arrivalGpsStatus');
+              if(el) el.textContent = '📍 พิกัด GPS: ' + _arrivalState.lat + ', ' + _arrivalState.lng;
+            }, function(){
+              var el = document.getElementById('arrivalGpsStatus');
+              if(el) el.textContent = '📍 ไม่สามารถดึงพิกัด GPS ได้ (ยังส่งรูปได้ตามปกติ)';
+            }, { enableHighAccuracy: true, timeout: 8000 });
+          }
+        }
+
+        function closeArrivalModal(){
+          var m = document.getElementById('driverArrivalModal');
+          if(m) m.style.display = 'none';
+        }
+
+        function handleArrivalPhotoSelect(input){
+          var file = input.files && input.files[0];
+          if(!file) return;
+          var reader = new FileReader();
+          reader.onload = function(ev){
+            var img = new Image();
+            img.onload = function(){
+              var maxW = 1024, w = img.width, h = img.height;
+              if(w > maxW){ h = Math.round(h * maxW / w); w = maxW; }
+              var c = document.createElement('canvas');
+              c.width = w; c.height = h;
+              c.getContext('2d').drawImage(img, 0, 0, w, h);
+              _arrivalState.photoBase64 = c.toDataURL('image/jpeg', 0.78);
+              var prev = document.getElementById('arrivalPhotoPreview');
+              prev.src = _arrivalState.photoBase64;
+              prev.style.display = 'block';
+              document.getElementById('arrivalPhotoPlaceholder').style.display = 'none';
+            };
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+        }
+
+        async function submitArrivalCheckin(){
+          if(!_arrivalState.photoBase64){
+            alert('กรุณาถ่ายรูปหรือเลือกรูปภาพเมื่อถึงปลายทาง');
+            return;
+          }
+          var btn = document.getElementById('btnSubmitArrival');
+          btn.disabled = true; btn.textContent = '⏳ กำลังส่ง...';
+          try{
+            var res = await API.post('/api/queue/' + encodeURIComponent(_arrivalState.queueId) + '/arrival', {
+              photo_base64: _arrivalState.photoBase64,
+              lat: _arrivalState.lat,
+              lng: _arrivalState.lng,
+              note: document.getElementById('arrivalNoteInput').value.trim()
+            });
+            if(res && res.success){
+              closeArrivalModal();
+              if(typeof showAlert==='function') showAlert('📸 บันทึกภาพถึงปลายทางเรียบร้อย แจ้งเตือนทีมบริหารยานพาหนะและรองผู้อำนวยการแล้ว', 'success');
+              if(window._lastDriverUser) loadDriverDashboard(window._lastDriverUser);
+            }else{
+              alert((res && res.error) || 'ส่งไม่สำเร็จ');
+            }
+          }catch(err){
+            alert('เกิดข้อผิดพลาด: ' + err.message);
+          }finally{
+            btn.disabled = false; btn.textContent = '📤 ส่งรูปถึงปลายทาง';
+          }
         }
 
         async function loadFuelDashboard(){
@@ -1715,7 +1878,7 @@
           var y = parseInt(parts[0]) + 543;
           var m = parseInt(parts[1]) - 1;
           var d = parseInt(parts[2]);
-          var mNames = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+          var mNames = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
           return d + ' ' + mNames[m] + ' ' + y;
         }
 

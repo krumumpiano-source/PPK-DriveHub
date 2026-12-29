@@ -290,7 +290,7 @@
             if(!dateStr) return '';
             const d = new Date(dateStr);
             if(isNaN(d.getTime())) return dateStr;
-            let res = d.toLocaleDateString('th-TH', { year: '2-digit', month: 'short', day: 'numeric' });
+            let res = d.toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' });
             if (showTime) res += ' ' + d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
             return res;
         }

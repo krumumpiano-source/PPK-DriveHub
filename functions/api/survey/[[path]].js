@@ -41,65 +41,168 @@ export async function onRequest(context) {
       return success(drivers);
   }
 
-  // --- GET /api/survey/info or /api/survey/car-info --- PUBLIC (สำหรับ QR survey page หรือส่งลิงก์ตรง)
+  // --- GET /api/survey/info or /api/survey/car-info --- PUBLIC (รองรับ queue_id, car_id, driver_id และผูกข้อมูลอัตโนมัติ)
   if ((path === '/api/survey/info' || path === '/api/survey/car-info') && method === 'GET') {
+    const queueIdParam = url.searchParams.get('queue_id');
     const carId = url.searchParams.get('car_id');
     const driverId = url.searchParams.get('driver_id');
-    
+
+    if (queueIdParam) {
+      const q = await dbFirst(env.DB,
+        `SELECT q.id AS queue_id, q.car_id, q.driver_id, q.requested_by, q.requester_id,
+                q.destination, q.date, q.time_start, q.time_end, q.status,
+                c.license_plate, c.brand, c.model,
+                d.name AS driver_name,
+                u.display_name AS requester_display_name
+         FROM queue q
+         LEFT JOIN cars c ON q.car_id = c.id
+         LEFT JOIN drivers d ON q.driver_id = d.id
+         LEFT JOIN users u ON q.requester_id = u.id
+         WHERE q.id = ?`, [queueIdParam]);
+      if (!q) return error('ไม่พบข้อมูลคิวการเดินทาง', 404);
+      const existing = await dbFirst(env.DB, `SELECT id FROM survey_responses WHERE queue_id = ? LIMIT 1`, [q.queue_id]);
+      return success({
+        queue_id: q.queue_id,
+        car_id: q.car_id,
+        id: q.car_id,
+        license_plate: q.license_plate || '',
+        brand: q.brand || '',
+        model: q.model || '',
+        driver_id: q.driver_id || null,
+        driver_name: q.driver_name || null,
+        requester_name: q.requested_by || q.requester_display_name || '',
+        destination: q.destination || '',
+        date: q.date || '',
+        already_evaluated: !!existing
+      });
+    }
+
     if (driverId) {
-        // Fetch driver info and their most recent car
         const driver = await dbFirst(env.DB, `SELECT id, name FROM drivers WHERE id = ?`, [driverId]);
         if (!driver) return error('ไม่พบพนักงานขับรถ', 404);
-        
-        const recentQueue = await dbFirst(env.DB, `SELECT car_id FROM queue WHERE driver_id = ? ORDER BY date DESC, time_start DESC LIMIT 1`, [driverId]);
+
+        const recentQueue = await dbFirst(env.DB,
+          `SELECT q.id AS queue_id, q.car_id, q.requested_by, q.destination, q.date,
+                  u.display_name AS requester_display_name
+           FROM queue q
+           LEFT JOIN users u ON q.requester_id = u.id
+           WHERE q.driver_id = ? AND q.status IN ('ongoing','completed','scheduled')
+           ORDER BY CASE WHEN q.status = 'ongoing' THEN 0 WHEN q.status = 'completed' THEN 1 ELSE 2 END,
+                    q.date DESC, q.time_start DESC LIMIT 1`, [driverId]);
         let car = null;
-        if (recentQueue) {
+        if (recentQueue?.car_id) {
             car = await dbFirst(env.DB, `SELECT id, license_plate, brand, model FROM cars WHERE id = ?`, [recentQueue.car_id]);
         }
         if (!car) {
             car = await dbFirst(env.DB, `SELECT id, license_plate, brand, model FROM cars WHERE status = 'active' LIMIT 1`);
         }
-        return success({ driver_id: driver.id, driver_name: driver.name, car_id: car?.id, ...car });
+        const existing = recentQueue?.queue_id
+          ? await dbFirst(env.DB, `SELECT id FROM survey_responses WHERE queue_id = ? LIMIT 1`, [recentQueue.queue_id])
+          : null;
+        return success({
+          driver_id: driver.id,
+          driver_name: driver.name,
+          car_id: car?.id || null,
+          ...car,
+          queue_id: recentQueue?.queue_id || null,
+          requester_name: recentQueue?.requested_by || recentQueue?.requester_display_name || '',
+          destination: recentQueue?.destination || '',
+          date: recentQueue?.date || '',
+          already_evaluated: !!existing
+        });
     }
 
-    if (!carId) return error('กรุณาระบุ car_id หรือ driver_id');
+    if (!carId) return error('กรุณาระบุ car_id, driver_id หรือ queue_id');
     const car = await dbFirst(env.DB,
       `SELECT id, license_plate, brand, model FROM cars WHERE id = ? OR license_plate = ?`, [carId, carId]);
     if (!car) return error('ไม่พบรถ', 404);
     const latestQueue = await dbFirst(env.DB,
-      `SELECT driver_id FROM queue WHERE car_id = ? AND status IN ('ongoing','completed','scheduled')
-       ORDER BY date DESC, time_start DESC LIMIT 1`, [car.id]);
-       
-    let driverName = null;
-    if (latestQueue?.driver_id) {
-        const d = await dbFirst(env.DB, `SELECT name FROM drivers WHERE id = ?`, [latestQueue.driver_id]);
-        driverName = d?.name;
-    }
-    return success({ ...car, car_id: car.id, driver_id: latestQueue?.driver_id || null, driver_name: driverName });
+      `SELECT q.id AS queue_id, q.driver_id, q.requested_by, q.destination, q.date,
+              d.name AS driver_name, u.display_name AS requester_display_name
+       FROM queue q
+       LEFT JOIN drivers d ON q.driver_id = d.id
+       LEFT JOIN users u ON q.requester_id = u.id
+       WHERE q.car_id = ? AND q.status IN ('ongoing','completed','scheduled')
+       ORDER BY CASE WHEN q.status = 'ongoing' THEN 0 WHEN q.status = 'completed' THEN 1 ELSE 2 END,
+                q.date DESC, q.time_start DESC LIMIT 1`, [car.id]);
+
+    const existing = latestQueue?.queue_id
+      ? await dbFirst(env.DB, `SELECT id FROM survey_responses WHERE queue_id = ? LIMIT 1`, [latestQueue.queue_id])
+      : null;
+
+    return success({
+      ...car,
+      car_id: car.id,
+      queue_id: latestQueue?.queue_id || null,
+      driver_id: latestQueue?.driver_id || null,
+      driver_name: latestQueue?.driver_name || null,
+      requester_name: latestQueue?.requested_by || latestQueue?.requester_display_name || '',
+      destination: latestQueue?.destination || '',
+      date: latestQueue?.date || '',
+      already_evaluated: !!existing
+    });
   }
 
-  // --- POST /api/survey/submit --- PUBLIC (ไม่ต้อง login)
+  // --- POST /api/survey/submit --- PUBLIC (ไม่ต้อง login, ผูก queue_id + driver_id + car_id + requester อัตโนมัติ)
   if (path === '/api/survey/submit' && method === 'POST') {
     const body = await parseBody(request);
-    if (!body?.car_id && !body?.driver_id) return error('กรุณาระบุรถหรือพนักงานที่ต้องการประเมิน');
-    
-    // Ensure we have a car_id to satisfy DB constraints
-    if (!body.car_id) {
-        const fbCar = await dbFirst(env.DB, `SELECT id FROM cars WHERE status = 'active' LIMIT 1`);
-        body.car_id = fbCar?.id || 'NO_CAR_ID';
+    if (!body?.car_id && !body?.driver_id && !body?.queue_id) {
+      return error('กรุณาระบุรถ พนักงานขับรถ หรือคิวการเดินทางที่ต้องการประเมิน');
     }
-    // ค้นหาพนักงานขับรถจากคิวล่าสุดของรถคันนี้
+
+    let carId = body.car_id || null;
     let driverId = body.driver_id || null;
     let queueId = body.queue_id || null;
-    if (!driverId) {
-      const latestQueue = await dbFirst(env.DB,
-        `SELECT id, driver_id FROM queue WHERE car_id = ? AND status IN ('ongoing','completed','scheduled')
-         ORDER BY date DESC, time_start DESC LIMIT 1`, [body.car_id]);
-      if (latestQueue) {
-        driverId = latestQueue.driver_id;
-        queueId = queueId || latestQueue.id;
+    let autoRequesterName = '';
+
+    // 1. If queue_id is provided, resolve car_id, driver_id, requester_name directly from queue
+    if (queueId) {
+      const qRow = await dbFirst(env.DB,
+        `SELECT q.id, q.car_id, q.driver_id, q.requested_by, u.display_name AS requester_display_name
+         FROM queue q LEFT JOIN users u ON q.requester_id = u.id WHERE q.id = ?`, [queueId]);
+      if (qRow) {
+        carId = carId || qRow.car_id;
+        driverId = driverId || qRow.driver_id;
+        autoRequesterName = qRow.requested_by || qRow.requester_display_name || '';
       }
     }
+
+    // 2. If queue_id is still missing, resolve from car_id or driver_id latest trip
+    if (!queueId && (carId || driverId)) {
+      const latestQueue = carId
+        ? await dbFirst(env.DB,
+            `SELECT q.id, q.car_id, q.driver_id, q.requested_by, u.display_name AS requester_display_name
+             FROM queue q LEFT JOIN users u ON q.requester_id = u.id
+             WHERE q.car_id = ? AND q.status IN ('ongoing','completed','scheduled')
+             ORDER BY CASE WHEN q.status = 'ongoing' THEN 0 WHEN q.status = 'completed' THEN 1 ELSE 2 END,
+                      q.date DESC, q.time_start DESC LIMIT 1`, [carId])
+        : await dbFirst(env.DB,
+            `SELECT q.id, q.car_id, q.driver_id, q.requested_by, u.display_name AS requester_display_name
+             FROM queue q LEFT JOIN users u ON q.requester_id = u.id
+             WHERE q.driver_id = ? AND q.status IN ('ongoing','completed','scheduled')
+             ORDER BY CASE WHEN q.status = 'ongoing' THEN 0 WHEN q.status = 'completed' THEN 1 ELSE 2 END,
+                      q.date DESC, q.time_start DESC LIMIT 1`, [driverId]);
+      if (latestQueue) {
+        queueId = latestQueue.id;
+        carId = carId || latestQueue.car_id;
+        driverId = driverId || latestQueue.driver_id;
+        autoRequesterName = latestQueue.requested_by || latestQueue.requester_display_name || '';
+      }
+    }
+
+    if (queueId) {
+      const dup = await dbFirst(env.DB, `SELECT id FROM survey_responses WHERE queue_id = ? LIMIT 1`, [queueId]);
+      if (dup) {
+        return error('คิวการเดินทางนี้ได้รับการประเมินเรียบร้อยแล้ว', 400);
+      }
+    }
+
+    if (!carId) {
+      const fbCar = await dbFirst(env.DB, `SELECT id FROM cars WHERE status = 'active' LIMIT 1`);
+      carId = fbCar?.id || 'NO_CAR_ID';
+    }
+
+    const respondentName = (body.respondent_name && String(body.respondent_name).trim()) || autoRequesterName || '';
     const id = generateUUID();
     const createdAt = now();
     await dbRun(env.DB,
@@ -108,16 +211,16 @@ export async function onRequest(context) {
         cleanliness_score, appearance_score, overall_score,
         comment, respondent_name, ip_address, user_agent, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [id, body.car_id, queueId, driverId,
+      [id, carId, queueId, driverId,
        body.politeness_score || null, body.safety_score || null,
        body.punctuality_score || null, body.cleanliness_score || null,
        body.appearance_score || null, body.overall_score || null,
-       body.comment || '', body.respondent_name || '',
+       body.comment || '', respondentName,
        request.headers.get('CF-Connecting-IP') || request.headers.get('x-real-ip') || '',
        request.headers.get('User-Agent') || '',
        createdAt]
     );
-    return success({ id, message: 'ขอบคุณสำหรับการประเมิน' }, 201);
+    return success({ id, queue_id: queueId, car_id: carId, driver_id: driverId, respondent_name: respondentName, message: 'ขอบคุณสำหรับการประเมิน' }, 201);
   }
 
   // ต่อจากนี้ต้อง login

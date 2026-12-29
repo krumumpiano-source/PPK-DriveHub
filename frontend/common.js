@@ -440,7 +440,7 @@ function renderNavigation() {
     // ── 7. ผู้ดูแลระบบ ──
     if (hasPermission(['admin', 'super_admin'])) {
         nav += _sidebarGroupBegin('admin', 'ผู้ดูแลระบบ', 'shield');
-        
+
         nav += '<div class="sidebar-sub-label">ผู้ใช้งาน</div>';
         nav += _sidebarItem('user-management.html', 'user-management', 'users', 'จัดการผู้ใช้');
 
@@ -1273,7 +1273,7 @@ function _formatAuditTime(ts) {
     try {
         var d = new Date(ts);
         if (isNaN(d.getTime())) return ts;
-        var months = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+        var months = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
         var pad = function(n) { return n < 10 ? '0' + n : '' + n; };
         return d.getDate() + ' ' + months[d.getMonth()] + ' ' + (d.getFullYear() + 543) +
             ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
@@ -1404,6 +1404,14 @@ function _patchBEYear(fpInstance) {
 
 function initThaiDatePicker(selector, options) {
     if (typeof flatpickr === 'undefined') return null;
+    var userOpts = Object.assign({}, options || {});
+    function _mergeHook(baseFn, userFn) {
+        if (!userFn) return baseFn;
+        var fns = [baseFn];
+        if (Array.isArray(userFn)) fns = fns.concat(userFn);
+        else if (typeof userFn === 'function') fns.push(userFn);
+        return fns;
+    }
     var baseOpts = {
         dateFormat: 'Y-m-d',
         allowInput: false,
@@ -1432,29 +1440,329 @@ function initThaiDatePicker(selector, options) {
                 if (!isNaN(day) && month >= 0 && !isNaN(yr)) return new Date(yr, month, day);
             }
             return null;
-        },
-        onReady: function(selDates, dStr, inst) { _patchBEYear(inst); _attachScrollClose(inst); },
-        onMonthChange: function(selDates, dStr, inst) { _patchBEYear(inst); },
-        onYearChange: function(selDates, dStr, inst) { _patchBEYear(inst); },
-        onOpen: function(selDates, dStr, inst) { _patchBEYear(inst); _attachScrollClose(inst); }
+        }
     };
-    return flatpickr(selector, Object.assign(baseOpts, options || {}));
+    var merged = Object.assign(baseOpts, userOpts);
+    merged.onReady = _mergeHook(function(selDates, dStr, inst) { _patchBEYear(inst); _attachScrollClose(inst); }, userOpts.onReady);
+    merged.onMonthChange = _mergeHook(function(selDates, dStr, inst) { _patchBEYear(inst); }, userOpts.onMonthChange);
+    merged.onYearChange = _mergeHook(function(selDates, dStr, inst) { _patchBEYear(inst); }, userOpts.onYearChange);
+    merged.onOpen = _mergeHook(function(selDates, dStr, inst) { _patchBEYear(inst); _attachScrollClose(inst); }, userOpts.onOpen);
+    return flatpickr(selector, merged);
 }
 
+function _ensureTimePickerStyles() {
+    if (document.getElementById('ppk-timepicker-styles')) return;
+    var style = document.createElement('style');
+    style.id = 'ppk-timepicker-styles';
+    style.textContent = [
+        '.ppk-tp-popover{position:fixed;z-index:99999;width:276px;max-width:calc(100vw - 16px);background:#fff;border:1px solid var(--color-border,#dbe3ec);border-radius:14px;box-shadow:0 14px 36px rgba(15,23,42,.18);padding:10px;font-family:inherit;color:var(--color-text,#0f172a);user-select:none;box-sizing:border-box;}',
+        '.ppk-tp-popover *{box-sizing:border-box;}',
+        '.ppk-tp-section-label{font-size:0.72rem;font-weight:700;color:var(--color-text-muted,#64748b);margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;}',
+        '.ppk-tp-presets{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:10px;}',
+        '.ppk-tp-preset{height:32px;border:1px solid var(--color-border,#dbe3ec);border-radius:8px;background:#f8fafc;color:var(--color-text,#1e293b);font-family:inherit;font-size:0.82rem;font-weight:600;cursor:pointer;transition:background .12s,border-color .12s,color .12s;}',
+        '.ppk-tp-preset:hover{background:var(--color-primary-bg,#e0f2fe);border-color:var(--color-primary,#0284c7);color:var(--color-primary-dark,#0369a1);}',
+        '.ppk-tp-preset.active{background:var(--color-primary,#0284c7);border-color:var(--color-primary,#0284c7);color:#fff;}',
+        '.ppk-tp-cols{display:grid;grid-template-columns:1fr 1fr;gap:8px;border-top:1px solid var(--color-border-light,#f1f5f9);padding-top:8px;}',
+        '.ppk-tp-col-title{text-align:center;font-size:0.74rem;font-weight:700;color:var(--color-text-muted,#64748b);margin-bottom:4px;}',
+        '.ppk-tp-list{max-height:176px;overflow-y:auto;-webkit-overflow-scrolling:touch;display:grid;grid-template-columns:repeat(2,1fr);gap:4px;padding:2px;border:1px solid var(--color-border-light,#eef2f6);border-radius:10px;background:#f8fafc;}',
+        '.ppk-tp-item{height:32px;border:none;border-radius:7px;background:transparent;color:var(--color-text,#1e293b);font-family:inherit;font-size:0.86rem;font-weight:600;cursor:pointer;transition:background .1s,color .1s;}',
+        '.ppk-tp-item:hover{background:var(--color-primary-bg,#e0f2fe);color:var(--color-primary-dark,#0369a1);}',
+        '.ppk-tp-item.active{background:var(--color-primary,#0284c7);color:#fff;}',
+        '.ppk-tp-footer{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:9px;padding-top:8px;border-top:1px solid var(--color-border-light,#f1f5f9);}',
+        '.ppk-tp-btn{height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--color-border,#dbe3ec);background:#fff;color:var(--color-text,#334155);font-family:inherit;font-size:0.8rem;font-weight:600;cursor:pointer;}',
+        '.ppk-tp-btn:hover{background:#f1f5f9;}',
+        '.ppk-tp-btn-primary{background:var(--color-primary,#0284c7);border-color:var(--color-primary,#0284c7);color:#fff;}',
+        '.ppk-tp-btn-primary:hover{filter:brightness(.95);background:var(--color-primary,#0284c7);}'
+    ].join('');
+    document.head.appendChild(style);
+}
+
+function _normalizeTimeValue(val) {
+    if (!val && val !== 0) return '';
+    if (val instanceof Date && !isNaN(val.getTime())) {
+        var dh = val.getHours(), dm = val.getMinutes();
+        return (dh < 10 ? '0' : '') + dh + ':' + (dm < 10 ? '0' : '') + dm;
+    }
+    var s = String(val).trim();
+    if (!s) return '';
+    var m = s.match(/^(\d{1,2})\s*[:.]\s*(\d{1,2})/);
+    if (m) {
+        var h = parseInt(m[1], 10), mn = parseInt(m[2], 10);
+        if (h >= 0 && h <= 23 && mn >= 0 && mn <= 59) {
+            return (h < 10 ? '0' : '') + h + ':' + (mn < 10 ? '0' : '') + mn;
+        }
+        return '';
+    }
+    var digits = s.replace(/\D/g, '');
+    if (digits.length === 3 || digits.length === 4) {
+        var hh = parseInt(digits.length === 3 ? digits.slice(0, 1) : digits.slice(0, 2), 10);
+        var mm = parseInt(digits.slice(-2), 10);
+        if (hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59) {
+            return (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm;
+        }
+    }
+    return '';
+}
+
+var _activeTimePickerInst = null;
+
 function initThaiTimePicker(selector, options) {
-    if (typeof flatpickr === 'undefined') return null;
-    var fp = flatpickr(selector, Object.assign({
-        enableTime: true,
-        noCalendar: true,
-        dateFormat: 'H:i',
-        time_24hr: true,
-        allowInput: true,
-        minuteIncrement: 1,
-        locale: getThaiLocale(),
-        onReady: function(selDates, dStr, inst) { _attachTimeWheel(inst); _attachScrollClose(inst); },
-        onOpen: function(selDates, dStr, inst) { _attachTimeWheel(inst); _attachScrollClose(inst); }
-    }, options || {}));
-    return fp;
+    var els = [];
+    if (typeof selector === 'string') {
+        els = Array.prototype.slice.call(document.querySelectorAll(selector));
+    } else if (selector && selector.nodeType === 1) {
+        els = [selector];
+    } else if (selector && selector.length) {
+        els = Array.prototype.slice.call(selector);
+    }
+    if (!els.length) return null;
+    _ensureTimePickerStyles();
+    var opts = options || {};
+    var instances = els.map(function (el) {
+        if (el._flatpickr && el._flatpickr._isPpkTimePicker) return el._flatpickr;
+        if (el._flatpickr && typeof el._flatpickr.destroy === 'function') {
+            try { el._flatpickr.destroy(); } catch (e) {}
+        }
+        var origVal = _normalizeTimeValue(el.value || opts.defaultDate || '');
+        if (el.getAttribute('type') === 'time') {
+            el.setAttribute('data-orig-type', 'time');
+            try { el.type = 'text'; } catch (e) {}
+        }
+        el.setAttribute('inputmode', 'numeric');
+        el.setAttribute('autocomplete', 'off');
+        el.setAttribute('maxlength', '5');
+        if (!el.getAttribute('placeholder')) el.setAttribute('placeholder', 'เช่น 08:30');
+        if (origVal) el.value = origVal;
+
+        var presets = opts.presets || ['07:30', '08:00', '08:30', '09:00', '12:00', '13:00', '16:00', '16:30', '17:00'];
+        var popover = null;
+        var isOpen = false;
+        var curH = origVal ? origVal.slice(0, 2) : '08';
+        var curM = origVal ? origVal.slice(3, 5) : '00';
+
+        function syncPartsFromInput() {
+            var norm = _normalizeTimeValue(el.value);
+            if (norm) {
+                curH = norm.slice(0, 2);
+                curM = norm.slice(3, 5);
+            }
+        }
+
+        function applyValue(hhmm, triggerChange) {
+            var norm = _normalizeTimeValue(hhmm);
+            el.value = norm;
+            if (norm) {
+                curH = norm.slice(0, 2);
+                curM = norm.slice(3, 5);
+            }
+            updateActiveButtons();
+            if (triggerChange) {
+                el.dispatchEvent(new Event('input', { bubbles: true }));
+                el.dispatchEvent(new Event('change', { bubbles: true }));
+                if (typeof opts.onChange === 'function') {
+                    try { opts.onChange([], norm, inst); } catch (e) {}
+                }
+            }
+        }
+
+        function updateActiveButtons() {
+            if (!popover) return;
+            var cur = _normalizeTimeValue(el.value);
+            popover.querySelectorAll('.ppk-tp-preset').forEach(function (b) {
+                b.classList.toggle('active', b.getAttribute('data-val') === cur);
+            });
+            popover.querySelectorAll('.ppk-tp-h').forEach(function (b) {
+                b.classList.toggle('active', cur !== '' && b.getAttribute('data-h') === curH);
+            });
+            popover.querySelectorAll('.ppk-tp-m').forEach(function (b) {
+                b.classList.toggle('active', cur !== '' && b.getAttribute('data-m') === curM);
+            });
+        }
+
+        function positionPopover() {
+            if (!popover) return;
+            var rect = el.getBoundingClientRect();
+            var popW = popover.offsetWidth || 276;
+            var popH = popover.offsetHeight || 340;
+            var left = rect.left;
+            if (left + popW > window.innerWidth - 8) left = window.innerWidth - popW - 8;
+            if (left < 8) left = 8;
+            var top = rect.bottom + 6;
+            if (top + popH > window.innerHeight - 8 && rect.top - popH - 6 > 8) {
+                top = rect.top - popH - 6;
+            } else if (top + popH > window.innerHeight - 8) {
+                top = Math.max(8, window.innerHeight - popH - 8);
+            }
+            popover.style.left = left + 'px';
+            popover.style.top = top + 'px';
+        }
+
+        function buildPopover() {
+            var div = document.createElement('div');
+            div.className = 'ppk-tp-popover';
+            var html = '<div class="ppk-tp-section-label"><span>⚡ เลือกเวลาด่วน</span><span>24 ชม.</span></div>';
+            html += '<div class="ppk-tp-presets">';
+            presets.forEach(function (p) {
+                html += '<button type="button" class="ppk-tp-preset" data-val="' + p + '">' + p + '</button>';
+            });
+            html += '</div>';
+            html += '<div class="ppk-tp-cols">';
+            html += '<div><div class="ppk-tp-col-title">ชั่วโมง</div><div class="ppk-tp-list" data-role="hours">';
+            for (var h = 0; h < 24; h++) {
+                var hs = (h < 10 ? '0' : '') + h;
+                html += '<button type="button" class="ppk-tp-item ppk-tp-h" data-h="' + hs + '">' + hs + '</button>';
+            }
+            html += '</div></div>';
+            html += '<div><div class="ppk-tp-col-title">นาที</div><div class="ppk-tp-list" data-role="mins">';
+            for (var m = 0; m < 60; m += 5) {
+                var ms = (m < 10 ? '0' : '') + m;
+                html += '<button type="button" class="ppk-tp-item ppk-tp-m" data-m="' + ms + '">' + ms + '</button>';
+            }
+            html += '</div></div>';
+            html += '</div>';
+            html += '<div class="ppk-tp-footer">';
+            html += '<button type="button" class="ppk-tp-btn" data-act="now">ตอนนี้</button>';
+            html += '<div style="display:flex;gap:6px;">';
+            if (!el.required) {
+                html += '<button type="button" class="ppk-tp-btn" data-act="clear">ล้าง</button>';
+            }
+            html += '<button type="button" class="ppk-tp-btn ppk-tp-btn-primary" data-act="done">ตกลง</button>';
+            html += '</div></div>';
+            div.innerHTML = html;
+
+            div.addEventListener('mousedown', function (e) {
+                e.preventDefault();
+            });
+            div.addEventListener('click', function (e) {
+                var btn = e.target.closest('button');
+                if (!btn) return;
+                if (btn.classList.contains('ppk-tp-preset')) {
+                    applyValue(btn.getAttribute('data-val'), true);
+                    close();
+                    return;
+                }
+                if (btn.classList.contains('ppk-tp-h')) {
+                    curH = btn.getAttribute('data-h');
+                    applyValue(curH + ':' + curM, true);
+                    return;
+                }
+                if (btn.classList.contains('ppk-tp-m')) {
+                    curM = btn.getAttribute('data-m');
+                    applyValue(curH + ':' + curM, true);
+                    close();
+                    return;
+                }
+                var act = btn.getAttribute('data-act');
+                if (act === 'now') {
+                    applyValue(new Date(), true);
+                    close();
+                } else if (act === 'clear') {
+                    applyValue('', true);
+                    close();
+                } else if (act === 'done') {
+                    close();
+                }
+            });
+            return div;
+        }
+
+        function onDocClick(e) {
+            if (!isOpen) return;
+            if (e.target === el || (popover && popover.contains(e.target))) return;
+            close();
+        }
+        function onDocKey(e) {
+            if (e.key === 'Escape' && isOpen) close();
+        }
+        function onWindowScroll(e) {
+            if (!isOpen) return;
+            if (popover && popover.contains(e.target)) return;
+            close();
+        }
+
+        function open() {
+            if (el.disabled || el.readOnly) return;
+            if (_activeTimePickerInst && _activeTimePickerInst !== inst) {
+                _activeTimePickerInst.close();
+            }
+            syncPartsFromInput();
+            if (!popover) popover = buildPopover();
+            if (!popover.parentNode) document.body.appendChild(popover);
+            isOpen = true;
+            _activeTimePickerInst = inst;
+            updateActiveButtons();
+            positionPopover();
+            var activeH = popover.querySelector('.ppk-tp-h.active');
+            if (activeH) activeH.scrollIntoView({ block: 'center' });
+            var activeM = popover.querySelector('.ppk-tp-m.active');
+            if (activeM) activeM.scrollIntoView({ block: 'center' });
+            document.addEventListener('mousedown', onDocClick, true);
+            document.addEventListener('touchstart', onDocClick, true);
+            document.addEventListener('keydown', onDocKey, true);
+            window.addEventListener('scroll', onWindowScroll, true);
+            window.addEventListener('resize', positionPopover);
+        }
+
+        function close() {
+            if (!isOpen) return;
+            isOpen = false;
+            if (_activeTimePickerInst === inst) _activeTimePickerInst = null;
+            if (popover && popover.parentNode) popover.parentNode.removeChild(popover);
+            document.removeEventListener('mousedown', onDocClick, true);
+            document.removeEventListener('touchstart', onDocClick, true);
+            document.removeEventListener('keydown', onDocKey, true);
+            window.removeEventListener('scroll', onWindowScroll, true);
+            window.removeEventListener('resize', positionPopover);
+        }
+
+        function onInputFocus() { open(); }
+        function onInputClick() { if (!isOpen) open(); }
+        function onInputBlur() {
+            var norm = _normalizeTimeValue(el.value);
+            if (el.value.trim() && norm && el.value !== norm) {
+                applyValue(norm, true);
+            }
+        }
+        function onInputKeydown(e) {
+            if (e.key === 'Enter') {
+                onInputBlur();
+                close();
+            }
+        }
+
+        el.addEventListener('focus', onInputFocus);
+        el.addEventListener('click', onInputClick);
+        el.addEventListener('blur', onInputBlur);
+        el.addEventListener('keydown', onInputKeydown);
+
+        var inst = {
+            _isPpkTimePicker: true,
+            input: el,
+            open: open,
+            close: close,
+            clear: function () { applyValue('', false); },
+            setDate: function (val, triggerChange) {
+                if (val === null || val === undefined || val === '') {
+                    applyValue('', !!triggerChange);
+                } else {
+                    applyValue(val, !!triggerChange);
+                }
+            },
+            destroy: function () {
+                close();
+                el.removeEventListener('focus', onInputFocus);
+                el.removeEventListener('click', onInputClick);
+                el.removeEventListener('blur', onInputBlur);
+                el.removeEventListener('keydown', onInputKeydown);
+                delete el._flatpickr;
+                el.removeAttribute('data-flatpickr-initialized');
+            }
+        };
+        el._flatpickr = inst;
+        el.setAttribute('data-flatpickr-initialized', 'true');
+        return inst;
+    });
+    return instances.length === 1 ? instances[0] : instances;
 }
 
 // Close picker when user scrolls outside the picker (so popup doesn't stick on screen)
@@ -1524,13 +1832,14 @@ function initThaiDateTimePicker(selector, options) {
 }
 
 function initAllThaiDateTimePickers() {
-    if (typeof flatpickr === 'undefined') return;
-    document.querySelectorAll('input[type="date"]:not([data-flatpickr-initialized]), input.thai-datepicker:not([data-flatpickr-initialized])').forEach(function (el) {
-        try { initThaiDatePicker(el); el.setAttribute('data-flatpickr-initialized', 'true'); }
-        catch (e) { console.error('initThaiDatePicker failed for', el, e); }
-    });
+    if (typeof flatpickr !== 'undefined') {
+        document.querySelectorAll('input[type="date"]:not([data-flatpickr-initialized]), input.thai-datepicker:not([data-flatpickr-initialized])').forEach(function (el) {
+            try { initThaiDatePicker(el); el.setAttribute('data-flatpickr-initialized', 'true'); }
+            catch (e) { console.error('initThaiDatePicker failed for', el, e); }
+        });
+    }
     document.querySelectorAll('input[type="time"]:not([data-flatpickr-initialized]), input.thai-timepicker:not([data-flatpickr-initialized])').forEach(function (el) {
-        try { initThaiTimePicker(el); el.setAttribute('data-flatpickr-initialized', 'true'); }
+        try { initThaiTimePicker(el); }
         catch (e) { console.error('initThaiTimePicker failed for', el, e); }
     });
 }

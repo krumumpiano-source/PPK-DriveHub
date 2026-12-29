@@ -512,11 +512,7 @@
 
       var dateInputs = document.querySelectorAll('.date-picker');
       dateInputs.forEach(function (input) {
-        datePickers[input.id] = flatpickr(input, {
-          locale: 'th',
-          dateFormat: 'Y-m-d',
-          altInput: true,
-          altFormat: 'd/m/Y',
+        datePickers[input.id] = initThaiDatePicker(input, {
           defaultDate: null
         });
       });

@@ -53,8 +53,8 @@ export async function onRequest(context) {
             AND (
               (? = 1 AND status = 'ongoing')
               OR (
-                (date || ' ' || COALESCE(time_start, '00:00')) < ?
-                AND (COALESCE(return_date, date) || ' ' || COALESCE(time_end, '23:59')) > ?
+                (date || ' ' || COALESCE(NULLIF(time_start, ''), '00:00')) < ?
+                AND (COALESCE(NULLIF(return_date, ''), date) || ' ' || COALESCE(NULLIF(time_end, ''), '23:59')) > ?
               )
             )
         `, [includesToday ? 1 : 0, queryEnd, queryStart]),
@@ -67,8 +67,8 @@ export async function onRequest(context) {
             AND (
               (? = 1 AND status = 'ongoing')
               OR (
-                (date || ' ' || COALESCE(time_start, '00:00')) < ?
-                AND (COALESCE(return_date, date) || ' ' || COALESCE(time_end, '23:59')) > ?
+                (date || ' ' || COALESCE(NULLIF(time_start, ''), '00:00')) < ?
+                AND (COALESCE(NULLIF(return_date, ''), date) || ' ' || COALESCE(NULLIF(time_end, ''), '23:59')) > ?
               )
             )
         `, [includesToday ? 1 : 0, queryEnd, queryStart]),
@@ -105,7 +105,7 @@ export async function onRequest(context) {
         dbAll(env.DB, `
           SELECT id, license_plate, brand, model, vehicle_type, vehicle_category, current_mileage
           FROM cars
-          WHERE status NOT IN ('under_repair', 'maintenance', 'retired', 'inactive')
+          WHERE (status IS NULL OR status NOT IN ('under_repair', 'maintenance', 'retired', 'inactive'))
           ORDER BY
             CASE WHEN vehicle_category = 'primary' OR vehicle_category IS NULL OR vehicle_category = '' THEN 0 ELSE 1 END ASC,
             current_mileage ASC
@@ -121,7 +121,7 @@ export async function onRequest(context) {
         dbAll(env.DB, `
           SELECT id, name, phone, assignment_type, fatigue_flag, discipline_score, license_expiry
           FROM drivers
-          WHERE status = 'active'
+          WHERE (status IS NULL OR status = 'active')
           ORDER BY
             CASE WHEN assignment_type = 'primary' OR assignment_type IS NULL OR assignment_type = '' THEN 0 ELSE 1 END ASC,
             fatigue_flag ASC,
@@ -161,7 +161,9 @@ export async function onRequest(context) {
         available_cars:         cars,
         available_drivers:      drivers,
         available_cars_count:   cars.length,
-        available_drivers_count: drivers.length
+        available_drivers_count: drivers.length,
+        total_cars_count:       allCars.length,
+        total_drivers_count:    allDrivers.length
       });
     }
 

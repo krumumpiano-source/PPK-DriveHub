@@ -325,6 +325,29 @@
       border-color: var(--color-primary);
       color: var(--color-primary-dark);
     }
+    .qm-pax-inline {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .form-group .qm-pax-inline input[type="number"] {
+      flex: 1 1 96px;
+      min-width: 88px;
+      width: auto;
+    }
+    .qm-pax-inline .qm-chip-row {
+      margin-bottom: 0;
+      flex-shrink: 0;
+      align-items: stretch;
+    }
+    .qm-pax-inline .qm-chip {
+      min-width: 36px;
+      padding: 4px 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
     .qm-opt-details {
       background: #FFFFFF;
       border: 1px solid var(--color-border);
@@ -1351,15 +1374,17 @@
             </div>
             <div class="form-group">
               <label>ผู้โดยสาร (คน) <span class="required">*</span></label>
-              <div class="qm-chip-row" style="margin-bottom:5px;">
-                <button type="button" class="qm-chip" onclick="quickSetCreatePax(1)">1</button>
-                <button type="button" class="qm-chip" onclick="quickSetCreatePax(2)">2</button>
-                <button type="button" class="qm-chip" onclick="quickSetCreatePax(4)">4</button>
-                <button type="button" class="qm-chip" onclick="quickSetCreatePax(8)">8</button>
-                <button type="button" class="qm-chip" onclick="quickSetCreatePax(10)">10</button>
+              <div class="qm-pax-inline">
+                <input type="number" id="create_passenger_count" min="0" required placeholder="จำนวนคน"
+                  oninput="checkCreatePassengerCount(); syncCreatePaxChips();">
+                <div class="qm-chip-row" id="createPaxChips">
+                  <button type="button" class="qm-chip" data-pax="1" onclick="quickSetCreatePax(1)">1</button>
+                  <button type="button" class="qm-chip" data-pax="2" onclick="quickSetCreatePax(2)">2</button>
+                  <button type="button" class="qm-chip" data-pax="4" onclick="quickSetCreatePax(4)">4</button>
+                  <button type="button" class="qm-chip" data-pax="8" onclick="quickSetCreatePax(8)">8</button>
+                  <button type="button" class="qm-chip" data-pax="10" onclick="quickSetCreatePax(10)">10</button>
+                </div>
               </div>
-              <input type="number" id="create_passenger_count" min="0" required placeholder="จำนวนคน"
-                oninput="checkCreatePassengerCount()">
               <div id="createPassengerWarning"
                 style="display: none; color: var(--color-warning); font-size: 0.84em; margin-top: 4px; font-weight: 600;"></div>
             </div>
@@ -1534,6 +1559,8 @@
             </div>
           </div>
         </div>
+
+        <div id="editLifecycleBox" style="display:none;background:#f0f9ff;border:1px solid #bae6fd;border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:0.88em;"></div>
 
         <div class="form-section form-step" id="editStep3">
           <div class="form-section-title">📝 ข้อมูลการใช้งาน</div>
@@ -1922,35 +1949,13 @@
     });
 
     function initThaiDatePickers() {
-      if (typeof flatpickr === 'undefined') return;
-      var thaiShortMonths = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
-      var thaiLongMonths = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
-      var thaiWeekdays = { shorthand: ['อา','จ','อ','พ','พฤ','ศ','ส'], longhand: ['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'] };
+      if (typeof initThaiDatePicker !== 'function') return;
       var ids = ['create_date','create_date_from','create_date_to','weekly_date_from','weekly_date_to','edit_date'];
       ids.forEach(function (id) {
         var el = document.getElementById(id);
         if (!el || el._flatpickr) return;
         try {
-          flatpickr(el, {
-            dateFormat: 'Y-m-d',
-            altInput: true,
-            altFormat: 'thai',
-            allowInput: false,
-            locale: {
-              months: { shorthand: thaiShortMonths, longhand: thaiLongMonths },
-              weekdays: thaiWeekdays,
-              firstDayOfWeek: 1,
-              rangeSeparator: ' ถึง '
-            },
-            formatDate: function (date, format) {
-              if (format === 'thai') {
-                return date.getDate() + ' ' + thaiShortMonths[date.getMonth()] + ' ' + (date.getFullYear() + 543);
-              }
-              var y = date.getFullYear();
-              var m = String(date.getMonth() + 1).padStart(2, '0');
-              var d = String(date.getDate()).padStart(2, '0');
-              return y + '-' + m + '-' + d;
-            },
+          initThaiDatePicker(el, {
             onChange: function () {
               var mode = id.indexOf('edit_') === 0 ? 'edit' : 'create';
               if (typeof refreshLiveButtonAvailability === 'function') {
@@ -2359,10 +2364,21 @@
       }
     }
 
+    function syncCreatePaxChips() {
+      var el = document.getElementById('create_passenger_count');
+      var wrap = document.getElementById('createPaxChips');
+      if (!el || !wrap) return;
+      var val = String(el.value || '').trim();
+      wrap.querySelectorAll('.qm-chip').forEach(function (c) {
+        c.classList.toggle('active', c.getAttribute('data-pax') === val);
+      });
+    }
+
     function quickSetCreatePax(n) {
       var el = document.getElementById('create_passenger_count');
       if (el) {
         el.value = String(n);
+        syncCreatePaxChips();
         if (typeof checkCreatePassengerCount === 'function') checkCreatePassengerCount();
       }
     }
@@ -3487,6 +3503,35 @@ function copyQueueSuccessText() {
           document.getElementById('edit_purpose_category').value = editingQueueData.purpose_category || '';
           document.getElementById('edit_travel_order_number').value = editingQueueData.travel_order_number || '';
 
+          // Show driver confirmation & arrival check-in photo
+          var lifeBox = document.getElementById('editLifecycleBox');
+          if (lifeBox) {
+            var parts = [];
+            if (editingQueueData.driver_confirmed_at) {
+              var confTime = (typeof formatDateTimeThai === 'function') ? formatDateTimeThai(editingQueueData.driver_confirmed_at) : editingQueueData.driver_confirmed_at;
+              parts.push('<div style="color:#166534;font-weight:700;">✅ พนักงานขับรถยืนยันรับคิวแล้ว (' + escapeHtml(confTime) + ')</div>');
+            } else {
+              parts.push('<div style="color:#92400e;font-weight:600;">⏳ รอพนักงานขับรถกดยืนยันรับคิว</div>');
+            }
+            if (editingQueueData.arrival_at) {
+              var arrTime = (typeof formatDateTimeThai === 'function') ? formatDateTimeThai(editingQueueData.arrival_at) : editingQueueData.arrival_at;
+              var arrHtml = '<div style="margin-top:8px;padding-top:8px;border-top:1px solid #bae6fd;">' +
+                '<div style="color:#0369a1;font-weight:700;">📸 ถึงปลายทางแล้ว (' + escapeHtml(arrTime) + ')</div>';
+              if (editingQueueData.arrival_note) arrHtml += '<div style="margin-top:2px;">💬 ' + escapeHtml(editingQueueData.arrival_note) + '</div>';
+              if (editingQueueData.arrival_lat && editingQueueData.arrival_lng) {
+                arrHtml += '<div style="margin-top:2px;"><a href="https://www.google.com/maps?q=' + editingQueueData.arrival_lat + ',' + editingQueueData.arrival_lng + '" target="_blank" rel="noopener" style="color:#0284c7;font-weight:600;">📍 ดูพิกัด GPS ถึงปลายทาง</a></div>';
+              }
+              if (editingQueueData.arrival_photo) {
+                var pUrl = (typeof API !== 'undefined' && API.getFileUrl) ? API.getFileUrl(editingQueueData.arrival_photo) : editingQueueData.arrival_photo;
+                arrHtml += '<a href="' + pUrl + '" target="_blank" rel="noopener" style="display:inline-block;margin-top:6px;"><img src="' + pUrl + '" alt="ภาพถึงปลายทาง" style="max-width:240px;max-height:160px;border-radius:8px;border:1px solid #cbd5e1;"></a>';
+              }
+              arrHtml += '</div>';
+              parts.push(arrHtml);
+            }
+            lifeBox.innerHTML = parts.join('');
+            lifeBox.style.display = 'block';
+          }
+
           setTimeout(function () {
             checkEditPassengerCount();
           }, 500);
@@ -3536,7 +3581,7 @@ function copyQueueSuccessText() {
         var d = new Date(s + 'T00:00:00');
         if (isNaN(d.getTime())) return dateStr;
         var days = ['วันอาทิตย์', 'วันจันทร์', 'วันอังคาร', 'วันพุธ', 'วันพฤหัสบดี', 'วันศุกร์', 'วันเสาร์'];
-        var months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+        var months = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
         return days[d.getDay()] + 'ที่ ' + d.getDate() + ' ' + months[d.getMonth()] + ' ' + (d.getFullYear() + 543);
       } catch (e) { return dateStr; }
     }
@@ -3996,6 +4041,7 @@ function quickDispatchFromRequest(reqId) {
       document.getElementById('create_requester_phone').value = r.requester_phone || '';
     }
     document.getElementById('create_passenger_count').value = r.passengers || r.passenger_count || 1;
+    if (typeof syncCreatePaxChips === 'function') syncCreatePaxChips();
     document.getElementById('create_destination').value = r.destination || '';
     document.getElementById('create_mission').value = r.purpose || '';
     await autoSelectAvailableForCreate();

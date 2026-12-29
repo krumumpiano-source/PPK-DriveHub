@@ -616,11 +616,7 @@
         var datePickers = document.querySelectorAll('.date-picker');
         datePickers.forEach(function (picker) {
           if (!picker._flatpickr) {
-            flatpickr(picker, {
-              locale: 'th',
-              dateFormat: 'Y-m-d',
-              altInput: true,
-              altFormat: 'd/m/Y',
+            initThaiDatePicker(picker, {
               defaultDate: null
             });
           } else {
@@ -687,11 +683,7 @@
             if (input._flatpickr) {
               input._flatpickr.setDate(dateStr, true);
             } else {
-              flatpickr(input, {
-                locale: 'th',
-                dateFormat: 'Y-m-d',
-                altInput: true,
-                altFormat: 'd/m/Y',
+              initThaiDatePicker(input, {
                 defaultDate: dateStr
               });
             }
@@ -919,21 +911,13 @@
             var endDateInput = document.getElementById('leave_end_date');
 
             if (startDateInput && !startDateInput._flatpickr) {
-              flatpickr(startDateInput, {
-                locale: 'th',
-                dateFormat: 'Y-m-d',
-                altInput: true,
-                altFormat: 'd/m/Y',
+              initThaiDatePicker(startDateInput, {
                 defaultDate: null
               });
             }
 
             if (endDateInput && !endDateInput._flatpickr) {
-              flatpickr(endDateInput, {
-                locale: 'th',
-                dateFormat: 'Y-m-d',
-                altInput: true,
-                altFormat: 'd/m/Y',
+              initThaiDatePicker(endDateInput, {
                 defaultDate: null
               });
             }
