@@ -1340,13 +1340,35 @@
       }
       h += '</div></div>';
 
+      var formatPhoneCard = function(p) {
+        if (!p || p === '-') return '';
+        var c = String(p).replace(/\D/g, '');
+        if (c.length === 10) return c.replace(/(\d{3})(\d{3})(\d{4})/, '$1-$2-$3');
+        if (c.length === 9) return c.replace(/(\d{2})(\d{3})(\d{4})/, '$1-$2-$3');
+        return p;
+      };
+      var reqPhoneFmt = formatPhoneCard(r.requester_phone);
+      var reqPhoneClean = String(r.requester_phone || '').replace(/\D/g, '');
+      var retDateLbl = (r.return_date && r.return_date !== r.date) ? (' ถึง ' + ((typeof formatDateThai === 'function') ? formatDateThai(r.return_date) : r.return_date)) : '';
+
       h += '<div class="vr-detail">';
-      h += '<p>📍 <strong>' + (r.destination || '-') + '</strong></p>';
-      if (r.route) h += '<p>🛣️ ' + r.route + '</p>';
-      if (r.purpose) h += '<p>📝 ' + r.purpose + '</p>';
-      h += '<p>⏰ ' + (r.time_start || '-') + ' - ' + (r.time_end || '-') + ' &nbsp; 👥 ' + (r.passengers || 1) + ' คน</p>';
-      if (passengers) h += '<p>👤 ' + passengers + '</p>';
-      if (r.requester_name) h += '<p>ขอโดย: ' + r.requester_name + (r.requester_department ? ' (' + r.requester_department + ')' : '') + '</p>';
+      h += '<p>📍 <strong>' + htmlEsc(r.destination || '-') + '</strong></p>';
+      if (r.route) h += '<p>🛣️ ' + htmlEsc(r.route) + '</p>';
+      if (r.purpose) h += '<p>📝 ภารกิจ: ' + htmlEsc(r.purpose) + '</p>';
+      h += '<p>📅 ' + dateDisplayCard + retDateLbl + ' &nbsp; ⏰ ' + (r.time_start || '-') + ' - ' + (r.time_end || '-') + ' น. &nbsp; 👥 ' + (r.passengers || 1) + ' คน</p>';
+      if (passengers) h += '<p>👥 รายชื่อผู้ร่วมเดินทาง: ' + htmlEsc(passengers) + '</p>';
+      if (r.requester_name) {
+        h += '<p>👤 ผู้ขอใช้รถ: <strong>' + htmlEsc(r.requester_name) + '</strong>' + (r.requester_department ? ' (' + htmlEsc(r.requester_department) + ')' : '');
+        if (reqPhoneFmt) {
+          h += ' &nbsp; <a href="tel:' + reqPhoneClean + '" style="color:#0284c7;font-weight:700;text-decoration:none;">📞 ' + htmlEsc(reqPhoneFmt) + '</a>';
+        }
+        h += '</p>';
+      }
+      if (r.estimated_km) h += '<p>📏 ระยะทางประเมินไป-กลับ: <strong>' + r.estimated_km + ' กม.</strong></p>';
+      if (r.notes) h += '<p>💬 หมายเหตุผู้ขอ: ' + htmlEsc(r.notes) + '</p>';
+      if (r.dest_lat && r.dest_lng) {
+        h += '<p><a href="https://www.google.com/maps/dir/?api=1&destination=' + r.dest_lat + ',' + r.dest_lng + '" target="_blank" rel="noopener" style="color:#0284c7;font-weight:600;text-decoration:none;">🗺️ เปิดเส้นทางนำทาง (Google Maps)</a></p>';
+      }
       if (r.status === 'approved') {
         h += '<p style="color:#065f46">🚗 ' + (r.license_plate || '-') + ' ' + (r.car_brand || '') + ' &nbsp; 👤 ' + (r.driver_name || '-') + '</p>';
         var lifeBadges = [];
@@ -1733,12 +1755,17 @@ ${dateLine}
         if (!res || !res.success) { showAlert('ไม่พบข้อมูลคำขอ', 'danger'); return; }
         var r = res.data;
         currentApproveReqObj = r;
+        var mPaxNames = '';
+        try { var mPn = JSON.parse(r.passenger_names || '[]'); if (Array.isArray(mPn) && mPn.length) mPaxNames = mPn.join(', '); } catch(e){}
+        var mDateTxt = (typeof formatDateThai === 'function' ? formatDateThai(r.date) : r.date) + (r.return_date && r.return_date !== r.date ? (' ถึง ' + (typeof formatDateThai === 'function' ? formatDateThai(r.return_date) : r.return_date)) : '');
         var body = '<div class="vr-detail">';
-        body += '<p><strong>📅 ' + r.date + '</strong> (' + (r.time_start || '-') + ' - ' + (r.time_end || '-') + ')</p>';
-        body += '<p>📍 ' + (r.destination || '-') + '</p>';
-        if (r.route) body += '<p>🛣️ ' + r.route + '</p>';
-        body += '<p>👤 ' + (r.requester_name || '-') + ' ' + (r.requester_department ? '(' + r.requester_department + ')' : '') + '</p>';
-        body += '<p>📝 ' + (r.purpose || '-') + ' &nbsp; 👥 ' + (r.passengers || 1) + ' คน</p>';
+        body += '<p><strong>📅 ' + mDateTxt + '</strong> (' + (r.time_start || '-') + ' - ' + (r.time_end || '-') + ' น.)</p>';
+        body += '<p>📍 ' + htmlEsc(r.destination || '-') + '</p>';
+        if (r.route) body += '<p>🛣️ ' + htmlEsc(r.route) + '</p>';
+        body += '<p>👤 ' + htmlEsc(r.requester_name || '-') + (r.requester_department ? ' (' + htmlEsc(r.requester_department) + ')' : '') + (r.requester_phone ? ' &nbsp; 📞 <strong>' + htmlEsc(r.requester_phone) + '</strong>' : '') + '</p>';
+        body += '<p>📝 ' + htmlEsc(r.purpose || '-') + ' &nbsp; 👥 ' + (r.passengers || 1) + ' คน</p>';
+        if (mPaxNames) body += '<p>👥 รายชื่อผู้ร่วมเดินทาง: ' + htmlEsc(mPaxNames) + '</p>';
+        if (r.notes) body += '<p>💬 หมายเหตุผู้ขอ: ' + htmlEsc(r.notes) + '</p>';
         if (r.estimated_km) {
           var fuelCost = (parseFloat(r.estimated_km) * 3.0).toFixed(0); // Estimated 3 THB / km
           body += '<div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:12px; margin-top:12px;">';

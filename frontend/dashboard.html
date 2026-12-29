@@ -1106,6 +1106,42 @@
 
             function _fmtTimeShort(ts){ return (ts && ts.length >= 16) ? ts.substring(11,16) : ''; }
 
+            function _fmtPhoneDrv(p){
+              if(!p)return'';
+              var c=String(p).replace(/\D/g,'');
+              if(c.length===10)return c.replace(/(\d{3})(\d{3})(\d{4})/,'$1-$2-$3');
+              if(c.length===9)return c.replace(/(\d{2})(\d{3})(\d{4})/,'$1-$2-$3');
+              return p;
+            }
+            function _renderDrvDetails(q){
+              var out='';
+              out+='<div style="font-weight:700;margin-bottom:3px;">📍 '+(q.destination||'-')+'</div>';
+              if(q.request_route) out+='<div style="font-size:.82rem;color:var(--color-text-muted);">🛣️ '+q.request_route+'</div>';
+              if(q.mission) out+='<div style="font-size:.84rem;color:#334155;margin-top:2px;">📝 ภารกิจ: '+q.mission+'</div>';
+              out+='<div style="font-size:.84rem;color:var(--color-text-muted);margin-top:3px;">';
+              if(q.license_plate) out+='🚗 <strong>'+q.license_plate+'</strong> &nbsp;';
+              out+='👥 '+(q.passengers||1)+' คน';
+              if(q.estimated_km) out+=' &nbsp;📏 ~'+q.estimated_km+' กม.';
+              out+='</div>';
+              var paxNames='';
+              try{ var pn=JSON.parse(q.request_passenger_names||'[]'); if(Array.isArray(pn)&&pn.length) paxNames=pn.join(', '); }catch(e){}
+              if(paxNames) out+='<div style="font-size:.82rem;color:#475569;margin-top:2px;">👥 รายชื่อผู้ร่วมเดินทาง: '+paxNames+'</div>';
+              var reqName=q.requested_by||q.requester_display_name||'';
+              var reqPhone=_fmtPhoneDrv(q.requester_phone);
+              var reqPhoneRaw=String(q.requester_phone||'').replace(/\D/g,'');
+              if(reqName||reqPhone){
+                out+='<div style="font-size:.84rem;color:#0f172a;margin-top:3px;">👤 ผู้ขอ: <strong>'+(reqName||'-')+'</strong>'+(q.requester_department?' ('+q.requester_department+')':'');
+                if(reqPhone) out+=' &nbsp;<a href="tel:'+reqPhoneRaw+'" style="color:#0284c7;font-weight:700;text-decoration:none;">📞 '+reqPhone+'</a>';
+                out+='</div>';
+              }
+              var noteTxt=q.notes||q.request_notes||'';
+              if(noteTxt) out+='<div style="font-size:.82rem;color:#92400e;margin-top:2px;">💬 หมายเหตุ: '+noteTxt+'</div>';
+              if(q.request_dest_lat&&q.request_dest_lng){
+                out+='<div style="margin-top:4px;"><a href="https://www.google.com/maps/dir/?api=1&destination='+q.request_dest_lat+','+q.request_dest_lng+'" target="_blank" rel="noopener" style="font-size:.82rem;color:#0284c7;font-weight:700;text-decoration:none;">🗺️ เปิดนำทาง Google Maps</a></div>';
+              }
+              return out;
+            }
+
             // Today's queue — full driver workflow (Confirm → Departure → Arrival Photo → Return)
             if(todayList.length===0){
               document.getElementById('driverTodayQueue').innerHTML='<p style="color:var(--color-text-muted);text-align:center;padding:20px">ไม่มีคิววันนี้</p>';
@@ -1119,11 +1155,7 @@
                 h+='<strong>⏰ '+time+'</strong>';
                 h+='<span style="font-size:.76rem;font-weight:700;padding:3px 9px;border-radius:999px;background:'+statusBg+';">'+statusLabel+'</span>';
                 h+='</div>';
-                h+='<div style="font-weight:600;margin-bottom:4px;">📍 '+(q.destination||q.mission||'-')+'</div>';
-                h+='<div style="font-size:.84rem;color:var(--color-text-muted);margin-bottom:8px;">';
-                if(q.license_plate) h+='🚗 '+q.license_plate+' &nbsp;';
-                if(q.requested_by||q.requester_display_name) h+='👤 ผู้ขอ: '+(q.requested_by||q.requester_display_name);
-                h+='</div>';
+                h+='<div style="margin-bottom:8px;">'+_renderDrvDetails(q)+'</div>';
                 // Badges for confirm & arrival
                 h+='<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">';
                 if(q.driver_confirmed_at){
@@ -1153,15 +1185,16 @@
               document.getElementById('driverTodayQueue').innerHTML=h;
             }
 
-            // Upcoming (allow early confirmation!)
+            // Upcoming (allow early confirmation + full requester details!)
             if(upList.length===0){
               document.getElementById('driverUpcomingQueue').innerHTML='<p style="color:var(--color-text-muted);text-align:center;padding:20px">ไม่มีคิวที่จะถึง</p>';
             }else{
               var h2='';upList.slice(0,10).forEach(function(q){
                 var d=q.date||q.departure_date||'';
                 var dLabel = (typeof formatDateThai === 'function') ? formatDateThai(d) : d;
-                h2+='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid var(--color-border);font-size:.9rem">';
-                h2+='<div><strong>'+dLabel+'</strong> ('+(q.time_start||'--:--')+')<br><span style="color:var(--color-text-muted);font-size:.84rem;">📍 '+(q.destination||q.mission||'-')+(q.license_plate?' · 🚗 '+q.license_plate:'')+'</span></div>';
+                var retLabel = (q.return_date && q.return_date !== d) ? (' ถึง ' + ((typeof formatDateThai === 'function') ? formatDateThai(q.return_date) : q.return_date)) : '';
+                h2+='<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;padding:12px;border-bottom:1px solid var(--color-border);font-size:.9rem">';
+                h2+='<div style="flex:1;min-width:220px;"><div style="margin-bottom:4px;"><strong>📅 '+dLabel+retLabel+'</strong> ('+(q.time_start||'--:--')+' - '+(q.time_end||'--:--')+' น.)</div>'+_renderDrvDetails(q)+'</div>';
                 if(q.driver_confirmed_at){
                   h2+='<span style="font-size:.76rem;font-weight:700;padding:3px 9px;border-radius:999px;background:#dcfce7;color:#166534;">✅ ยืนยันแล้ว</span>';
                 }else{

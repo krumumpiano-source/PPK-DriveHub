@@ -64,6 +64,12 @@ export async function onRequest(context) {
        bd.name AS backup_driver_name,
        u.display_name AS requester_display_name,
        COALESCE(u.phone, uc.phone) AS requester_phone,
+       COALESCE(vr.requester_department, u.department) AS requester_department,
+       vr.route AS request_route,
+       vr.passenger_names AS request_passenger_names,
+       vr.dest_lat AS request_dest_lat,
+       vr.dest_lng AS request_dest_lng,
+       vr.notes AS request_notes,
        uc.display_name AS created_by_name,
        uu.display_name AS updated_by_name
        FROM queue q
@@ -73,6 +79,7 @@ export async function onRequest(context) {
        LEFT JOIN users u ON q.requester_id = u.id
        LEFT JOIN users uc ON q.created_by = uc.id
        LEFT JOIN users uu ON q.updated_by = uu.id
+       LEFT JOIN vehicle_requests vr ON vr.assigned_queue_id = q.id
        ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
        ORDER BY q.date DESC, q.time_start ASC`,
       params

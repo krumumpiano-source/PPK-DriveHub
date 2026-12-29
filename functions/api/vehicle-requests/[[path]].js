@@ -608,23 +608,44 @@ export async function onRequest(context) {
     const isPooled = body.force_queue ? ' [มีการจัดคิวร่วม/แชร์รถ]' : '';
     const notifyNotes = body.notes ? `\nหมายเหตุ: ${body.notes}` : '';
 
-    // แจ้งผู้ขอ
-    await createNotification(env.DB, row.requester_id, 'vehicle_request', `จัดรถและเสนออนุมัติเรียบร้อย${isPooled}`,
-      `คำขอวันที่ ${row.date} ไป${row.destination} จัดคิวแล้ว (รอ ผอ.เซ็น) — รถ: ${carLabel} พนักงาน: ${driverCheck.name}${isPooled}${notifyNotes}`);
-    // แจ้งพนักงานขับรถ
-    const driverUser = await dbFirst(env.DB, 'SELECT id FROM users WHERE driver_id = ?', [body.assigned_driver_id]);
-    if (driverUser) {
-      await createNotification(env.DB, driverUser.id, 'queue', `มีคิวใหม่${isPooled}`,
-        `คิววันที่ ${row.date} ไป${row.destination} — รถ: ${carLabel}${isPooled}${notifyNotes}`);
-    }
-    const _closeQueueUrl = `${url.origin}/qr-usage-record.html?type=return&car_id=${body.assigned_car_id}&queue_id=${queueId}`;
-
     // Get requester email & phone and send confirmation
     const requester = await dbFirst(env.DB, 'SELECT email, phone, display_name, first_name FROM users WHERE id = ?', [row.requester_id]);
     const confirmationUrl = `${url.origin}/vehicle-request.html?id=${id}`;
 
+    // Requester phone (from request or users table)
+    const rawReqPhone = row.requester_phone || (requester && requester.phone) || '';
+    const cleanReqPhone = String(rawReqPhone).replace(/\D/g, '');
+    const formattedReqPhone = cleanReqPhone.length === 10 ? cleanReqPhone.replace(/(\d{3})(\d{3})(\d{4})/, '$1-$2-$3') : (cleanReqPhone.length === 9 ? cleanReqPhone.replace(/(\d{2})(\d{3})(\d{4})/, '$1-$2-$3') : rawReqPhone);
+    const reqPhoneStr = formattedReqPhone ? ` (โทร ${formattedReqPhone})` : '';
+
+    let paxNamesList = '';
+    try {
+      const pnArr = JSON.parse(row.passenger_names || '[]');
+      if (Array.isArray(pnArr) && pnArr.length) paxNamesList = pnArr.join(', ');
+    } catch {}
+
+    // แจ้งผู้ขอ
+    await createNotification(env.DB, row.requester_id, 'vehicle_request', `จัดรถและเสนออนุมัติเรียบร้อย${isPooled}`,
+      `คำขอวันที่ ${formatThaiDateFull(row.date)} ไป${row.destination} จัดคิวแล้ว (รอ ผอ.เซ็น) — รถ: ${carLabel} พนักงาน: ${driverCheck.name}${isPooled}${notifyNotes}`);
+    // แจ้งพนักงานขับรถ (ส่งรายละเอียดครบทุกช่องรวมเบอร์โทรผู้ขอ)
+    const driverUser = await dbFirst(env.DB, 'SELECT id FROM users WHERE driver_id = ?', [body.assigned_driver_id]);
+    if (driverUser) {
+      const drvMsgParts = [
+        `คิววันที่ ${formatThaiDateFull(row.date)}${row.return_date && row.return_date !== row.date ? ' ถึง ' + formatThaiDateFull(row.return_date) : ''} เวลา ${timeStart}-${timeEnd} น.`,
+        `รถ: ${carLabel}`,
+        `ปลายทาง: ${row.destination || '-'}${row.route ? ' (' + row.route + ')' : ''}`,
+        `ภารกิจ: ${row.purpose || '-'}`,
+        `ผู้ขอ: ${row.requester_name || '-'}${row.requester_department ? ' (' + row.requester_department + ')' : ''}${reqPhoneStr}`,
+        `ผู้โดยสาร: ${row.passengers || 1} คน${paxNamesList ? ' (' + paxNamesList + ')' : ''}`
+      ];
+      if (row.estimated_km) drvMsgParts.push(`ระยะทางประเมิน: ${row.estimated_km} กม.`);
+      if (notesStr) drvMsgParts.push(`หมายเหตุ: ${notesStr}`);
+      await createNotification(env.DB, driverUser.id, 'queue', `มีคิวใหม่${isPooled}`, drvMsgParts.join(' | '));
+    }
+    const _closeQueueUrl = `${url.origin}/qr-usage-record.html?type=return&car_id=${body.assigned_car_id}&queue_id=${queueId}`;
+
     const _driverTag = (driverCheck.line_id && driverCheck.line_id.startsWith('@')) ? driverCheck.line_id : (driverCheck.line_id ? `@${driverCheck.line_id}` : driverCheck.name);
-    
+
     // Multi-day vs single day date formatting
     let dateLine = '';
     if (row.return_date && row.return_date !== row.date) {
@@ -633,22 +654,22 @@ export async function onRequest(context) {
       dateLine = `📅 วันเดินทาง: ${formatThaiDateFull(row.date, true)}  เวลา : ${timeStart} - ${timeEnd} น.`;
     }
 
-    // Requester phone (from request or users table)
-    const rawReqPhone = row.requester_phone || (requester && requester.phone) || '';
-    const cleanReqPhone = String(rawReqPhone).replace(/\D/g, '');
-    const formattedReqPhone = cleanReqPhone.length === 10 ? cleanReqPhone.replace(/(\d{3})(\d{3})(\d{4})/, '$1-$2-$3') : (cleanReqPhone.length === 9 ? cleanReqPhone.replace(/(\d{2})(\d{3})(\d{4})/, '$1-$2-$3') : rawReqPhone);
-    const reqPhoneStr = formattedReqPhone ? ` (โทร ${formattedReqPhone})` : '';
-
     const _carPlateOnly = (carCheck?.license_plate || carLabel).split(' ')[0];
 
-    const lineMessage = `🔔 [แจ้งงานขับรถราชการ - PPK DriveHub]
-👤 พนักงานขับรถ: ${driverCheck.name}${driverCheck.phone ? ' (โทร. ' + driverCheck.phone + ')' : ''}
-🚗 ยานพาหนะ: ${carCheck.license_plate} (${carCheck.brand || ''} ${carCheck.model || ''})
-📋 ผู้ขอใช้รถ: ${row.requester_name || '-'}${reqPhoneStr}
-${dateLine}
-📍 จุดหมายปลายทาง: ${row.destination || '-'}
-🎯 ภารกิจ: ${row.purpose || '-'}
-👥 จำนวนผู้โดยสาร: ${row.passengers || 1} คน`;
+    const lineParts = [
+      `🔔 [แจ้งงานขับรถราชการ - PPK DriveHub]`,
+      `👤 พนักงานขับรถ: ${driverCheck.name}${driverCheck.phone ? ' (โทร. ' + driverCheck.phone + ')' : ''}`,
+      `🚗 ยานพาหนะ: ${carCheck.license_plate} (${carCheck.brand || ''} ${carCheck.model || ''})`,
+      `📋 ผู้ขอใช้รถ: ${row.requester_name || '-'}${row.requester_department ? ' (' + row.requester_department + ')' : ''}${reqPhoneStr}`,
+      dateLine,
+      `📍 จุดหมายปลายทาง: ${row.destination || '-'}${row.route ? ' (' + row.route + ')' : ''}`,
+      `🎯 ภารกิจ: ${row.purpose || '-'}`,
+      `👥 จำนวนผู้โดยสาร: ${row.passengers || 1} คน${paxNamesList ? ' — ' + paxNamesList : ''}`
+    ];
+    if (row.estimated_km) lineParts.push(`🛣️ ระยะทางประเมิน: ${row.estimated_km} กม.`);
+    if (notesStr) lineParts.push(`📝 หมายเหตุ: ${notesStr}`);
+    if (row.dest_lat && row.dest_lng) lineParts.push(`🗺️ นำทาง: https://www.google.com/maps/dir/?api=1&destination=${row.dest_lat},${row.dest_lng}`);
+    const lineMessage = lineParts.join('\n');
     
     if (requester && requester.email) {
       try {
