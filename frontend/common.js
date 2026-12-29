@@ -246,12 +246,13 @@ function renderMobileBottomNav() {
     var hasRepair = hasModulePermission('repair', 'view') || hasPermission(['admin', 'super_admin']);
 
     var items = [];
-    if (isDriver && !hasPermission(['admin', 'super_admin'])) {
+    var isPureDriver = isDriver && !hasPermission(['admin', 'super_admin']);
+    if (isPureDriver) {
         items = [
-            { href: 'dashboard.html?dtab=queues', page: 'dashboard', icon: 'clipboard', label: 'คิวงาน' },
-            { href: 'dashboard.html?dtab=actions', page: 'qr-scan,qr-usage,qr-fuel,repair', icon: 'qr', label: 'ปฏิบัติงาน', cls: 'mbn-qr' },
-            { href: 'dashboard.html?dtab=stats', page: 'driver-history', icon: 'bar-chart', label: 'สถิติ' },
-            { href: 'dashboard.html?dtab=leave', page: 'driver-leave', icon: 'calendar', label: 'ลางาน' }
+            { href: 'dashboard.html?dtab=today', dtab: 'today', page: 'dashboard', icon: 'car', label: 'งานวันนี้' },
+            { href: 'dashboard.html?dtab=actions', dtab: 'actions', page: 'qr-scan,qr-usage,qr-fuel,repair', icon: 'qr', label: 'บันทึกงาน', cls: 'mbn-qr' },
+            { href: 'dashboard.html?dtab=schedule', dtab: 'schedule', page: 'driver-history', icon: 'calendar', label: 'ตารางคิว' },
+            { href: 'dashboard.html?dtab=leave', dtab: 'leave', page: 'driver-leave', icon: 'user', label: 'ลางาน' }
         ];
     } else if (hasQueue || hasPermission(['admin', 'super_admin'])) {
         items = [
@@ -269,17 +270,20 @@ function renderMobileBottomNav() {
         ];
     }
 
-    var html = '<nav class="mobile-bottom-nav" id="mobile-bottom-nav" aria-label="เมนูหลักมือถือ">';
+    var html = '<nav class="mobile-bottom-nav' + (isPureDriver ? ' mbn-driver-4' : '') + '" id="mobile-bottom-nav" aria-label="เมนูหลักมือถือ">';
     items.forEach(function (it) {
-        html += '<a class="mbn-item' + (it.cls ? ' ' + it.cls : '') + '" href="' + it.href + '" data-page="' + it.page + '">' +
+        var clickAttr = it.dtab ? (' data-dtab="' + it.dtab + '" onclick="if(typeof window.switchDriverTab===\'function\'){event.preventDefault();window.switchDriverTab(\'' + it.dtab + '\');}"') : '';
+        html += '<a class="mbn-item' + (it.cls ? ' ' + it.cls : '') + '" href="' + it.href + '" data-page="' + it.page + '"' + clickAttr + '>' +
             '<span class="mbn-icon">' + PPKIcon(it.icon) + '</span>' +
             '<span class="mbn-label">' + it.label + '</span>' +
             '</a>';
     });
-    html += '<button type="button" class="mbn-item" id="mbn-more-btn" data-sidebar-toggle="1" aria-label="เมนูทั้งหมด">' +
-        '<span class="mbn-icon">' + PPKIcon('menu') + '</span>' +
-        '<span class="mbn-label">เมนู</span>' +
-        '</button>';
+    if (!isPureDriver) {
+        html += '<button type="button" class="mbn-item" id="mbn-more-btn" data-sidebar-toggle="1" aria-label="เมนูทั้งหมด">' +
+            '<span class="mbn-icon">' + PPKIcon('menu') + '</span>' +
+            '<span class="mbn-label">เมนู</span>' +
+            '</button>';
+    }
     html += '</nav>';
     return html;
 }
@@ -355,26 +359,20 @@ function renderNavigation() {
 
     nav += '<nav class="sidebar-nav">';
 
-    // ── เมนูเฉพาะพนักงานขับรถ (กระชับ ครบทุกงานที่ต้องใช้จริง ไม่มีเมนูแอดมินปน) ──
+    // ── เมนูเฉพาะพนักงานขับรถ (เรียบง่าย อ่านเข้าใจทันที ไม่มีเมนูแอดมินปน) ──
     if (user.role === 'driver' && !hasPermission(['admin', 'super_admin'])) {
-        nav += _sidebarItem('dashboard.html?dtab=queues', 'dashboard', 'clipboard', 'คิวงาน (วันนี้/อนาคต/ก่อนหน้า)');
-        nav += _sidebarItem('dashboard.html?dtab=actions', 'qr-scan', 'qr', 'ปฏิบัติงานภาคสนาม');
-        nav += _sidebarItem('qr-scan.html?mode=departure', 'qr-usage', 'car', 'สแกนก่อนออกเดินทาง');
-        nav += _sidebarItem('dashboard.html?dtab=actions&open=arrival', 'arrival', 'map-pin', 'ถ่ายรูปที่จุดหมายปลายทาง');
-        nav += _sidebarItem('qr-scan.html?mode=return', 'qr-return', 'check', 'สแกนเมื่อกลับจากเดินทาง');
+        nav += _sidebarItem('dashboard.html?dtab=today', 'dashboard', 'car', 'งานวันนี้');
+        nav += _sidebarItem('dashboard.html?dtab=actions', 'qr-scan', 'qr', 'บันทึกงาน (ออกรถ/ถ่ายรูป/กลับ)');
         nav += _sidebarItem('qr-fuel-record.html', 'fuel-record', 'fuel', 'บันทึกการเติมน้ำมัน');
         nav += _sidebarItem('repair.html', 'repair', 'wrench', 'แจ้งซ่อมรถ');
-        nav += _sidebarItem('dashboard.html?dtab=stats', 'driver-history', 'bar-chart', 'สถิติการทำงาน');
-        nav += _sidebarItem('dashboard.html?dtab=leave', 'driver-leave', 'calendar', 'เมนูลางาน (ล็อกคิว)');
-        nav += '</div>';
-        // Profile / Logout footer
-        nav += '<div class="sidebar-footer">' +
-            '<a href="profile.html" class="sidebar-user">' +
-            '<div class="sidebar-avatar">' + initials + '</div>' +
-            '<div class="sidebar-user-info"><div class="sidebar-user-name">' + safeDisplayName + '</div><div class="sidebar-user-role">พนักงานขับรถ</div></div>' +
-            '</a>' +
-            '<button class="sidebar-logout" onclick="logout()" title="ออกจากระบบ">' + PPKIcon('logout') + '<span>ออกจากระบบ</span></button>' +
-            '</div>';
+        nav += _sidebarItem('dashboard.html?dtab=schedule', 'driver-history', 'calendar', 'ตารางคิว (อนาคต/ที่ผ่านมา)');
+        nav += _sidebarItem('dashboard.html?dtab=stats', 'driver-stats', 'bar-chart', 'สถิติการทำงาน');
+        nav += _sidebarItem('dashboard.html?dtab=leave', 'driver-leave', 'user', 'แจ้งลางาน (ล็อกคิว)');
+        nav += '<div class="sidebar-divider"></div>';
+        nav += _sidebarItem('profile.html', 'profile', 'user', 'ข้อมูลส่วนตัว');
+        nav += '<a class="sidebar-item sidebar-item-logout" href="#" onclick="logout();return false;">' +
+            '<span class="si-icon">' + PPKIcon('logout') + '</span><span class="si-label">ออกจากระบบ</span></a>';
+        nav += '</nav>';
         return nav;
     }
 
