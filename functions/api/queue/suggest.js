@@ -111,10 +111,10 @@ export async function onRequest(context) {
             current_mileage ASC
         `, []),
 
-        // คนขับที่ลาพักอนุมัติ (ครอบคลุมช่วงทริปทั้งหมด)
+        // คนขับที่ลาพัก (ล็อกคิวทั้งรายการที่อนุมัติแล้วและรอพิจารณา เพื่อไม่ให้จัดคิวชนวันลา)
         dbAll(env.DB, `
           SELECT DISTINCT driver_id FROM leaves
-          WHERE status = 'approved' AND start_date <= ? AND end_date >= ?
+          WHERE status IN ('approved', 'pending') AND start_date <= ? AND end_date >= ?
         `, [returnDate, date]),
 
         // คนขับทุกคนที่ active (เรียงคนขับหลัก primary ขึ้นก่อน เพื่อให้ best_driver เลือกคนขับหลักก่อน)

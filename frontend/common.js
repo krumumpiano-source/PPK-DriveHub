@@ -248,10 +248,10 @@ function renderMobileBottomNav() {
     var items = [];
     if (isDriver && !hasPermission(['admin', 'super_admin'])) {
         items = [
-            { href: 'dashboard.html', page: 'dashboard', icon: 'home', label: 'หน้าแรก' },
-            { href: 'driver-history.html', page: 'driver-history', icon: 'clipboard', label: 'คิว/ลางาน' },
-            { href: 'qr-scan.html', page: 'qr-scan', icon: 'qr', label: 'สแกน QR', cls: 'mbn-qr' },
-            { href: 'repair.html', page: 'repair', icon: 'wrench', label: 'แจ้งซ่อม' }
+            { href: 'dashboard.html?dtab=queues', page: 'dashboard', icon: 'clipboard', label: 'คิวงาน' },
+            { href: 'dashboard.html?dtab=actions', page: 'qr-scan,qr-usage,qr-fuel,repair', icon: 'qr', label: 'ปฏิบัติงาน', cls: 'mbn-qr' },
+            { href: 'dashboard.html?dtab=stats', page: 'driver-history', icon: 'bar-chart', label: 'สถิติ' },
+            { href: 'dashboard.html?dtab=leave', page: 'driver-leave', icon: 'calendar', label: 'ลางาน' }
         ];
     } else if (hasQueue || hasPermission(['admin', 'super_admin'])) {
         items = [
@@ -354,6 +354,29 @@ function renderNavigation() {
         '</div></div>';
 
     nav += '<nav class="sidebar-nav">';
+
+    // ── เมนูเฉพาะพนักงานขับรถ (กระชับ ครบทุกงานที่ต้องใช้จริง ไม่มีเมนูแอดมินปน) ──
+    if (user.role === 'driver' && !hasPermission(['admin', 'super_admin'])) {
+        nav += _sidebarItem('dashboard.html?dtab=queues', 'dashboard', 'clipboard', 'คิวงาน (วันนี้/อนาคต/ก่อนหน้า)');
+        nav += _sidebarItem('dashboard.html?dtab=actions', 'qr-scan', 'qr', 'ปฏิบัติงานภาคสนาม');
+        nav += _sidebarItem('qr-scan.html?mode=departure', 'qr-usage', 'car', 'สแกนก่อนออกเดินทาง');
+        nav += _sidebarItem('dashboard.html?dtab=actions&open=arrival', 'arrival', 'map-pin', 'ถ่ายรูปที่จุดหมายปลายทาง');
+        nav += _sidebarItem('qr-scan.html?mode=return', 'qr-return', 'check', 'สแกนเมื่อกลับจากเดินทาง');
+        nav += _sidebarItem('qr-fuel-record.html', 'fuel-record', 'fuel', 'บันทึกการเติมน้ำมัน');
+        nav += _sidebarItem('repair.html', 'repair', 'wrench', 'แจ้งซ่อมรถ');
+        nav += _sidebarItem('dashboard.html?dtab=stats', 'driver-history', 'bar-chart', 'สถิติการทำงาน');
+        nav += _sidebarItem('dashboard.html?dtab=leave', 'driver-leave', 'calendar', 'เมนูลางาน (ล็อกคิว)');
+        nav += '</div>';
+        // Profile / Logout footer
+        nav += '<div class="sidebar-footer">' +
+            '<a href="profile.html" class="sidebar-user">' +
+            '<div class="sidebar-avatar">' + initials + '</div>' +
+            '<div class="sidebar-user-info"><div class="sidebar-user-name">' + safeDisplayName + '</div><div class="sidebar-user-role">พนักงานขับรถ</div></div>' +
+            '</a>' +
+            '<button class="sidebar-logout" onclick="logout()" title="ออกจากระบบ">' + PPKIcon('logout') + '<span>ออกจากระบบ</span></button>' +
+            '</div>';
+        return nav;
+    }
 
     // ── หน้าแรกและขอใช้รถ ──
     nav += _sidebarItem('dashboard.html', 'dashboard', 'home', 'หน้าแรก');

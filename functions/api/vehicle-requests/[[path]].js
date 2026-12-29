@@ -235,7 +235,7 @@ export async function onRequest(context) {
 
     const leaveDrivers = await dbAll(env.DB, `
       SELECT DISTINCT driver_id FROM leaves
-      WHERE status = 'approved' AND start_date <= ? AND end_date >= ?
+      WHERE status IN ('approved', 'pending') AND start_date <= ? AND end_date >= ?
     `, [reqReturnDate, reqDate]);
     for (const l of leaveDrivers) busyDriverIds.add(l.driver_id);
 
