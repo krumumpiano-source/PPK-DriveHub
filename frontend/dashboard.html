@@ -843,6 +843,13 @@
               <h2 class="drv-card-title"><span>📅 คิวที่จะถึง (7 วัน)</span></h2>
               <div id="driverUpcomingQueue"></div>
             </div>
+            <div class="drv-card-box">
+              <h2 class="drv-card-title">
+                <span>🏖️ การลางานของฉัน</span>
+                <button type="button" class="btn btn-sm btn-primary" onclick="openDriverLeaveModal()" style="min-height:36px;padding:6px 12px;font-size:0.82rem;font-weight:700;">➕ แจ้งลางาน</button>
+              </h2>
+              <div id="driverLeaveList"><p style="color:var(--color-text-muted);text-align:center;padding:12px;font-size:0.88rem;">กำลังโหลดข้อมูลการลา...</p></div>
+            </div>
             <div style="margin-top:12px">
               <a href="qr-scan.html" class="drv-qr-cta">📱 สแกน QR Code ประจำรถ</a>
             </div>
@@ -1243,6 +1250,7 @@
               document.getElementById('driverUpcomingQueue').innerHTML=h2;
             }
             window._lastDriverUser = user;
+            loadDriverLeaves(driverId);
             document.getElementById('driverDashboard').style.display='block';
           }catch(e){
             console.error(e);
@@ -1252,6 +1260,136 @@
             document.getElementById('driverDashboard').style.display='block';
           }
           finally{document.getElementById('loading').style.display='none'}
+        }
+
+        async function loadDriverLeaves(driverId){
+          var el = document.getElementById('driverLeaveList');
+          if(!el || !driverId) return;
+          try{
+            var res = await API.get('/api/drivers/' + encodeURIComponent(driverId) + '/leaves');
+            var list = (res && res.success && Array.isArray(res.data)) ? res.data : [];
+            if(list.length === 0){
+              el.innerHTML = '<p style="color:var(--color-text-muted);text-align:center;padding:14px;font-size:0.88rem;">ยังไม่มีรายการแจ้งลางาน กดปุ่ม "➕ แจ้งลางาน" ด้านบนเมื่อต้องการลา</p>';
+              return;
+            }
+            var typeMap = { sick: '🤒 ลาป่วย', personal: '📋 ลากิจ', vacation: '🏖️ ลาพักผ่อน' };
+            var stMap = {
+              pending:  { txt: '🟡 รออนุมัติ', bg: '#fef3c7', color: '#92400e' },
+              approved: { txt: '🟢 อนุมัติแล้ว', bg: '#dcfce7', color: '#166534' },
+              rejected: { txt: '🔴 ไม่อนุมัติ', bg: '#fee2e2', color: '#991b1b' }
+            };
+            el.innerHTML = list.slice(0, 10).map(function(lv){
+              var st = stMap[lv.status] || { txt: lv.status || '-', bg: '#f1f5f9', color: '#475569' };
+              var d1 = (typeof formatDateThai === 'function') ? formatDateThai(lv.start_date) : lv.start_date;
+              var d2 = (typeof formatDateThai === 'function') ? formatDateThai(lv.end_date) : lv.end_date;
+              var dTxt = (lv.start_date === lv.end_date) ? d1 : (d1 + ' – ' + d2);
+              return '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--color-border);font-size:0.88rem;">' +
+                '<div style="flex:1;min-width:170px;">' +
+                  '<div style="font-weight:700;">' + (typeMap[lv.leave_type] || lv.leave_type || 'ลางาน') + '</div>' +
+                  '<div style="color:#334155;font-size:0.84rem;margin-top:2px;">📅 ' + dTxt + '</div>' +
+                  (lv.reason ? '<div style="color:var(--color-text-muted);font-size:0.82rem;margin-top:2px;">💬 ' + lv.reason + '</div>' : '') +
+                '</div>' +
+                '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">' +
+                  '<span style="font-size:0.75rem;font-weight:700;padding:3px 9px;border-radius:999px;background:' + st.bg + ';color:' + st.color + ';">' + st.txt + '</span>' +
+                  (lv.status === 'pending' ? '<button type="button" class="btn btn-sm btn-outline" onclick="cancelDriverLeave(\'' + lv.id + '\')" style="font-size:0.74rem;padding:3px 8px;color:#b91c1c;border-color:#fca5a5;">🗑️ ยกเลิก</button>' : '') +
+                '</div></div>';
+            }).join('');
+          }catch(e){
+            el.innerHTML = '<p style="color:var(--color-text-muted);text-align:center;padding:12px;font-size:0.85rem;">ไม่สามารถโหลดข้อมูลการลาได้</p>';
+          }
+        }
+
+        function _ensureDriverLeaveModal(){
+          if(document.getElementById('driverLeaveModal')) return;
+          var m = document.createElement('div');
+          m.id = 'driverLeaveModal';
+          m.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(15,23,42,.6);z-index:9999;align-items:center;justify-content:center;padding:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));';
+          m.innerHTML = '<div style="background:#fff;border-radius:16px;max-width:420px;width:100%;max-height:92vh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.25);">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">' +
+              '<h3 style="margin:0;font-size:1.05rem;color:#0369a1;">🏖️ แจ้งลางานพนักงานขับรถ</h3>' +
+              '<button type="button" onclick="closeDriverLeaveModal()" style="border:none;background:none;font-size:1.35rem;min-width:40px;min-height:40px;cursor:pointer;">✕</button>' +
+            '</div>' +
+            '<div style="display:grid;gap:10px;">' +
+              '<div><label style="display:block;font-weight:700;font-size:0.88rem;margin-bottom:4px;">ประเภทการลา</label>' +
+              '<select id="drvLeaveType" class="form-control" style="width:100%;font-size:16px;min-height:44px;">' +
+                '<option value="personal">📋 ลากิจ</option>' +
+                '<option value="sick">🤒 ลาป่วย</option>' +
+                '<option value="vacation">🏖️ ลาพักผ่อน</option>' +
+              '</select></div>' +
+              '<div><label style="display:block;font-weight:700;font-size:0.88rem;margin-bottom:4px;">วันที่เริ่มต้น *</label>' +
+              '<input type="date" id="drvLeaveStart" class="form-control" style="width:100%;font-size:16px;min-height:44px;"></div>' +
+              '<div><label style="display:block;font-weight:700;font-size:0.88rem;margin-bottom:4px;">วันที่สิ้นสุด *</label>' +
+              '<input type="date" id="drvLeaveEnd" class="form-control" style="width:100%;font-size:16px;min-height:44px;"></div>' +
+              '<div><label style="display:block;font-weight:700;font-size:0.88rem;margin-bottom:4px;">เหตุผลการลา</label>' +
+              '<textarea id="drvLeaveReason" class="form-control" rows="2" placeholder="ระบุเหตุผล (ถ้ามี)" style="width:100%;font-size:16px;"></textarea></div>' +
+            '</div>' +
+            '<div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:14px;">' +
+              '<button type="button" class="btn btn-secondary" style="min-height:46px;font-weight:700;" onclick="closeDriverLeaveModal()">ยกเลิก</button>' +
+              '<button type="button" class="btn btn-primary" id="btnSubmitDrvLeave" style="min-height:46px;font-weight:700;" onclick="submitDriverLeave()">📤 ส่งคำขอลางาน</button>' +
+            '</div></div>';
+          document.body.appendChild(m);
+        }
+
+        function openDriverLeaveModal(){
+          _ensureDriverLeaveModal();
+          var today = formatDate(new Date());
+          var sEl = document.getElementById('drvLeaveStart');
+          var eEl = document.getElementById('drvLeaveEnd');
+          if(sEl) sEl.value = today;
+          if(eEl) eEl.value = today;
+          if(document.getElementById('drvLeaveReason')) document.getElementById('drvLeaveReason').value = '';
+          document.getElementById('driverLeaveModal').style.display = 'flex';
+          if(typeof initAllThaiDateTimePickers === 'function') initAllThaiDateTimePickers();
+        }
+
+        function closeDriverLeaveModal(){
+          var m = document.getElementById('driverLeaveModal');
+          if(m) m.style.display = 'none';
+        }
+
+        async function submitDriverLeave(){
+          var user = window._lastDriverUser;
+          var driverId = user && (user.driver_id || user.id);
+          var sDate = document.getElementById('drvLeaveStart').value;
+          var eDate = document.getElementById('drvLeaveEnd').value || sDate;
+          if(!sDate || !eDate){ alert('กรุณาเลือกวันที่ลา'); return; }
+          if(eDate < sDate){ alert('วันที่สิ้นสุดต้องไม่ก่อนวันที่เริ่มต้น'); return; }
+          var btn = document.getElementById('btnSubmitDrvLeave');
+          btn.disabled = true; btn.textContent = '⏳ กำลังส่ง...';
+          try{
+            var res = await API.post('/api/drivers/' + encodeURIComponent(driverId) + '/leaves', {
+              leave_type: document.getElementById('drvLeaveType').value,
+              start_date: sDate,
+              end_date: eDate,
+              reason: document.getElementById('drvLeaveReason').value.trim()
+            });
+            if(res && res.success){
+              closeDriverLeaveModal();
+              if(typeof showAlert === 'function') showAlert('🏖️ ส่งคำขอลางานเรียบร้อย แจ้งเตือนหัวหน้างานแล้ว', 'success');
+              loadDriverLeaves(driverId);
+            }else{
+              alert((res && res.error) || 'ส่งคำขอลาไม่สำเร็จ');
+            }
+          }catch(err){
+            alert('เกิดข้อผิดพลาด: ' + err.message);
+          }finally{
+            btn.disabled = false; btn.textContent = '📤 ส่งคำขอลางาน';
+          }
+        }
+
+        async function cancelDriverLeave(leaveId){
+          if(!confirm('ยืนยันยกเลิกคำขอลางานนี้?')) return;
+          try{
+            var res = await API.del('/api/drivers/leaves/' + encodeURIComponent(leaveId));
+            if(res && res.success){
+              var user = window._lastDriverUser;
+              if(user) loadDriverLeaves(user.driver_id || user.id);
+            }else{
+              alert((res && res.error) || 'ยกเลิกไม่สำเร็จ');
+            }
+          }catch(err){
+            alert('เกิดข้อผิดพลาด: ' + err.message);
+          }
         }
 
         async function driverConfirmQueue(queueId, btn){

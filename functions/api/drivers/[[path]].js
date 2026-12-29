@@ -226,10 +226,13 @@ export async function onRequest(context) {
   }
 
   // --- Leaves CRUD ---
-  // GET /api/drivers/:id/leaves
+  // GET /api/drivers/:id/leaves (driver can view own leaves; admin/manager can view all)
   if (path.match(/^\/api\/drivers\/[^/]+\/leaves$/) && method === 'GET') {
-    try { requirePermission(user, 'drivers', 'view'); } catch { return error('ไม่มีสิทธิ์', 403); }
     const driverId = path.split('/')[3];
+    const isSelfDriver = user.role === 'driver' && user.driver_id === driverId;
+    if (!isSelfDriver) {
+      try { requirePermission(user, 'drivers', 'view'); } catch { return error('ไม่มีสิทธิ์', 403); }
+    }
     const rows = await dbAll(env.DB,
       `SELECT l.*, d.name AS driver_name FROM leaves l
        LEFT JOIN drivers d ON l.driver_id = d.id
@@ -237,12 +240,16 @@ export async function onRequest(context) {
     return success(rows);
   }
 
-  // POST /api/drivers/:id/leaves
+  // POST /api/drivers/:id/leaves (driver can submit own leave request)
   if (path.match(/^\/api\/drivers\/[^/]+\/leaves$/) && method === 'POST') {
-    try { requirePermission(user, 'drivers', 'create'); } catch { return error('ไม่มีสิทธิ์', 403); }
     const driverId = path.split('/')[3];
+    const isSelfDriver = user.role === 'driver' && user.driver_id === driverId;
+    if (!isSelfDriver) {
+      try { requirePermission(user, 'drivers', 'create'); } catch { return error('ไม่มีสิทธิ์', 403); }
+    }
     const body = await parseBody(request);
     if (!body?.start_date || !body?.end_date) return error('กรุณาระบุวันที่เริ่มและสิ้นสุด');
+    if (body.end_date < body.start_date) return error('วันที่สิ้นสุดต้องไม่ก่อนวันที่เริ่มต้น', 400);
     const id = generateUUID();
     await dbRun(env.DB,
       `INSERT INTO leaves (id, driver_id, leave_type, start_date, end_date, reason, status, created_at)
@@ -251,7 +258,22 @@ export async function onRequest(context) {
        body.reason || '', now()]
     );
     await writeAuditLog(env.DB, user.id, user.display_name || user.username, 'create_leave', 'drivers', id, { driver_id: driverId });
-    return success({ id, message: 'บันทึกการลาเรียบร้อย' }, 201);
+    try {
+      const drv = await dbFirst(env.DB, 'SELECT name FROM drivers WHERE id = ?', [driverId]);
+      const lType = body.leave_type === 'sick' ? 'ลาป่วย' : (body.leave_type === 'vacation' ? 'ลาพักผ่อน' : 'ลากิจ');
+      const managers = await dbAll(env.DB,
+        `SELECT id FROM users WHERE active = 1 AND (role IN ('admin','super_admin','manager') OR permissions LIKE '%"queue"%')`
+      );
+      for (const m of managers) {
+        await dbRun(env.DB,
+          `INSERT INTO notifications (id, user_id, type, title, message, read, created_at) VALUES (?, ?, 'leave', ?, ?, 0, ?)`,
+          [generateUUID(), m.id, '🏖️ พนักงานขับรถแจ้งลางาน',
+           `${drv?.name || user.display_name || 'พนักงานขับรถ'} ขอ${lType} วันที่ ${body.start_date} ถึง ${body.end_date}${body.reason ? ' (' + body.reason + ')' : ''}`,
+           now()]
+        );
+      }
+    } catch (_) {}
+    return success({ id, message: 'ส่งคำขอลางานเรียบร้อย รอหัวหน้างานพิจารณา' }, 201);
   }
 
   // PUT /api/drivers/leaves/:id (approve/reject/cancel)
@@ -281,11 +303,16 @@ export async function onRequest(context) {
     return success({ message: 'อัปเดตการลาเรียบร้อย' });
   }
 
-  // DELETE /api/drivers/leaves/:id
+  // DELETE /api/drivers/leaves/:id (driver can cancel own pending leave; admin can delete any)
   if (path.match(/^\/api\/drivers\/leaves\/[^/]+$/) && method === 'DELETE') {
-    const isDriverAdmin = user.role === 'admin' || user.role === 'super_admin' || user.role === 'vehicle' || user.role === 'manager' || checkPermission(user, 'drivers', 'edit') || checkPermission(user, 'drivers', 'delete');
-    if (!isDriverAdmin) return error('ไม่มีสิทธิ์', 403);
     const id = path.split('/').pop();
+    const isDriverAdmin = user.role === 'admin' || user.role === 'super_admin' || user.role === 'vehicle' || user.role === 'manager' || checkPermission(user, 'drivers', 'edit') || checkPermission(user, 'drivers', 'delete');
+    if (!isDriverAdmin) {
+      const lv = await dbFirst(env.DB, 'SELECT driver_id, status FROM leaves WHERE id = ?', [id]);
+      if (!lv || user.role !== 'driver' || lv.driver_id !== user.driver_id || lv.status !== 'pending') {
+        return error('ไม่มีสิทธิ์ลบหรือยกเลิกการลานี้', 403);
+      }
+    }
     await dbRun(env.DB, 'DELETE FROM leaves WHERE id = ?', [id]);
     return success({ message: 'ลบข้อมูลการลาเรียบร้อย' });
   }
