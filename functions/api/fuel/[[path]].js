@@ -204,7 +204,7 @@ export async function onRequest(context) {
         const drvAnom = body.driver_id ? await dbFirst(env.DB, 'SELECT name FROM drivers WHERE id = ?', [body.driver_id]) : null;
         const drvNameAnom = (drvAnom && drvAnom.name) || body.driver_name_manual || 'ไม่ระบุ';
         const reviewersF = await dbAll(env.DB,
-          `SELECT id FROM users WHERE role IN ('admin','super_admin','vehicle','deputy_vehicle','executive','manager') AND status = 'active'`,
+          `SELECT id FROM users WHERE role IN ('admin','super_admin','vehicle','deputy_vehicle','executive','manager') AND active = 1`,
           []
         );
         for (const rev of reviewersF) {

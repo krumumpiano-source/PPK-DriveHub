@@ -115,7 +115,7 @@ export async function getStaffDirectoryWithAutoSync(db, forceSync = false, updat
   // Merge active registered users from DB so newly registered staff are always searchable
   try {
     const dbUsers = await dbAll(db,
-      `SELECT display_name, department FROM users WHERE status = 'active' AND display_name IS NOT NULL AND display_name != ''`,
+      `SELECT display_name, department FROM users WHERE active = 1 AND display_name IS NOT NULL AND display_name != ''`,
       []
     );
     const seen = new Set(directory.map(d => d.name));

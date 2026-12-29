@@ -344,7 +344,7 @@ async function ensureOdometerAuditSchema(db) {
         const plate = (carRow && carRow.license_plate) || body.car_id;
         const depDateStr = (openPrevDep.datetime || '').substr(0, 10);
         const reviewers = await dbAll(env.DB,
-          `SELECT id FROM users WHERE role IN ('admin','super_admin','vehicle','deputy_vehicle','executive','manager') AND status = 'active'`,
+          `SELECT id FROM users WHERE role IN ('admin','super_admin','vehicle','deputy_vehicle','executive','manager') AND active = 1`,
           []
         );
         for (const rev of reviewers) {
@@ -379,7 +379,7 @@ async function ensureOdometerAuditSchema(db) {
         const plate = (carRow && carRow.license_plate) || body.car_id;
         const retDateStr = (body.datetime || ts).substr(0, 10);
         const reviewers = await dbAll(env.DB,
-          `SELECT id FROM users WHERE role IN ('admin','super_admin','vehicle','deputy_vehicle','executive','manager') AND status = 'active'`,
+          `SELECT id FROM users WHERE role IN ('admin','super_admin','vehicle','deputy_vehicle','executive','manager') AND active = 1`,
           []
         );
         for (const rev of reviewers) {
@@ -429,7 +429,7 @@ async function ensureOdometerAuditSchema(db) {
         const carRowM = await dbFirst(env.DB, 'SELECT license_plate FROM cars WHERE id = ?', [body.car_id]);
         const plateM = (carRowM && carRowM.license_plate) || body.car_id;
         const reviewersM = await dbAll(env.DB,
-          `SELECT id FROM users WHERE role IN ('admin','super_admin','vehicle','deputy_vehicle','executive','manager') AND status = 'active'`,
+          `SELECT id FROM users WHERE role IN ('admin','super_admin','vehicle','deputy_vehicle','executive','manager') AND active = 1`,
           []
         );
         for (const rev of reviewersM) {
@@ -441,9 +441,9 @@ async function ensureOdometerAuditSchema(db) {
       } catch {}
     }
 
-    // ── ตรวจจับ "การใช้รถโดยไม่บันทึกข้อมูล" เมื่อไมล์ออกรอบนี้สูงกว่าไมล์กลับรอบก่อน >= เกณฑ์ (ค่าเริ่มต้น 2 กม.) ──
+    // ── ตรวจจับ "การใช้รถโดยไม่บันทึกข้อมูล" เมื่อไมล์ออกรอบนี้สูงกว่าไมล์กลับรอบก่อน >= เกณฑ์ (เฉพาะเมื่อรอบก่อนปิดด้วย return แล้ว ไม่ใช่ open departure) ──
     let unrecordedGapLogged = null;
-    if (body.record_type === 'departure' && cleanMileage !== null) {
+    if (body.record_type === 'departure' && cleanMileage !== null && !openPrevDep) {
       try {
         const thRow = await dbFirst(env.DB, "SELECT value FROM system_settings WHERE key = 'mileage_gap_alert_km'", []);
         const gapThresholdKm = Math.max(1, parseInt(thRow?.value || '2', 10) || 2);
@@ -477,7 +477,7 @@ async function ensureOdometerAuditSchema(db) {
           const carRowG = await dbFirst(env.DB, 'SELECT license_plate FROM cars WHERE id = ?', [body.car_id]);
           const plateG = (carRowG && carRowG.license_plate) || body.car_id;
           const reviewersG = await dbAll(env.DB,
-            `SELECT id FROM users WHERE role IN ('admin','super_admin','vehicle','deputy_vehicle','executive','manager') AND status = 'active'`,
+            `SELECT id FROM users WHERE role IN ('admin','super_admin','vehicle','deputy_vehicle','executive','manager') AND active = 1`,
             []
           );
           for (const rev of reviewersG) {
@@ -696,7 +696,7 @@ async function ensureOdometerAuditSchema(db) {
           const plate = (carRow && carRow.license_plate) || body.car_id;
           const scanDateStr = (body.datetime || ts).substr(0, 10);
           const admins = await dbAll(env.DB,
-            `SELECT id FROM users WHERE role IN ('admin','super_admin','vehicle','executive','manager') AND status = 'active'`,
+            `SELECT id FROM users WHERE role IN ('admin','super_admin','vehicle','deputy_vehicle','executive','manager') AND active = 1`,
             []
           );
           for (const adm of admins) {
