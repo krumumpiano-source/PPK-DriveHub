@@ -547,6 +547,49 @@
           </div>
         </div>
 
+        <div id="mGovBudgetBox" style="background:#f0fdf4; border:1.5px solid #bbf7d0; border-radius:var(--radius-md); padding:12px 14px; margin-bottom:1rem;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+            <strong style="color:#166534; font-size:0.94rem;">💰 ค่าน้ำมันเชื้อเพลิง & เบี้ยเลี้ยงพนักงานขับรถ (เรทราชการ)</strong>
+            <a href="admin-settings.html" target="_blank" style="font-size:0.78rem; color:#0284c7; text-decoration:none; font-weight:600;">⚙️ ปรับเรทในหน้าตั้งค่า</a>
+          </div>
+          <div style="display:grid; gap:10px;">
+            <div style="background:#fff; border:1px solid #dcfce7; border-radius:8px; padding:10px 12px;">
+              <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+                <span style="font-weight:700; min-width:130px;">⛽ ค่าน้ำมันเชื้อเพลิง:</span>
+                <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer; font-weight:600;">
+                  <input type="radio" name="mHasFuel" id="mHasFuelYes" value="1" onchange="onGovBudgetToggle()"> มี
+                </label>
+                <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer; font-weight:600;">
+                  <input type="radio" name="mHasFuel" id="mHasFuelNo" value="0" onchange="onGovBudgetToggle()"> ไม่มี
+                </label>
+                <div style="display:inline-flex; align-items:center; gap:6px; margin-left:auto;">
+                  <span style="font-size:0.86rem;">จำนวน</span>
+                  <input type="number" id="mFuelCostAmount" class="form-control" min="0" step="1" style="width:105px; padding:5px 8px; text-align:right; font-weight:700;">
+                  <span style="font-size:0.86rem;">บาท</span>
+                </div>
+              </div>
+              <div id="mFuelCalcHint" style="font-size:0.78rem; color:#15803d; margin-top:4px;"></div>
+            </div>
+            <div style="background:#fff; border:1px solid #dcfce7; border-radius:8px; padding:10px 12px;">
+              <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+                <span style="font-weight:700; min-width:130px;">💵 เบี้ยเลี้ยงคนขับ:</span>
+                <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer; font-weight:600;">
+                  <input type="radio" name="mHasAllowance" id="mHasAllowYes" value="1" onchange="onGovBudgetToggle()"> มี
+                </label>
+                <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer; font-weight:600;">
+                  <input type="radio" name="mHasAllowance" id="mHasAllowNo" value="0" onchange="onGovBudgetToggle()"> ไม่มี
+                </label>
+                <div style="display:inline-flex; align-items:center; gap:6px; margin-left:auto;">
+                  <span style="font-size:0.86rem;">จำนวน</span>
+                  <input type="number" id="mAllowanceAmount" class="form-control" min="0" step="10" style="width:105px; padding:5px 8px; text-align:right; font-weight:700;">
+                  <span style="font-size:0.86rem;">บาท</span>
+                </div>
+              </div>
+              <div id="mAllowanceCalcHint" style="font-size:0.78rem; color:#15803d; margin-top:4px;"></div>
+            </div>
+          </div>
+        </div>
+
         <input type="hidden" id="fModalEstimatedFuel">
         <input type="hidden" id="fModalReqDate">
         <div class="form-group">
@@ -1187,10 +1230,10 @@
         '  </div>' +
         '  <div class="sec-row sub-indent">' +
         '    <span class="lbl">ค่าน้ำมันเชื้อเพลิง</span>' +
-        '    <span class="chk-box"></span><span class="lbl">มี จำนวน</span><span class="fill-fixed" style="min-width:18mm;"></span><span class="lbl">บาท</span>' +
-        '    <span class="chk-box"></span><span class="lbl">ไม่มี &nbsp; เบี้ยเลี้ยงพนักงานขับรถ</span>' +
-        '    <span class="chk-box"></span><span class="lbl">มี จำนวน</span><span class="fill-fixed" style="min-width:16mm;"></span><span class="lbl">บาท</span>' +
-        '    <span class="chk-box"></span><span class="lbl">ไม่มี</span>' +
+        '    <span class="chk-box">' + (isAppr && doc.hasFuelCost ? '✓' : '') + '</span><span class="lbl">มี จำนวน</span><span class="fill-fixed" style="min-width:18mm;">' + (isAppr && doc.hasFuelCost && doc.fuelCostAmount ? Number(doc.fuelCostAmount).toLocaleString('th-TH') : '') + '</span><span class="lbl">บาท</span>' +
+        '    <span class="chk-box">' + (isAppr && !doc.hasFuelCost ? '✓' : '') + '</span><span class="lbl">ไม่มี &nbsp; เบี้ยเลี้ยงพนักงานขับรถ</span>' +
+        '    <span class="chk-box">' + (isAppr && doc.hasDriverAllowance ? '✓' : '') + '</span><span class="lbl">มี จำนวน</span><span class="fill-fixed" style="min-width:16mm;">' + (isAppr && doc.hasDriverAllowance && doc.driverAllowanceAmount ? Number(doc.driverAllowanceAmount).toLocaleString('th-TH') : '') + '</span><span class="lbl">บาท</span>' +
+        '    <span class="chk-box">' + (isAppr && !doc.hasDriverAllowance ? '✓' : '') + '</span><span class="lbl">ไม่มี</span>' +
         '  </div>' +
         '  <div class="sec-row sub-indent">' +
         '    <span class="lbl">โดยมี</span><span class="fill-line" style="max-width:70mm;">' + esc(driverText) + '</span><span class="lbl">เป็นพนักงานขับรถ</span>' +
@@ -1342,6 +1385,10 @@
           isApproved: r.status === 'approved',
           approvedAt: r.approved_at || null,
           signatureImage: r.signature_image || null,
+          hasFuelCost: !!r.has_fuel_cost,
+          fuelCostAmount: r.fuel_cost_amount || 0,
+          hasDriverAllowance: !!r.has_driver_allowance,
+          driverAllowanceAmount: r.driver_allowance_amount || 0,
           car: (r.license_plate || '-') + ' ' + (r.car_brand || ''),
           licensePlate: r.license_plate || '',
           driver: r.driver_name || '-'
@@ -1732,6 +1779,7 @@ ${dateLine}
       document.getElementById('mNotes').parentElement.style.display = 'none';
       document.getElementById('conflictWarning').style.display = 'none';
       document.getElementById('fModalEstimatedFuel').parentElement.style.display = 'none';
+      if (document.getElementById('mGovBudgetBox')) document.getElementById('mGovBudgetBox').style.display = 'none';
       document.getElementById('btnAdminPrint').style.display = 'none';
       document.querySelector('button[onclick="suggestDispatch()"]').style.display = 'none';
 
@@ -1772,17 +1820,95 @@ ${dateLine}
       }
     }
 
+    var _govRatesCache = null;
+    async function loadGovRates() {
+      if (_govRatesCache) return _govRatesCache;
+      try {
+        var res = await API.get('/api/vehicle-requests/rates');
+        if (res && res.success && res.data) {
+          _govRatesCache = res.data;
+          return _govRatesCache;
+        }
+      } catch (e) {}
+      return {
+        fuel_rate_per_km: 4,
+        allowance_full_day: 240,
+        allowance_half_day: 120,
+        allowance_min_hours_half: 6,
+        allowance_min_hours_full: 12
+      };
+    }
+
+    function calculateGovAllowance(req, rates) {
+      var startD = req.date || '';
+      var endD = req.return_date || startD;
+      var tStart = (req.time_start || '08:30').substring(0, 5);
+      var tEnd = (req.time_end || '16:30').substring(0, 5);
+      if (!startD) return { amount: 0, hours: 0, text: 'ยังไม่ระบุวันเวลาเดินทาง' };
+      var d1 = new Date(startD + 'T' + tStart + ':00');
+      var d2 = new Date(endD + 'T' + tEnd + ':00');
+      if (isNaN(d1.getTime()) || isNaN(d2.getTime()) || d2 <= d1) {
+        return { amount: 0, hours: 0, text: 'ไม่สามารถคำนวณระยะเวลาได้' };
+      }
+      var totalHours = (d2.getTime() - d1.getTime()) / 3600000;
+      var fullDays = Math.floor(totalHours / 24);
+      var remHours = totalHours - (fullDays * 24);
+      var minHalf = Number(rates.allowance_min_hours_half) || 6;
+      var minFull = Number(rates.allowance_min_hours_full) || 12;
+      var fullRate = Number(rates.allowance_full_day) || 240;
+      var halfRate = Number(rates.allowance_half_day) || 120;
+
+      var amount = fullDays * fullRate;
+      var remLabel = '';
+      if (remHours > minFull) {
+        amount += fullRate;
+        remLabel = 'เศษ ' + remHours.toFixed(1) + ' ชม. (> ' + minFull + ' ชม. = 1 วันเต็ม)';
+      } else if (remHours > minHalf) {
+        amount += halfRate;
+        remLabel = 'เศษ ' + remHours.toFixed(1) + ' ชม. (> ' + minHalf + ' ชม. = ครึ่งวัน)';
+      } else {
+        remLabel = (fullDays > 0 ? 'เศษ ' : '') + remHours.toFixed(1) + ' ชม. (≤ ' + minHalf + ' ชม. = ไม่คิดเพิ่ม)';
+      }
+      var dayPart = fullDays > 0 ? (fullDays + ' วันเต็ม (' + (fullDays * fullRate) + ' บ.) + ') : '';
+      return {
+        amount: Math.round(amount),
+        hours: Math.round(totalHours * 10) / 10,
+        text: 'ระยะเวลา ' + (Math.round(totalHours * 10) / 10) + ' ชม. → ' + dayPart + remLabel + ' = ' + Math.round(amount).toLocaleString('th-TH') + ' บาท (เรท ' + fullRate + '/' + halfRate + ' บ.)'
+      };
+    }
+
+    function onGovBudgetToggle() {
+      var hasFuel = document.getElementById('mHasFuelYes') && document.getElementById('mHasFuelYes').checked;
+      var fuelInp = document.getElementById('mFuelCostAmount');
+      if (fuelInp) {
+        fuelInp.disabled = !hasFuel;
+        if (!hasFuel) fuelInp.value = 0;
+        else if ((!fuelInp.value || Number(fuelInp.value) === 0) && fuelInp.dataset.autoVal) fuelInp.value = fuelInp.dataset.autoVal;
+      }
+      var hasAllow = document.getElementById('mHasAllowYes') && document.getElementById('mHasAllowYes').checked;
+      var allowInp = document.getElementById('mAllowanceAmount');
+      if (allowInp) {
+        allowInp.disabled = !hasAllow;
+        if (!hasAllow) allowInp.value = 0;
+        else if ((!allowInp.value || Number(allowInp.value) === 0) && allowInp.dataset.autoVal) allowInp.value = allowInp.dataset.autoVal;
+      }
+      if (document.getElementById('fModalEstimatedFuel')) {
+        document.getElementById('fModalEstimatedFuel').value = hasFuel ? (fuelInp ? fuelInp.value : 0) : 0;
+      }
+    }
+
     var currentApproveReqObj = null;
 
     async function openApproveModal(id) {
       currentApproveId = id;
 
       // Restore modal state from possible bulk approve view
-      document.getElementById('approveModalTitle').innerText = 'จัดรถและอนุมัติคำขอ';
+      document.getElementById('approveModalTitle').innerText = 'จัดรถและเสนอเพื่ออนุมัติ';
       document.getElementById('mAssignCar').parentElement.style.display = 'block';
       document.getElementById('mAssignDriver').parentElement.style.display = 'block';
       document.getElementById('mNotes').parentElement.style.display = 'block';
       document.getElementById('fModalEstimatedFuel').parentElement.style.display = 'block';
+      if (document.getElementById('mGovBudgetBox')) document.getElementById('mGovBudgetBox').style.display = 'block';
       var suggestBtn = document.querySelector('button[onclick="suggestDispatch()"]');
       if (suggestBtn) suggestBtn.style.display = 'inline-block';
       var btnRej = document.getElementById('btnReject');
@@ -1818,21 +1944,53 @@ ${dateLine}
         body += '<p>📝 ' + htmlEsc(r.purpose || '-') + ' &nbsp; 👥 ' + (r.passengers || 1) + ' คน</p>';
         if (mPaxNames) body += '<p>👥 รายชื่อผู้ร่วมเดินทาง: ' + htmlEsc(mPaxNames) + '</p>';
         if (r.notes) body += '<p>💬 หมายเหตุผู้ขอ: ' + htmlEsc(r.notes) + '</p>';
+        var govRates = await loadGovRates();
+        var kmNum = parseFloat(r.estimated_km) || 0;
+        var fuelRate = Number(govRates.fuel_rate_per_km) || 4;
+        var autoFuelAmt = kmNum > 0 ? Math.round(kmNum * fuelRate) : 0;
+        var allowCalc = calculateGovAllowance(r, govRates);
+
         if (r.estimated_km) {
-          var fuelCost = (parseFloat(r.estimated_km) * 3.0).toFixed(0); // Estimated 3 THB / km
           body += '<div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:12px; margin-top:12px;">';
           body += '<p style="margin:0; color:#166534">🗺️ ระยะทางประเมินไป-กลับ: <strong>' + r.estimated_km + ' กม.</strong></p>';
-          body += '<p style="margin:4px 0 0 0; color:#166534">⛽ งบประมาณน้ำมันประเมิน: <strong>' + fuelCost + ' บาท</strong> <span style="font-size:0.8em">(คำนวณที่ 3 บาท/กม.)</span></p>';
+          body += '<p style="margin:4px 0 0 0; color:#166534">⛽ ค่าน้ำมันตามเรทราชการ: <strong>' + autoFuelAmt.toLocaleString('th-TH') + ' บาท</strong> <span style="font-size:0.8em">(คำนวณที่ ' + fuelRate + ' บาท/กม.)</span></p>';
 
           var gmapsLink = buildRouteMapUrl(r);
           if (gmapsLink) {
              body += '<a href="' + gmapsLink + '" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="display:inline-block; margin-top:8px; background:white;">🗺️ ดูเส้นทางครบทุกจุดบน Google Maps</a>';
           }
           body += '</div>';
-          document.getElementById('fModalEstimatedFuel').value = fuelCost;
+          document.getElementById('fModalEstimatedFuel').value = autoFuelAmt;
         } else {
           document.getElementById('fModalEstimatedFuel').value = '';
         }
+
+        // Populate Fuel & Driver Allowance controls (preserve saved values if already approved, else auto-calculate)
+        var fuelInp = document.getElementById('mFuelCostAmount');
+        var allowInp = document.getElementById('mAllowanceAmount');
+        if (fuelInp) fuelInp.dataset.autoVal = String(autoFuelAmt);
+        if (allowInp) allowInp.dataset.autoVal = String(allowCalc.amount);
+
+        var initHasFuel = (r.status === 'approved') ? !!r.has_fuel_cost : (autoFuelAmt > 0);
+        var initFuelAmt = (r.status === 'approved') ? (Number(r.fuel_cost_amount) || 0) : autoFuelAmt;
+        var initHasAllow = (r.status === 'approved') ? !!r.has_driver_allowance : (allowCalc.amount > 0);
+        var initAllowAmt = (r.status === 'approved') ? (Number(r.driver_allowance_amount) || 0) : allowCalc.amount;
+
+        if (document.getElementById('mHasFuelYes')) document.getElementById('mHasFuelYes').checked = initHasFuel;
+        if (document.getElementById('mHasFuelNo')) document.getElementById('mHasFuelNo').checked = !initHasFuel;
+        if (fuelInp) fuelInp.value = initFuelAmt;
+        if (document.getElementById('mFuelCalcHint')) {
+          document.getElementById('mFuelCalcHint').textContent = kmNum > 0
+            ? ('คำนวณอัตโนมัติ: ' + kmNum + ' กม. × ' + fuelRate + ' บาท/กม. = ' + autoFuelAmt.toLocaleString('th-TH') + ' บาท')
+            : ('ไม่พบระยะทางประเมิน (เรทราชการ ' + fuelRate + ' บาท/กม. — กรอกจำนวนเองได้)');
+        }
+        if (document.getElementById('mHasAllowYes')) document.getElementById('mHasAllowYes').checked = initHasAllow;
+        if (document.getElementById('mHasAllowNo')) document.getElementById('mHasAllowNo').checked = !initHasAllow;
+        if (allowInp) allowInp.value = initAllowAmt;
+        if (document.getElementById('mAllowanceCalcHint')) {
+          document.getElementById('mAllowanceCalcHint').textContent = allowCalc.text;
+        }
+        onGovBudgetToggle();
         document.getElementById('fModalReqDate').value = r.date;
         body += '</div>';
         document.getElementById('approveModalBody').innerHTML = body;
@@ -2105,6 +2263,11 @@ ${dateLine}
         return;
       }
 
+      var hasFuelCost = !!(document.getElementById('mHasFuelYes') && document.getElementById('mHasFuelYes').checked);
+      var fuelCostAmt = hasFuelCost ? (parseFloat(document.getElementById('mFuelCostAmount').value) || 0) : 0;
+      var hasDriverAllowance = !!(document.getElementById('mHasAllowYes') && document.getElementById('mHasAllowYes').checked);
+      var driverAllowanceAmt = hasDriverAllowance ? (parseFloat(document.getElementById('mAllowanceAmount').value) || 0) : 0;
+
       try {
         var res = await apiCall('approveVehicleRequest', {
           id: currentApproveId,
@@ -2114,7 +2277,11 @@ ${dateLine}
           force_queue: forceQueue || isOverride,
           override: isOverride,
           override_reason: overrideReason,
-          estimated_fuel_cost: parseFloat(document.getElementById('fModalEstimatedFuel').value) || null,
+          has_fuel_cost: hasFuelCost,
+          fuel_cost_amount: fuelCostAmt,
+          has_driver_allowance: hasDriverAllowance,
+          driver_allowance_amount: driverAllowanceAmt,
+          estimated_fuel_cost: fuelCostAmt || (parseFloat(document.getElementById('fModalEstimatedFuel').value) || null),
           signature_base64: document.getElementById('fSignatureBase64').value || null
         });
         if (res && res.success) {

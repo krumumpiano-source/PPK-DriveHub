@@ -6,9 +6,9 @@ import {
   formatQueueLineMessage, sendAdminManualQueueEmail, uploadToR2
 } from '../../_helpers.js';
 
-let _queueColsEnsured = false;
+const _queueColsEnsured = new WeakSet();
 async function ensureQueueLifecycleColumns(db) {
-  if (_queueColsEnsured) return;
+  if (!db || _queueColsEnsured.has(db)) return;
   const cols = [
     'ALTER TABLE queue ADD COLUMN driver_confirmed_at TEXT',
     'ALTER TABLE queue ADD COLUMN driver_confirmed_by TEXT',
@@ -21,7 +21,7 @@ async function ensureQueueLifecycleColumns(db) {
   for (const sql of cols) {
     try { await dbRun(db, sql, []); } catch (_) {}
   }
-  _queueColsEnsured = true;
+  _queueColsEnsured.add(db);
 }
 
 export async function onRequest(context) {

@@ -411,6 +411,43 @@
               </div>
             </div>
 
+            <!-- ตั้งค่าเรทค่าน้ำมันและเบี้ยเลี้ยงราชการ -->
+            <div class="settings-section" data-tab="tax-fuel">
+              <div class="section-title">💰 เรทค่าน้ำมันเชื้อเพลิงและเบี้ยเลี้ยงพนักงานขับรถ (เรทราชการ)</div>
+              <div class="help-text" style="margin-bottom:14px;">
+                ใช้คำนวณค่าน้ำมันเชื้อเพลิง (จากระยะทางไป-กลับ) และเบี้ยเลี้ยงพนักงานขับรถ (จากจำนวนวันและชั่วโมงเดินทาง) อัตโนมัติในหน้าอนุมัติคำขอใช้รถ
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label>อัตราค่าน้ำมันเชื้อเพลิง (บาท / กม.)</label>
+                  <input type="number" id="gov_fuel_rate_per_km" min="0" step="0.5" value="4">
+                  <div class="help-text">เรทราชการมาตรฐาน: 4 บาท/กม. (ปรับได้ตามราคาน้ำมันปัจจุบัน)</div>
+                </div>
+                <div class="form-group">
+                  <label>เบี้ยเลี้ยงพนักงานขับรถ เต็มวัน (บาท / วัน)</label>
+                  <input type="number" id="gov_allowance_full_day" min="0" step="10" value="240">
+                  <div class="help-text">เรทราชการมาตรฐาน: 240 บาท/วัน (เดินทางเกิน 12 ชม. หรือค้างคืน)</div>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label>เบี้ยเลี้ยงพนักงานขับรถ ครึ่งวัน (บาท)</label>
+                  <input type="number" id="gov_allowance_half_day" min="0" step="10" value="120">
+                  <div class="help-text">เรทราชการมาตรฐาน: 120 บาท (เดินทางเกิน 6 ชม. แต่ไม่เกิน 12 ชม.)</div>
+                </div>
+                <div class="form-group">
+                  <label>เกณฑ์ชั่วโมงขั้นต่ำ (ครึ่งวัน / เต็มวัน)</label>
+                  <div style="display:flex;gap:8px;align-items:center;">
+                    <input type="number" id="gov_allowance_min_hours_half" min="1" max="23" value="6" style="width:90px;" title="ชั่วโมงขั้นต่ำครึ่งวัน">
+                    <span>ชม. (ครึ่งวัน) /</span>
+                    <input type="number" id="gov_allowance_min_hours_full" min="2" max="24" value="12" style="width:90px;" title="ชั่วโมงขั้นต่ำเต็มวัน">
+                    <span>ชม. (เต็มวัน)</span>
+                  </div>
+                  <div class="help-text">เดินทางไม่เกินเกณฑ์ครึ่งวัน = ไม่มีเบี้ยเลี้ยง</div>
+                </div>
+              </div>
+            </div>
+
             <!-- ตั้งค่าประเภทน้ำมัน -->
             <div class="settings-section" data-tab="tax-fuel">
               <div class="section-title">⛽ ตั้งค่าประเภทน้ำมัน</div>
@@ -1000,6 +1037,11 @@
               if (sys) {
                 if (el('tax_alert_months')) el('tax_alert_months').value = (sys.tax_alert_months && sys.tax_alert_months.value != null) ? sys.tax_alert_months.value : 3;
                 if (el('insurance_alert_months')) el('insurance_alert_months').value = (sys.insurance_alert_months && sys.insurance_alert_months.value != null) ? sys.insurance_alert_months.value : 3;
+                if (el('gov_fuel_rate_per_km')) el('gov_fuel_rate_per_km').value = (sys.gov_fuel_rate_per_km && sys.gov_fuel_rate_per_km.value != null) ? sys.gov_fuel_rate_per_km.value : 4;
+                if (el('gov_allowance_full_day')) el('gov_allowance_full_day').value = (sys.gov_allowance_full_day && sys.gov_allowance_full_day.value != null) ? sys.gov_allowance_full_day.value : 240;
+                if (el('gov_allowance_half_day')) el('gov_allowance_half_day').value = (sys.gov_allowance_half_day && sys.gov_allowance_half_day.value != null) ? sys.gov_allowance_half_day.value : 120;
+                if (el('gov_allowance_min_hours_half')) el('gov_allowance_min_hours_half').value = (sys.gov_allowance_min_hours_half && sys.gov_allowance_min_hours_half.value != null) ? sys.gov_allowance_min_hours_half.value : 6;
+                if (el('gov_allowance_min_hours_full')) el('gov_allowance_min_hours_full').value = (sys.gov_allowance_min_hours_full && sys.gov_allowance_min_hours_full.value != null) ? sys.gov_allowance_min_hours_full.value : 12;
               }
             }
           } catch (err) {
@@ -1099,6 +1141,11 @@
             await apiCall('updateSystemSetting', { key: 'emergency_auto_lock', value: el('emergency_auto_lock') ? el('emergency_auto_lock').checked : true });
             await apiCall('updateSystemSetting', { key: 'tax_alert_months', value: parseInt(el('tax_alert_months').value, 10) || 3 });
             await apiCall('updateSystemSetting', { key: 'insurance_alert_months', value: parseInt(el('insurance_alert_months').value, 10) || 3 });
+            if (el('gov_fuel_rate_per_km')) await apiCall('updateSystemSetting', { key: 'gov_fuel_rate_per_km', value: parseFloat(el('gov_fuel_rate_per_km').value) || 4 });
+            if (el('gov_allowance_full_day')) await apiCall('updateSystemSetting', { key: 'gov_allowance_full_day', value: parseFloat(el('gov_allowance_full_day').value) || 240 });
+            if (el('gov_allowance_half_day')) await apiCall('updateSystemSetting', { key: 'gov_allowance_half_day', value: parseFloat(el('gov_allowance_half_day').value) || 120 });
+            if (el('gov_allowance_min_hours_half')) await apiCall('updateSystemSetting', { key: 'gov_allowance_min_hours_half', value: parseFloat(el('gov_allowance_min_hours_half').value) || 6 });
+            if (el('gov_allowance_min_hours_full')) await apiCall('updateSystemSetting', { key: 'gov_allowance_min_hours_full', value: parseFloat(el('gov_allowance_min_hours_full').value) || 12 });
 
             // Save maintenance settings via bulk API
             var bulkItems = [];
@@ -1525,8 +1572,13 @@
           try {
             await apiCall('updateSystemSetting', { key: 'tax_alert_months', value: parseInt(el('tax_alert_months').value, 10) || 3 });
             await apiCall('updateSystemSetting', { key: 'insurance_alert_months', value: parseInt(el('insurance_alert_months').value, 10) || 3 });
+            if (el('gov_fuel_rate_per_km')) await apiCall('updateSystemSetting', { key: 'gov_fuel_rate_per_km', value: parseFloat(el('gov_fuel_rate_per_km').value) || 4 });
+            if (el('gov_allowance_full_day')) await apiCall('updateSystemSetting', { key: 'gov_allowance_full_day', value: parseFloat(el('gov_allowance_full_day').value) || 240 });
+            if (el('gov_allowance_half_day')) await apiCall('updateSystemSetting', { key: 'gov_allowance_half_day', value: parseFloat(el('gov_allowance_half_day').value) || 120 });
+            if (el('gov_allowance_min_hours_half')) await apiCall('updateSystemSetting', { key: 'gov_allowance_min_hours_half', value: parseFloat(el('gov_allowance_min_hours_half').value) || 6 });
+            if (el('gov_allowance_min_hours_full')) await apiCall('updateSystemSetting', { key: 'gov_allowance_min_hours_full', value: parseFloat(el('gov_allowance_min_hours_full').value) || 12 });
             await apiCall('updateSystemSetting', { key: 'fuel_types_list', value: JSON.stringify(_fuelTypes) });
-            showAlert('บันทึกการตั้งค่าภาษี/ประกัน/น้ำมันสำเร็จ', 'success');
+            showAlert('บันทึกการตั้งค่าภาษี/ประกัน/น้ำมัน และเรทเบี้ยเลี้ยงสำเร็จ', 'success');
           } catch (err) {
             showAlert(typeof handleError !== 'undefined' ? handleError(err) : 'บันทึกไม่สำเร็จ กรุณาลองใหม่อีกครั้ง', 'error');
           }
