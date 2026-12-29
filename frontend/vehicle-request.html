@@ -2624,7 +2624,10 @@ ${dateLine}
       document.getElementById('fDestSearch').value = ''; // clear search box after selection
       document.getElementById('autocomplete-list').innerHTML = ''; // close dropdown
       var addr = (resultIdx !== undefined && lastSearchResults[resultIdx] && lastSearchResults[resultIdx].thai_address) ? lastSearchResults[resultIdx].thai_address : null;
+      var mapWrap = document.getElementById('mapWrapper');
+      var isMultiMode = mapWrap && !mapWrap.classList.contains('collapsed');
       if (typeof map !== 'undefined' && map) {
+        if (!isMultiMode && typeof clearWaypoints === 'function') clearWaypoints();
         map.setView([lat, lng], 13);
         addWaypointPin(lat, lng, name, addr);
       } else {
@@ -2662,7 +2665,10 @@ ${dateLine}
       if (PRESET_DESTINATIONS[name]) {
         var p = PRESET_DESTINATIONS[name];
         applyAddressFields({ tambon: p.tambon, amphoe: p.amphoe, province: p.province });
+        var mapWrap = document.getElementById('mapWrapper');
+        var isMultiMode = mapWrap && !mapWrap.classList.contains('collapsed');
         if (typeof map !== 'undefined' && map) {
+          if (!isMultiMode && typeof clearWaypoints === 'function') clearWaypoints();
           document.getElementById('fDestSearch').value = '';
           map.setView([p.lat, p.lng], 13);
           addWaypointPin(p.lat, p.lng, name, { tambon: p.tambon, amphoe: p.amphoe, province: p.province });
