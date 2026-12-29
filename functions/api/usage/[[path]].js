@@ -4,6 +4,7 @@ import {
   parseBody, requirePermission, extractParam, notifyAllAdmins, uploadToR2, createNotification, sendTelegramMessage
 } from '../../_helpers.js';
 import { autoHeal } from '../../_lib/auto-heal.js';
+import { getStaffDirectoryWithAutoSync } from '../../_lib/staff-sync.js';
 
 // Penalty points deducted per auto-heal event (auto_departure or auto_return)
 const SCORE_DEDUCT_AUTO = 1;
@@ -113,26 +114,25 @@ export async function onRequest(context) {
   const method = request.method;
   const user = env.user;
 
-  // PUBLIC — ดึงรายชื่อบุคลากรสำหรับ autocomplete ใน QR form
+  // PUBLIC — ดึงรายชื่อบุคลากรสำหรับ autocomplete/picker (อัปเดตอัตโนมัติจาก ppk.ac.th ทุก 30 วัน)
   if (path === '/api/usage/staff-names' && method === 'GET') {
-    const row = await dbFirst(env.DB,
-      "SELECT value FROM system_settings WHERE key = 'staff_names_list'", []);
-    let names = [];
-    if (row?.value) {
-      try { names = JSON.parse(row.value); } catch { names = []; }
-    }
-    return success(names);
+    const full = url.searchParams.get('full') === '1';
+    const data = await getStaffDirectoryWithAutoSync(env.DB, false, null);
+    if (full) return success(data);
+    return success(data.names);
   }
 
-  // PUBLIC — OCR อ่านเลขไมล์จากภาพมิเตอร์ (ใช้โดย QR form ไม่ต้อง login)
+  // PUBLIC — ตรวจสอบภาพหน้าปัดไมล์จริง (is_odometer) + อ่านเลขไมล์เงียบๆ เพื่อตรวจเทียบหลังบ้าน
   if (path === '/api/usage/ocr-odometer' && method === 'POST') {
     const body = await parseBody(request);
     if (!body?.base64 || !body?.mime) return error('กรุณาส่ง base64 และ mime');
     const geminiKey = env.GEMINI_API_KEY;
-    if (!geminiKey) return error('ยังไม่ได้ตั้งค่า GEMINI_API_KEY', 500);
+    if (!geminiKey) {
+      return success({ is_odometer: true, mileage: null, confidence: 'unreadable', ai_disabled: true });
+    }
 
-    const prompt = `อ่านตัวเลขระยะทางบนมิเตอร์รถยนต์ ไม่ว่าดิจิตอลหรือตัวเลขหมุนกลไก ตอบเป็น JSON เท่านั้น ห้ามมีข้อความอื่น: {"mileage": <ตัวเลขเต็ม ไม่มีจุลภาค>, "confidence": "high" หรือ "medium" หรือ "low" หรือ "unreadable"}`;
-    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${geminiKey}`;
+    const prompt = `ตรวจสอบภาพนี้ว่าเป็นหน้าปัดเรือนไมล์/เลขไมล์รถยนต์จริงหรือไม่ และอ่านตัวเลขระยะทางรวม (ODO) หากมองเห็น ตอบเป็น JSON เท่านั้น ห้ามมีข้อความอื่น: {"is_odometer": true หรือ false, "mileage": <ตัวเลขเต็มไม่มีจุลภาค หรือ null>, "confidence": "high" หรือ "medium" หรือ "low" หรือ "unreadable", "reason": "<เหตุผลสั้นภาษาไทยหากไม่ใช่หน้าปัดไมล์>"}`;
+    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`;
     const payload = {
       contents: [{ parts: [
         { text: prompt },
@@ -148,11 +148,10 @@ export async function onRequest(context) {
         body: JSON.stringify(payload)
       });
     } catch (e) {
-      return error(`ไม่สามารถเชื่อมต่อ Gemini API ได้: ${e.message}`, 502);
+      return success({ is_odometer: true, mileage: null, confidence: 'unreadable', fallback: true });
     }
     if (!geminiResp.ok) {
-      const errText = await geminiResp.text();
-      return error(`Gemini API error ${geminiResp.status}: ${errText}`, 502);
+      return success({ is_odometer: true, mileage: null, confidence: 'unreadable', fallback: true });
     }
     const geminiData = await geminiResp.json();
     const rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
@@ -162,21 +161,114 @@ export async function onRequest(context) {
       const jsonStr = jsonMatch ? jsonMatch[1] : rawText;
       extracted = JSON.parse(jsonStr.trim());
     } catch {
-      return error('ไม่สามารถอ่านเลขไมล์จากภาพได้', 422);
+      return success({ is_odometer: true, mileage: null, confidence: 'unreadable', fallback: true });
     }
-    return success({ mileage: extracted.mileage || null, confidence: extracted.confidence || 'low' });
+    const isOdo = extracted.is_odometer !== false;
+    const rawMil = extracted.mileage !== null && extracted.mileage !== undefined ? parseInt(String(extracted.mileage).replace(/\D/g, ''), 10) : null;
+    return success({
+      is_odometer: isOdo,
+      mileage: (rawMil && !isNaN(rawMil)) ? rawMil : null,
+      confidence: extracted.confidence || 'low',
+      reason: extracted.reason || ''
+    });
   }
+
+const _unauthColsReady = new WeakSet();
+async function ensureUnauthorizedCols(db) {
+  if (_unauthColsReady.has(db)) return;
+  try {
+    await db.prepare('SELECT is_unauthorized, unauthorized_reason FROM usage_records LIMIT 1').first();
+  } catch {
+    try { await dbRun(db, 'ALTER TABLE usage_records ADD COLUMN is_unauthorized INTEGER DEFAULT 0'); } catch {}
+    try { await dbRun(db, 'ALTER TABLE usage_records ADD COLUMN unauthorized_reason TEXT'); } catch {}
+  }
+  _unauthColsReady.add(db);
+}
+
+const _missedRetReady = new WeakSet();
+async function ensureMissedReturnsTable(db) {
+  if (_missedRetReady.has(db)) return;
+  try {
+    await db.prepare('SELECT id, missed_type FROM driver_missed_returns LIMIT 1').first();
+  } catch {
+    try {
+      await dbRun(db, `CREATE TABLE IF NOT EXISTS driver_missed_returns (
+        id TEXT PRIMARY KEY, missed_type TEXT NOT NULL DEFAULT 'missed_return',
+        driver_id TEXT, driver_name TEXT NOT NULL,
+        car_id TEXT NOT NULL, queue_id TEXT, departure_record_id TEXT,
+        departure_datetime TEXT, detected_at TEXT NOT NULL,
+        detected_by_driver_id TEXT, detected_by_driver_name TEXT,
+        departure_mileage INTEGER, next_mileage INTEGER,
+        destination TEXT, notes TEXT, created_at TEXT NOT NULL
+      )`);
+    } catch {}
+    try { await dbRun(db, "ALTER TABLE driver_missed_returns ADD COLUMN missed_type TEXT NOT NULL DEFAULT 'missed_return'"); } catch {}
+  }
+  _missedRetReady.add(db);
+}
+
+const _auditSchemaReady = new WeakSet();
+async function ensureOdometerAuditSchema(db) {
+  if (_auditSchemaReady.has(db)) return;
+  try {
+    await db.prepare('SELECT ocr_mileage, ocr_confidence, mileage_mismatch FROM usage_records LIMIT 1').first();
+  } catch {
+    try { await dbRun(db, 'ALTER TABLE usage_records ADD COLUMN ocr_mileage INTEGER'); } catch {}
+    try { await dbRun(db, 'ALTER TABLE usage_records ADD COLUMN ocr_confidence TEXT'); } catch {}
+    try { await dbRun(db, 'ALTER TABLE usage_records ADD COLUMN mileage_mismatch INTEGER DEFAULT 0'); } catch {}
+  }
+  try {
+    await db.prepare('SELECT id FROM unrecorded_usage_gaps LIMIT 1').first();
+  } catch {
+    try {
+      await dbRun(db, `CREATE TABLE IF NOT EXISTS unrecorded_usage_gaps (
+        id TEXT PRIMARY KEY, car_id TEXT NOT NULL,
+        prev_record_id TEXT, prev_return_datetime TEXT, prev_return_mileage INTEGER,
+        prev_driver_id TEXT, prev_driver_name TEXT, prev_odometer_image TEXT,
+        next_record_id TEXT, next_departure_datetime TEXT, next_departure_mileage INTEGER,
+        next_driver_id TEXT, next_driver_name TEXT, next_odometer_image TEXT,
+        gap_km INTEGER NOT NULL, threshold_km INTEGER NOT NULL DEFAULT 2,
+        status TEXT DEFAULT 'pending_review', resolution_note TEXT, created_at TEXT NOT NULL
+      )`);
+    } catch {}
+  }
+  _auditSchemaReady.add(db);
+}
 
   // PUBLIC QR usage record
   if (path === '/api/usage/record' && method === 'POST') {
+    await ensureUnauthorizedCols(env.DB);
+    await ensureMissedReturnsTable(env.DB);
+    await ensureOdometerAuditSchema(env.DB);
     const body = await parseBody(request);
     if (!body?.car_id || !body?.record_type) return error('กรุณาระบุ car_id และ record_type');
     const validTypes = ['departure', 'return', 'refuel', 'inspection'];
     if (!validTypes.includes(body.record_type)) return error('record_type ต้องเป็น: ' + validTypes.join(', '));
 
-    // Validate mileage is positive
-    if (body.mileage !== undefined && body.mileage !== null && body.mileage < 0) {
-      return error('เลขไมล์ต้องเป็นค่าบวก');
+    // บังคับเลขไมล์เป็นตัวเลขจำนวนเต็มบวกล้วน (กันพิมพ์อักษร/เครื่องหมาย/เว้นวรรค)
+    let cleanMileage = null;
+    if (body.mileage !== undefined && body.mileage !== null && String(body.mileage).trim() !== '') {
+      const stripped = String(body.mileage).replace(/\D/g, '');
+      if (!stripped || isNaN(parseInt(stripped, 10))) {
+        return error('กรุณากรอกเลขไมล์เป็นตัวเลขเท่านั้น (0-9)');
+      }
+      cleanMileage = parseInt(stripped, 10);
+      if (cleanMileage < 0) return error('เลขไมล์ต้องเป็นค่าบวก');
+      body.mileage = cleanMileage;
+    }
+
+    // ตรวจสอบไม่ให้เลขไมล์น้อยกว่าเลขไมล์ล่าสุดของรถ (สำหรับ departure/return)
+    if (cleanMileage !== null && (body.record_type === 'departure' || body.record_type === 'return')) {
+      const prevAny = await dbFirst(env.DB,
+        `SELECT mileage FROM usage_records
+         WHERE car_id = ? AND mileage IS NOT NULL AND mileage > 0
+           AND COALESCE(data_quality, 'normal') != 'gap_record'
+         ORDER BY datetime DESC LIMIT 1`,
+        [body.car_id]
+      );
+      if (prevAny && prevAny.mileage && cleanMileage < prevAny.mileage) {
+        return error(`เลขไมล์ที่กรอก (${cleanMileage.toLocaleString('th-TH')} กม.) น้อยกว่าเลขไมล์ล่าสุดของรถ (${Number(prevAny.mileage).toLocaleString('th-TH')} กม.) กรุณาตรวจสอบอีกครั้ง`, 400);
+      }
     }
 
     // ต้องมี driver_id หรือ driver_name_manual อย่างน้อยหนึ่งอย่าง
@@ -184,8 +276,120 @@ export async function onRequest(context) {
       return error('กรุณาระบุ driver_id หรือ driver_name_manual');
     }
 
+    // ── ตรวจสอบรอบก่อนหน้าที่ยังไม่ได้บันทึกกลับ (ป้องกันคนอื่นสแกนกลับแทน + เก็บสถิติลืมบันทึกกลับ) ──
+    const openPrevDep = await dbFirst(env.DB,
+      `SELECT ur.id, ur.driver_id, ur.driver_name_manual, ur.datetime, ur.mileage, ur.queue_id, ur.destination,
+              COALESCE(d.name, ur.driver_name_manual, 'ไม่ระบุชื่อ') AS prev_driver_name
+       FROM usage_records ur
+       LEFT JOIN drivers d ON ur.driver_id = d.id
+       WHERE ur.car_id = ? AND ur.record_type = 'departure'
+         AND COALESCE(ur.data_quality, 'normal') != 'gap_record'
+         AND NOT EXISTS (
+           SELECT 1 FROM usage_records r2
+           WHERE r2.car_id = ur.car_id AND r2.record_type = 'return' AND r2.datetime > ur.datetime
+         )
+       ORDER BY ur.datetime DESC LIMIT 1`,
+      [body.car_id]
+    );
+    const incomingDrvRow = body.driver_id
+      ? await dbFirst(env.DB, 'SELECT name FROM drivers WHERE id = ?', [body.driver_id])
+      : null;
+    const incomingDriverName = (incomingDrvRow && incomingDrvRow.name) || body.driver_name_manual || 'ไม่ระบุชื่อ';
+    const isDifferentDriver = !!(openPrevDep && (
+      (openPrevDep.driver_id && body.driver_id && openPrevDep.driver_id !== body.driver_id) ||
+      (!openPrevDep.driver_id && !body.driver_id && openPrevDep.driver_name_manual && body.driver_name_manual &&
+        openPrevDep.driver_name_manual.trim() !== body.driver_name_manual.trim()) ||
+      (openPrevDep.driver_id && !body.driver_id && body.driver_name_manual &&
+        openPrevDep.prev_driver_name && openPrevDep.prev_driver_name.trim() !== body.driver_name_manual.trim())
+    ));
+
+    if (body.record_type === 'return' && isDifferentDriver) {
+      return error(`ไม่สามารถบันทึกกลับแทนพนักงานขับรถท่านอื่นได้ (รอบก่อนหน้าเป็นของ ${openPrevDep.prev_driver_name}) กรุณาบันทึกเป็น "ออกเดินทาง" สำหรับรอบของท่าน`, 400);
+    }
+
     const id = generateUUID();
     const ts = now();
+
+    let missedReturnLogged = null;
+    const isDifferentQueue = !!(openPrevDep && body.queue_id && openPrevDep.queue_id && body.queue_id !== openPrevDep.queue_id);
+    const isPrevDay = !!(openPrevDep && (openPrevDep.datetime || '').substr(0, 10) < (body.datetime || ts).substr(0, 10));
+
+    // กรณี 1: ลืมบันทึกกลับมาจากเดินทาง (มี departure ค้างอยู่แล้วมีรอบใหม่/คิวใหม่/คนขับใหม่มาสแกนออก)
+    if (body.record_type === 'departure' && openPrevDep && (isDifferentDriver || isPrevDay || isDifferentQueue)) {
+      const mrId = generateUUID();
+      const mrNote = `ไม่บันทึกกลับมาจากเดินทาง (ตรวจพบเมื่อ ${incomingDriverName} สแกนออกเดินทางรอบถัดไป)`;
+      await dbRun(env.DB,
+        `INSERT INTO driver_missed_returns
+         (id, missed_type, driver_id, driver_name, car_id, queue_id, departure_record_id, departure_datetime,
+          detected_at, detected_by_driver_id, detected_by_driver_name, departure_mileage, next_mileage,
+          destination, notes, created_at)
+         VALUES (?, 'missed_return', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [mrId, openPrevDep.driver_id || null, openPrevDep.prev_driver_name, body.car_id,
+         openPrevDep.queue_id || null, openPrevDep.id, openPrevDep.datetime || null,
+         body.datetime || ts, body.driver_id || null, incomingDriverName,
+         openPrevDep.mileage || null, body.mileage || null,
+         openPrevDep.destination || null, mrNote, ts]
+      );
+      if (openPrevDep.queue_id) {
+        await dbRun(env.DB,
+          `UPDATE queue SET status = 'completed', updated_at = ? WHERE id = ? AND status IN ('ongoing','scheduled','in_progress','approved')`,
+          [ts, openPrevDep.queue_id]
+        );
+      }
+      missedReturnLogged = { id: mrId, type: 'missed_return', prev_driver_name: openPrevDep.prev_driver_name, departure_datetime: openPrevDep.datetime };
+
+      // แจ้งเตือนเฉพาะผู้บริหาร/หัวหน้างาน/รองหัวหน้างาน/แอดมิน (ห้ามแจ้งเตือนไปยังพนักงานขับรถ)
+      try {
+        const carRow = await dbFirst(env.DB, 'SELECT license_plate FROM cars WHERE id = ?', [body.car_id]);
+        const plate = (carRow && carRow.license_plate) || body.car_id;
+        const depDateStr = (openPrevDep.datetime || '').substr(0, 10);
+        const reviewers = await dbAll(env.DB,
+          `SELECT id FROM users WHERE role IN ('admin','super_admin','vehicle','deputy_vehicle','executive','manager') AND status = 'active'`,
+          []
+        );
+        for (const rev of reviewers) {
+          await createNotification(env.DB, rev.id, 'missed_return',
+            '⚠️ สถิติไม่บันทึกกลับมาจากเดินทาง',
+            `${openPrevDep.prev_driver_name} ไม่ได้บันทึกกลับรถทะเบียน ${plate} (รอบออก ${depDateStr}) — ตรวจพบเมื่อ ${incomingDriverName} สแกนออกรอบถัดไป`
+          );
+        }
+      } catch {}
+    }
+
+    // กรณี 2: ลืมบันทึกก่อนออกเดินทาง (กดสแกนกลับโดยไม่มีบันทึกออกเดินทางค้างอยู่เลย)
+    if (body.record_type === 'return' && !openPrevDep) {
+      const mdId = generateUUID();
+      const mdNote = 'ไม่บันทึกก่อนออกเดินทาง (บันทึกกลับถึงโรงเรียนโดยไม่มีบันทึกก่อนออกเดินทาง)';
+      await dbRun(env.DB,
+        `INSERT INTO driver_missed_returns
+         (id, missed_type, driver_id, driver_name, car_id, queue_id, departure_record_id, departure_datetime,
+          detected_at, detected_by_driver_id, detected_by_driver_name, departure_mileage, next_mileage,
+          destination, notes, created_at)
+         VALUES (?, 'missed_departure', ?, ?, ?, ?, NULL, ?, ?, ?, ?, NULL, ?, ?, ?, ?)`,
+        [mdId, body.driver_id || null, incomingDriverName, body.car_id,
+         body.queue_id || null, body.datetime || ts,
+         body.datetime || ts, body.driver_id || null, incomingDriverName,
+         body.mileage || null, body.destination || null, mdNote, ts]
+      );
+      missedReturnLogged = { id: mdId, type: 'missed_departure', prev_driver_name: incomingDriverName, departure_datetime: body.datetime || ts };
+
+      // แจ้งเตือนเฉพาะผู้บริหาร/หัวหน้างาน/รองหัวหน้างาน/แอดมิน (ห้ามแจ้งเตือนไปยังพนักงานขับรถ)
+      try {
+        const carRow = await dbFirst(env.DB, 'SELECT license_plate FROM cars WHERE id = ?', [body.car_id]);
+        const plate = (carRow && carRow.license_plate) || body.car_id;
+        const retDateStr = (body.datetime || ts).substr(0, 10);
+        const reviewers = await dbAll(env.DB,
+          `SELECT id FROM users WHERE role IN ('admin','super_admin','vehicle','deputy_vehicle','executive','manager') AND status = 'active'`,
+          []
+        );
+        for (const rev of reviewers) {
+          await createNotification(env.DB, rev.id, 'missed_departure',
+            '⚠️ สถิติไม่บันทึกก่อนออกเดินทาง',
+            `${incomingDriverName} ไม่ได้บันทึกก่อนออกเดินทาง รถทะเบียน ${plate} (วันที่ ${retDateStr})`
+          );
+        }
+      } catch {}
+    }
 
     // Upload odometer image to R2 if provided
     let odometerImagePath = null;
@@ -199,17 +403,92 @@ export async function onRequest(context) {
       );
     }
 
+    // ── Silent OCR Cross-Check: เทียบเลขไมล์ที่คนขับกรอกกับตัวเลขที่ AI อ่านจากภาพหน้าปัด ──
+    const ocrMilNum = (body.ocr_mileage !== undefined && body.ocr_mileage !== null && String(body.ocr_mileage).trim() !== '')
+      ? parseInt(String(body.ocr_mileage).replace(/\D/g, ''), 10) : null;
+    const ocrConf = body.ocr_confidence || null;
+    const mileageMismatch = (cleanMileage !== null && ocrMilNum && !isNaN(ocrMilNum) &&
+      (ocrConf === 'high' || ocrConf === 'medium') && Math.abs(cleanMileage - ocrMilNum) > 5) ? 1 : 0;
+
     await dbRun(env.DB,
-      `INSERT INTO usage_records (id, car_id, driver_id, record_type, datetime, mileage, location, notes, queue_id, data_quality, requester_name, record_source, purpose, destination, driver_name_manual, passengers, odometer_image, lat, lng, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'normal', ?, 'qr_manual', ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO usage_records (id, car_id, driver_id, record_type, datetime, mileage, location, notes, queue_id, data_quality, requester_name, record_source, purpose, destination, driver_name_manual, passengers, odometer_image, lat, lng, ocr_mileage, ocr_confidence, mileage_mismatch, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'normal', ?, 'qr_manual', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [id, body.car_id, body.driver_id || null, body.record_type,
        body.datetime || ts, body.mileage || null,
        body.location || '', body.notes || '', body.queue_id || null,
        body.requester_name || null,
        body.purpose || null, body.destination || null, body.driver_name_manual || null,
-       body.passengers || null, odometerImagePath, 
-       body.lat || null, body.lng || null, ts]
+       body.passengers || null, odometerImagePath,
+       body.lat || null, body.lng || null,
+       (ocrMilNum && !isNaN(ocrMilNum)) ? ocrMilNum : null, ocrConf, mileageMismatch, ts]
     );
+
+    // แจ้งเตือนแอดมิน/หัวหน้างาน/ผู้บริหาร เมื่อเลขไมล์ที่กรอกไม่ตรงกับภาพหน้าปัด
+    if (mileageMismatch === 1) {
+      try {
+        const carRowM = await dbFirst(env.DB, 'SELECT license_plate FROM cars WHERE id = ?', [body.car_id]);
+        const plateM = (carRowM && carRowM.license_plate) || body.car_id;
+        const reviewersM = await dbAll(env.DB,
+          `SELECT id FROM users WHERE role IN ('admin','super_admin','vehicle','deputy_vehicle','executive','manager') AND status = 'active'`,
+          []
+        );
+        for (const rev of reviewersM) {
+          await createNotification(env.DB, rev.id, 'mileage_mismatch',
+            '⚠️ เลขไมล์ไม่ตรงกับภาพหน้าปัด',
+            `รถทะเบียน ${plateM} โดย ${incomingDriverName}: กรอก ${cleanMileage.toLocaleString('th-TH')} กม. แต่ภาพหน้าปัดอ่านได้ ${ocrMilNum.toLocaleString('th-TH')} กม.`
+          );
+        }
+      } catch {}
+    }
+
+    // ── ตรวจจับ "การใช้รถโดยไม่บันทึกข้อมูล" เมื่อไมล์ออกรอบนี้สูงกว่าไมล์กลับรอบก่อน >= เกณฑ์ (ค่าเริ่มต้น 2 กม.) ──
+    let unrecordedGapLogged = null;
+    if (body.record_type === 'departure' && cleanMileage !== null) {
+      try {
+        const thRow = await dbFirst(env.DB, "SELECT value FROM system_settings WHERE key = 'mileage_gap_alert_km'", []);
+        const gapThresholdKm = Math.max(1, parseInt(thRow?.value || '2', 10) || 2);
+        const prevRet = await dbFirst(env.DB,
+          `SELECT ur.id, ur.datetime, ur.mileage, ur.driver_id, ur.driver_name_manual, ur.odometer_image,
+                  COALESCE(d.name, ur.driver_name_manual, 'ไม่ระบุ') AS prev_driver_name
+           FROM usage_records ur
+           LEFT JOIN drivers d ON ur.driver_id = d.id
+           WHERE ur.car_id = ? AND ur.record_type = 'return' AND ur.id != ?
+             AND ur.mileage IS NOT NULL AND ur.mileage > 0
+             AND COALESCE(ur.data_quality, 'normal') != 'gap_record'
+           ORDER BY ur.datetime DESC LIMIT 1`,
+          [body.car_id, id]
+        );
+        if (prevRet && prevRet.mileage && (cleanMileage - prevRet.mileage) >= gapThresholdKm) {
+          const gapKm = cleanMileage - prevRet.mileage;
+          const gapId = generateUUID();
+          await dbRun(env.DB,
+            `INSERT INTO unrecorded_usage_gaps
+             (id, car_id, prev_record_id, prev_return_datetime, prev_return_mileage, prev_driver_id, prev_driver_name, prev_odometer_image,
+              next_record_id, next_departure_datetime, next_departure_mileage, next_driver_id, next_driver_name, next_odometer_image,
+              gap_km, threshold_km, status, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending_review', ?)`,
+            [gapId, body.car_id, prevRet.id, prevRet.datetime || null, prevRet.mileage,
+             prevRet.driver_id || null, prevRet.prev_driver_name, prevRet.odometer_image || null,
+             id, body.datetime || ts, cleanMileage,
+             body.driver_id || null, incomingDriverName, odometerImagePath,
+             gapKm, gapThresholdKm, ts]
+          );
+          unrecordedGapLogged = { id: gapId, gap_km: gapKm, threshold_km: gapThresholdKm };
+          const carRowG = await dbFirst(env.DB, 'SELECT license_plate FROM cars WHERE id = ?', [body.car_id]);
+          const plateG = (carRowG && carRowG.license_plate) || body.car_id;
+          const reviewersG = await dbAll(env.DB,
+            `SELECT id FROM users WHERE role IN ('admin','super_admin','vehicle','deputy_vehicle','executive','manager') AND status = 'active'`,
+            []
+          );
+          for (const rev of reviewersG) {
+            await createNotification(env.DB, rev.id, 'unrecorded_usage_gap',
+              '🚨 พบการใช้รถโดยไม่บันทึกข้อมูล',
+              `รถทะเบียน ${plateG}: เลขไมล์กระโดด ${gapKm.toLocaleString('th-TH')} กม. (กลับรอบก่อน ${Number(prevRet.mileage).toLocaleString('th-TH')} → ออกรอบนี้ ${cleanMileage.toLocaleString('th-TH')} กม.)`
+            );
+          }
+        }
+      } catch {}
+    }
     // Update car mileage if provided
     if (body.mileage && body.mileage > 0) {
       await dbRun(env.DB,
@@ -381,9 +660,70 @@ export async function onRequest(context) {
       }
     }
 
+    // ── ตรวจสอบเงื่อนไข "การใช้รถโดยไม่ขออนุญาต" ผูกกับระบบขอใช้รถและการอนุมัติคิว ──
+    let isUnauthorized = 0;
+    let unauthorizedReason = null;
+    if (body.record_type === 'departure' || body.record_type === 'return') {
+      const linkedRec = await dbFirst(env.DB, 'SELECT queue_id FROM usage_records WHERE id = ?', [id]);
+      const finalQId = (linkedRec && linkedRec.queue_id) || body.queue_id || null;
+      if (!finalQId || (autoCreatedQueueId && finalQId === autoCreatedQueueId)) {
+        isUnauthorized = 1;
+        unauthorizedReason = 'มีการใช้รถโดยไม่ขออนุญาต (ไม่พบคิวจัดรถที่ผ่านการขอใช้รถและอนุมัติในระบบ)';
+      } else {
+        const vrRow = await dbFirst(env.DB,
+          `SELECT id, status, request_no FROM vehicle_requests WHERE assigned_queue_id = ? LIMIT 1`,
+          [finalQId]
+        );
+        if (!vrRow) {
+          isUnauthorized = 1;
+          unauthorizedReason = 'มีการใช้รถโดยไม่ขออนุญาต (ไม่พบคำขอใช้รถที่ได้รับการอนุมัติในระบบ)';
+        } else if (vrRow.status !== 'approved') {
+          isUnauthorized = 1;
+          unauthorizedReason = 'คำขอใช้รถยังไม่ได้รับการอนุมัติ (' + (vrRow.request_no || vrRow.status) + ')';
+        }
+      }
+      await dbRun(env.DB,
+        'UPDATE usage_records SET is_unauthorized = ?, unauthorized_reason = ? WHERE id = ?',
+        [isUnauthorized, unauthorizedReason, id]
+      );
+
+      // แจ้งเตือนผู้บริหารและหัวหน้างานยานพาหนะทันทีเมื่อพบการใช้รถโดยไม่ขออนุญาต
+      if (isUnauthorized === 1 && body.record_type === 'departure') {
+        try {
+          const carRow = await dbFirst(env.DB, 'SELECT license_plate FROM cars WHERE id = ?', [body.car_id]);
+          const drvRow = body.driver_id ? await dbFirst(env.DB, 'SELECT name FROM drivers WHERE id = ?', [body.driver_id]) : null;
+          const actorName = (drvRow && drvRow.name) || body.driver_name_manual || 'ไม่ระบุชื่อ';
+          const plate = (carRow && carRow.license_plate) || body.car_id;
+          const scanDateStr = (body.datetime || ts).substr(0, 10);
+          const admins = await dbAll(env.DB,
+            `SELECT id FROM users WHERE role IN ('admin','super_admin','vehicle','executive','manager') AND status = 'active'`,
+            []
+          );
+          for (const adm of admins) {
+            await createNotification(
+              env.DB,
+              adm.id,
+              'unauthorized_usage',
+              '🚨 แจ้งเตือนการใช้รถโดยไม่ขออนุญาต',
+              `รถทะเบียน ${plate} ถูกใช้งานโดย ${actorName} วันที่ ${scanDateStr} — ${unauthorizedReason}`
+            );
+          }
+        } catch {}
+      }
+    }
+
     await notifyTelegramDriverUsage(env, { ...body, datetime: body.datetime || ts }, null);
 
-    return success({ id, message: 'บันทึกการใช้งานเรียบร้อย', auto_healed: healed, queue_completed: queueCompleted, auto_queue_id: autoCreatedQueueId }, 201);
+    return success({
+      id,
+      message: 'บันทึกการใช้งานเรียบร้อย',
+      auto_healed: healed,
+      queue_completed: queueCompleted,
+      auto_queue_id: autoCreatedQueueId,
+      is_unauthorized: isUnauthorized,
+      unauthorized_reason: unauthorizedReason,
+      missed_return_logged: missedReturnLogged
+    }, 201);
   }
 
     // PUBLIC — ดึงข้อมูลคิวที่เตรียมไว้สำหรับ pre-fill หน้า QR (ไม่ต้อง login)
@@ -412,17 +752,148 @@ export async function onRequest(context) {
     const car_id = url.searchParams.get('car_id');
     if (!car_id) return error('กรุณาระบุ car_id');
     const lastRecord = await dbFirst(env.DB,
-      `SELECT record_type, datetime, mileage FROM usage_records
-       WHERE car_id = ? AND record_type IN ('departure', 'return') AND data_quality != 'gap_record'
-       ORDER BY datetime DESC LIMIT 1`,
+      `SELECT ur.id, ur.record_type, ur.datetime, ur.mileage, ur.driver_id, ur.driver_name_manual,
+              ur.queue_id, ur.destination, COALESCE(d.name, ur.driver_name_manual) AS last_driver_name
+       FROM usage_records ur
+       LEFT JOIN drivers d ON ur.driver_id = d.id
+       WHERE ur.car_id = ? AND ur.record_type IN ('departure', 'return') AND COALESCE(ur.data_quality, 'normal') != 'gap_record'
+       ORDER BY ur.datetime DESC LIMIT 1`,
       [car_id]
     );
-    if (!lastRecord) return success({ status: 'unknown', mileage: null, datetime: null });
+    if (!lastRecord) return success({ status: 'unknown', mileage: null, datetime: null, last_driver_id: null, last_driver_name: null });
     return success({
       status: lastRecord.record_type === 'departure' ? 'out' : 'in',
       last_record_type: lastRecord.record_type,
+      last_record_id: lastRecord.id,
+      last_queue_id: lastRecord.queue_id || null,
+      last_driver_id: lastRecord.driver_id || null,
+      last_driver_name: lastRecord.last_driver_name || null,
+      last_destination: lastRecord.destination || null,
       mileage: lastRecord.mileage,
       datetime: lastRecord.datetime
+    });
+  }
+
+  // AUTH — รายงานสถิติการใช้รถโดยไม่บันทึกข้อมูล (Gap) + เลขไมล์ไม่ตรงภาพ (สำหรับหัวหน้า/รองฯ/ผอ./แอดมิน)
+  if (path === '/api/usage/audit-alerts' && method === 'GET') {
+    const authUser = env.user || await getAuthUser(request, env.DB);
+    if (!authUser) return error('Unauthorized', 401);
+    if (!['admin', 'super_admin', 'vehicle', 'executive', 'manager'].includes(authUser.role)) {
+      return error('ไม่มีสิทธิ์เข้าถึงข้อมูลตรวจสอบนี้', 403);
+    }
+    await ensureOdometerAuditSchema(env.DB);
+    const dateFrom = url.searchParams.get('date_from');
+    const dateTo = url.searchParams.get('date_to');
+    const carFilter = url.searchParams.get('car_id');
+
+    const thRow = await dbFirst(env.DB, "SELECT value FROM system_settings WHERE key = 'mileage_gap_alert_km'", []);
+    const thresholdKm = Math.max(1, parseInt(thRow?.value || '2', 10) || 2);
+
+    const gWhere = [], gParams = [];
+    if (dateFrom) { gWhere.push('substr(g.next_departure_datetime, 1, 10) >= ?'); gParams.push(dateFrom); }
+    if (dateTo) { gWhere.push('substr(g.next_departure_datetime, 1, 10) <= ?'); gParams.push(dateTo); }
+    if (carFilter) { gWhere.push('g.car_id = ?'); gParams.push(carFilter); }
+
+    const unrecordedGaps = await dbAll(env.DB,
+      `SELECT g.*, c.license_plate, c.brand, c.model
+       FROM unrecorded_usage_gaps g
+       LEFT JOIN cars c ON g.car_id = c.id
+       ${gWhere.length ? 'WHERE ' + gWhere.join(' AND ') : ''}
+       ORDER BY g.next_departure_datetime DESC LIMIT 500`,
+      gParams
+    );
+
+    const mWhere = ['COALESCE(ur.mileage_mismatch, 0) = 1'], mParams = [];
+    if (dateFrom) { mWhere.push('substr(ur.datetime, 1, 10) >= ?'); mParams.push(dateFrom); }
+    if (dateTo) { mWhere.push('substr(ur.datetime, 1, 10) <= ?'); mParams.push(dateTo); }
+    if (carFilter) { mWhere.push('ur.car_id = ?'); mParams.push(carFilter); }
+
+    const mileageMismatches = await dbAll(env.DB,
+      `SELECT ur.id, ur.car_id, ur.record_type, ur.datetime, ur.mileage, ur.ocr_mileage, ur.ocr_confidence,
+              ur.odometer_image, ur.destination, COALESCE(d.name, ur.driver_name_manual, 'ไม่ระบุ') AS driver_name,
+              c.license_plate, c.brand, c.model
+       FROM usage_records ur
+       LEFT JOIN cars c ON ur.car_id = c.id
+       LEFT JOIN drivers d ON ur.driver_id = d.id
+       WHERE ${mWhere.join(' AND ')}
+       ORDER BY ur.datetime DESC LIMIT 500`,
+      mParams
+    );
+
+    const totalGapKm = unrecordedGaps.reduce((s, r) => s + (Number(r.gap_km) || 0), 0);
+    return success({
+      threshold_km: thresholdKm,
+      summary: {
+        total_gaps: unrecordedGaps.length,
+        total_gap_km: totalGapKm,
+        total_mismatches: mileageMismatches.length
+      },
+      unrecorded_gaps: unrecordedGaps,
+      mileage_mismatches: mileageMismatches
+    });
+  }
+
+  // AUTH — สถิติและรายละเอียดการไม่บันทึกกลับมาจากเดินทาง (คนขับดูของตนเอง / แอดมิน-หัวหน้างาน-ผู้บริหารดูทั้งหมด)
+  if (path === '/api/usage/missed-returns' && method === 'GET') {
+    const authUser = env.user || await getAuthUser(request, env.DB);
+    if (!authUser) return error('Unauthorized', 401);
+    await ensureMissedReturnsTable(env.DB);
+    const isReviewer = ['admin', 'super_admin', 'vehicle', 'executive', 'manager'].includes(authUser.role);
+    const dateFrom = url.searchParams.get('date_from');
+    const dateTo = url.searchParams.get('date_to');
+    const filterDriverId = url.searchParams.get('driver_id');
+
+    const where = [];
+    const params = [];
+    if (!isReviewer) {
+      const myDriverId = authUser.driver_id || authUser.id;
+      where.push('(mr.driver_id = ? OR mr.driver_name = ?)');
+      params.push(myDriverId, authUser.display_name || authUser.full_name || '');
+    } else if (filterDriverId) {
+      where.push('mr.driver_id = ?');
+      params.push(filterDriverId);
+    }
+    if (dateFrom) { where.push('substr(mr.departure_datetime, 1, 10) >= ?'); params.push(dateFrom); }
+    if (dateTo) { where.push('substr(mr.departure_datetime, 1, 10) <= ?'); params.push(dateTo); }
+
+    const records = await dbAll(env.DB,
+      `SELECT mr.*, c.license_plate, c.brand, c.model
+       FROM driver_missed_returns mr
+       LEFT JOIN cars c ON mr.car_id = c.id
+       ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
+       ORDER BY mr.detected_at DESC LIMIT 500`,
+      params
+    );
+
+    const byDriverMap = {};
+    let missedReturnTotal = 0;
+    let missedDepartureTotal = 0;
+    for (const r of records) {
+      const mType = r.missed_type || 'missed_return';
+      if (mType === 'missed_departure') missedDepartureTotal++;
+      else missedReturnTotal++;
+      const key = r.driver_id || r.driver_name || 'unknown';
+      if (!byDriverMap[key]) {
+        byDriverMap[key] = {
+          driver_id: r.driver_id,
+          driver_name: r.driver_name || 'ไม่ระบุชื่อ',
+          missed_return: 0,
+          missed_departure: 0,
+          count: 0,
+          last_missed_at: r.detected_at
+        };
+      }
+      if (mType === 'missed_departure') byDriverMap[key].missed_departure++;
+      else byDriverMap[key].missed_return++;
+      byDriverMap[key].count++;
+    }
+    const by_driver = Object.values(byDriverMap).sort((a, b) => b.count - a.count);
+    return success({
+      total: records.length,
+      missed_return_total: missedReturnTotal,
+      missed_departure_total: missedDepartureTotal,
+      by_driver,
+      records
     });
   }
 

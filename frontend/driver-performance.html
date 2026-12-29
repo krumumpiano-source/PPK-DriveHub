@@ -97,6 +97,35 @@
             </div>
         </div>
 
+        <!-- 1.5 Missed Departure / Return Statistics Card (For Evaluation Committee / Admin / Executive) -->
+        <div class="card shadow-sm border-0 mb-4" id="missedReturnCard">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <h5 class="mb-0 text-danger fw-bold">⚠️ สถิติการไม่บันทึกก่อนออกเดินทาง / กลับมาจากเดินทาง (ประกอบการประเมินตามวงรอบ)</h5>
+                <span class="badge bg-danger" id="missedReturnTotalBadge">0 ครั้ง</span>
+            </div>
+            <div class="card-body">
+                <div id="missedReturnByDriver" class="d-flex flex-wrap gap-2 mb-3"></div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>ประเภท</th>
+                                <th>วันเวลา</th>
+                                <th>พนักงานขับรถ</th>
+                                <th>ทะเบียนรถ</th>
+                                <th>จุดหมาย</th>
+                                <th>รายละเอียด / ตรวจพบเมื่อ</th>
+                                <th>เลขไมล์</th>
+                            </tr>
+                        </thead>
+                        <tbody id="missedReturnTableBody">
+                            <tr><td colspan="7" class="text-center text-muted py-3">กำลังโหลดข้อมูล...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
         <!-- 2. Detailed Driver Evaluation Section -->
         <div class="row">
             <!-- Driver List Column -->
@@ -533,10 +562,57 @@
                 comparativeStats = matrixRows;
                 renderComparativeTable(matrixRows);
                 renderExecutiveTable(matrixRows);
+                loadMissedReturnsPanel();
 
             } catch (err) {
                 console.error(err);
                 tbody.innerHTML = '<tr><td colspan="11" class="text-center text-danger py-3">เกิดข้อผิดพลาดในการโหลดตารางเปรียบเทียบ</td></tr>';
+            }
+        }
+
+        async function loadMissedReturnsPanel() {
+            const tbody = document.getElementById('missedReturnTableBody');
+            const summaryEl = document.getElementById('missedReturnByDriver');
+            const badgeEl = document.getElementById('missedReturnTotalBadge');
+            if (!tbody) return;
+            try {
+                const startDate = document.getElementById('startDate')?.value || '';
+                const endDate = document.getElementById('endDate')?.value || '';
+                let qs = [];
+                if (startDate) qs.push('date_from=' + encodeURIComponent(startDate));
+                if (endDate) qs.push('date_to=' + encodeURIComponent(endDate));
+                const res = await API.get('/api/usage/missed-returns' + (qs.length ? '?' + qs.join('&') : ''));
+                const data = (res && res.success && res.data) ? res.data : { total: 0, by_driver: [], records: [] };
+                if (badgeEl) badgeEl.textContent = (data.total || 0) + ' ครั้ง (ไม่บันทึกออก ' + (data.missed_departure_total || 0) + ' · ไม่บันทึกกลับ ' + (data.missed_return_total || 0) + ')';
+                if (summaryEl) {
+                    summaryEl.innerHTML = (data.by_driver && data.by_driver.length)
+                        ? data.by_driver.map(d => `<span class="badge bg-danger-subtle text-danger border border-danger-subtle px-3 py-2">👤 ${d.driver_name}: ไม่บันทึกออก <strong>${d.missed_departure || 0}</strong> · ไม่บันทึกกลับ <strong>${d.missed_return || 0}</strong> (รวม ${d.count} ครั้ง)</span>`).join('')
+                        : '<span class="text-success small fw-semibold">✅ ไม่มีรายการลืมบันทึกเข้า-ออกในช่วงเวลาที่เลือก</span>';
+                }
+                if (!data.records || !data.records.length) {
+                    tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-3">ไม่พบรายการลืมบันทึกข้อมูลในช่วงเวลาที่เลือก</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = data.records.map(r => {
+                    const isMissDep = r.missed_type === 'missed_departure';
+                    const typeBadge = isMissDep
+                        ? '<span class="badge bg-danger">ไม่บันทึกก่อนออก</span>'
+                        : '<span class="badge bg-warning text-dark">ไม่บันทึกกลับ</span>';
+                    const depDt = (typeof formatDateTimeThai === 'function' && r.departure_datetime) ? formatDateTimeThai(r.departure_datetime) : (r.departure_datetime || '-');
+                    const detDt = (typeof formatDateTimeThai === 'function' && r.detected_at) ? formatDateTimeThai(r.detected_at) : (r.detected_at || '-');
+                    const milTxt = isMissDep ? ('กลับ: ' + (r.next_mileage || '-')) : ((r.departure_mileage || '-') + ' → ' + (r.next_mileage || '-'));
+                    return `<tr>
+                        <td class="text-nowrap">${typeBadge}</td>
+                        <td class="text-nowrap">${depDt}</td>
+                        <td class="fw-bold text-danger">${r.driver_name || '-'}</td>
+                        <td class="text-nowrap">${r.license_plate || r.car_id || '-'}</td>
+                        <td>${r.destination || '-'}</td>
+                        <td><div>${isMissDep ? 'สแกนกลับโดยไม่มีบันทึกออก' : ('ตรวจพบเมื่อ ' + (r.detected_by_driver_name || '-') + ' สแกนออก')}</div><small class="text-muted">${detDt}</small></td>
+                        <td class="text-nowrap">${milTxt}</td>
+                    </tr>`;
+                }).join('');
+            } catch (err) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-3">ไม่สามารถโหลดข้อมูลได้</td></tr>';
             }
         }
 

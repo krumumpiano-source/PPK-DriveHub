@@ -321,6 +321,16 @@
               </div>
             </div>
 
+            <!-- เกณฑ์ตรวจจับการใช้รถโดยไม่บันทึกข้อมูล -->
+            <div class="settings-section" data-tab="queue">
+              <div class="section-title">🚨 เกณฑ์ตรวจจับการใช้รถโดยไม่บันทึกข้อมูล (ช่องว่างเลขไมล์)</div>
+              <div class="form-group">
+                <label for="mileage_gap_alert_km">ระยะทางขั้นต่ำที่แจ้งเตือนการใช้รถโดยไม่บันทึกข้อมูล (กิโลเมตร)</label>
+                <input type="number" id="mileage_gap_alert_km" min="1" max="500" step="1" value="2">
+                <div class="help-text">ค่าเริ่มต้น: 2 กิโลเมตร — หากเลขไมล์ออกรอบใหม่สูงกว่าเลขไมล์กลับรอบก่อนตั้งแต่เกณฑ์นี้ขึ้นไป ระบบจะบันทึกสถิติและแจ้งเตือนหัวหน้างาน/ผู้บริหาร/แอดมินทันที</div>
+              </div>
+            </div>
+
             <!-- การแจ้งเตือนซ่อมบำรุง -->
             <div class="settings-section" data-tab="maint-notify">
               <div class="section-title">🔧 การแจ้งเตือนซ่อมบำรุง</div>
@@ -517,7 +527,7 @@
             <div class="settings-section" data-tab="staff">
               <div class="section-title">👥 รายชื่อบุคลากรสำหรับ Autocomplete</div>
               <div class="help-text" style="margin-bottom:15px;">
-                ใช้สำหรับช่อง "ผู้ขอใช้รถ" ในหน้าสแกน QR บันทึกการใช้รถ รายชื่อดึงจากเว็บโรงเรียน ppk.ac.th อัตโนมัติ หรือแก้ไขด้วยตนเองด้านล่าง
+                ใช้สำหรับช่องเลือกชื่อบุคลากรในหน้าสแกน QR บันทึกการใช้รถ, หน้าสมัครสมาชิก และหน้าขอใช้รถ — <strong>ระบบตรวจสอบและอัปเดตรายชื่อจากเว็บโรงเรียน ppk.ac.th อัตโนมัติทุก 30 วัน</strong> (หรือกดซิงค์ทันทีด้านล่าง)
               </div>
 
               <div style="margin-bottom:12px;">
@@ -1022,6 +1032,10 @@
                   if (el('recovery_day_enabled')) el('recovery_day_enabled').checked = settings.queue.fatigue_rule.recovery_day_enabled !== false;
                 }
               }
+              if (el('mileage_gap_alert_km')) {
+                var rawGap = (settings.raw && settings.raw.mileage_gap_alert_km) || settings.mileage_gap_alert_km || 2;
+                el('mileage_gap_alert_km').value = parseInt(rawGap, 10) || 2;
+              }
               if (settings.repair) {
                 if (el('pm_advance_days')) el('pm_advance_days').value = settings.repair.pm_advance_days || 7;
                 if (el('pm_advance_km')) el('pm_advance_km').value = settings.repair.pm_advance_km || 100;
@@ -1136,6 +1150,9 @@
             await apiCall('updateSystemSetting', { key: 'max_driver_long_jobs_per_week', value: parseInt(el('max_driver_long_jobs_per_week').value, 10) || 2 });
             await apiCall('updateSystemSetting', { key: 'fatigue_distance_threshold', value: parseInt(el('fatigue_distance_threshold').value, 10) || 400 });
             await apiCall('updateSystemSetting', { key: 'recovery_day_enabled', value: el('recovery_day_enabled') ? el('recovery_day_enabled').checked : true });
+            if (el('mileage_gap_alert_km')) {
+              await apiCall('updateSystemSetting', { key: 'mileage_gap_alert_km', value: Math.max(1, parseInt(el('mileage_gap_alert_km').value, 10) || 2) });
+            }
             await apiCall('updateSystemSetting', { key: 'pm_advance_days', value: parseInt(el('pm_advance_days').value, 10) || 7 });
             await apiCall('updateSystemSetting', { key: 'pm_advance_km', value: parseInt(el('pm_advance_km').value, 10) || 100 });
             await apiCall('updateSystemSetting', { key: 'emergency_auto_lock', value: el('emergency_auto_lock') ? el('emergency_auto_lock').checked : true });
@@ -1500,6 +1517,9 @@
             await apiCall('updateSystemSetting', { key: 'max_driver_long_jobs_per_week', value: parseInt(el('max_driver_long_jobs_per_week').value, 10) || 2 });
             await apiCall('updateSystemSetting', { key: 'fatigue_distance_threshold', value: parseInt(el('fatigue_distance_threshold').value, 10) || 400 });
             await apiCall('updateSystemSetting', { key: 'recovery_day_enabled', value: el('recovery_day_enabled') ? el('recovery_day_enabled').checked : true });
+            if (el('mileage_gap_alert_km')) {
+              await apiCall('updateSystemSetting', { key: 'mileage_gap_alert_km', value: Math.max(1, parseInt(el('mileage_gap_alert_km').value, 10) || 2) });
+            }
             showAlert('บันทึกการตั้งค่าคิว & คนขับสำเร็จ', 'success');
           } catch (err) {
             showAlert(typeof handleError !== 'undefined' ? handleError(err) : 'บันทึกไม่สำเร็จ กรุณาลองใหม่อีกครั้ง', 'error');

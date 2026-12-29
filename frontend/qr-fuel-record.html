@@ -555,10 +555,12 @@
     var loggedInUser = null;
 
     function detectMode() {
-      var token = API.getToken();
-      if (!token) { currentMode = 'guest'; return; }
-      var user = API.getUser();
-      if (user && user.full_name) {
+      var token = (typeof API !== 'undefined' && API.getToken) ? API.getToken() : (localStorage.getItem('ppk_token') || sessionStorage.getItem('ppk_token'));
+      var user = (typeof API !== 'undefined' && API.getUser) ? API.getUser() : null;
+      if (!user) {
+        try { user = JSON.parse(localStorage.getItem('ppk_user') || sessionStorage.getItem('ppk_user') || 'null'); } catch (e) {}
+      }
+      if (token && user) {
         currentMode = 'logged_in';
         loggedInUser = user;
       } else {
@@ -567,18 +569,18 @@
     }
 
     function applyMode() {
-      if (currentMode === 'logged_in') {
+      if (currentMode === 'logged_in' && loggedInUser) {
+        var displayName = loggedInUser.display_name || loggedInUser.full_name || loggedInUser.name || loggedInUser.username || '-';
         document.getElementById('driverLoginSection').style.display = '';
         document.getElementById('driverGuestSection').style.display = 'none';
-        document.getElementById('driverLoginName').textContent = loggedInUser.full_name || '(ไม่ระบุชื่อ)';
-        document.getElementById('modeIndicator').innerHTML = '🔐 <strong>โหมดล็อกอิน</strong> — บันทึกในชื่อบัญชีของคุณ';
-        document.getElementById('modeIndicator').className = 'alert alert-info';
-        document.getElementById('modeIndicator').style.display = '';
+        document.getElementById('driverLoginName').textContent = displayName;
+        var mInd = document.getElementById('modeIndicator');
+        if (mInd) mInd.style.display = 'none';
         document.getElementById('guestWarning').style.display = 'none';
       } else {
         document.getElementById('driverLoginSection').style.display = 'none';
         document.getElementById('driverGuestSection').style.display = '';
-        document.getElementById('modeIndicator').innerHTML = '👤 <strong>โหมดแขก</strong> — กรอกข้อมูลเองทั้งหมด';
+        document.getElementById('modeIndicator').innerHTML = '👤 <strong>โหมดผู้เยี่ยมชม</strong> — กรุณากรอกชื่อผู้เบิกน้ำมัน';
         document.getElementById('modeIndicator').className = 'alert alert-warning';
         document.getElementById('modeIndicator').style.display = '';
         document.getElementById('guestWarning').style.display = 'block';
@@ -816,7 +818,7 @@
         if (loggedInUser.driver_id) {
           driverId = loggedInUser.driver_id;
         } else {
-          driverNameManual = loggedInUser.full_name || '';
+          driverNameManual = loggedInUser.display_name || loggedInUser.full_name || loggedInUser.name || loggedInUser.username || '';
         }
       } else {
         driverNameManual = (document.getElementById('driverNameManualGuest').value || '').trim();

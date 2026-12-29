@@ -177,19 +177,33 @@ export async function onRequest(context) {
   // ========== Usage Report ==========
   if (path === '/api/reports/usage' && method === 'GET') {
     try { requirePermission(user, 'reports', 'view'); } catch { return error('ไม่มีสิทธิ์', 403); }
+    try { await dbFirst(env.DB, 'SELECT is_unauthorized, unauthorized_reason FROM usage_records LIMIT 1', []); } catch {
+      try { await dbRun(env.DB, 'ALTER TABLE usage_records ADD COLUMN is_unauthorized INTEGER DEFAULT 0'); } catch {}
+      try { await dbRun(env.DB, 'ALTER TABLE usage_records ADD COLUMN unauthorized_reason TEXT'); } catch {}
+    }
     const dateFrom = url.searchParams.get('date_from');
     const dateTo = url.searchParams.get('date_to');
     const carId = url.searchParams.get('car_id');
+    const onlyUnauth = url.searchParams.get('only_unauthorized') === '1';
     const where = [];
     const params = [];
     if (dateFrom) { where.push('ur.datetime >= ?'); params.push(dateFrom); }
     if (dateTo) { where.push('ur.datetime <= ?'); params.push(dateTo + ' 23:59:59'); }
     if (carId) { where.push('ur.car_id = ?'); params.push(carId); }
+    if (onlyUnauth) {
+      where.push(`(COALESCE(ur.is_unauthorized, 0) = 1 OR (ur.record_type IN ('departure','return') AND (vr.id IS NULL OR vr.status != 'approved')))`);
+    }
     const rows = await dbAll(env.DB,
-      `SELECT ur.*, c.license_plate, c.brand, d.name AS driver_name
+      `SELECT ur.*, c.license_plate, c.brand, COALESCE(d.name, ur.driver_name_manual) AS driver_name,
+       vr.request_no AS vr_doc_number, vr.status AS vr_status,
+       CASE WHEN ur.record_type IN ('departure','return')
+             AND (COALESCE(ur.is_unauthorized, 0) = 1 OR vr.id IS NULL OR vr.status != 'approved')
+            THEN 1 ELSE 0 END AS is_unauthorized_computed
        FROM usage_records ur
        LEFT JOIN cars c ON ur.car_id = c.id
        LEFT JOIN drivers d ON ur.driver_id = d.id
+       LEFT JOIN queue q ON ur.queue_id = q.id
+       LEFT JOIN vehicle_requests vr ON vr.assigned_queue_id = q.id
        ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
        ORDER BY ur.datetime DESC LIMIT 1000`,
       params
@@ -197,9 +211,14 @@ export async function onRequest(context) {
 
     const summary = await dbFirst(env.DB,
       `SELECT COUNT(*) AS total_records,
-       SUM(CASE WHEN record_type = 'departure' THEN 1 ELSE 0 END) AS departures,
-       SUM(CASE WHEN record_type = 'return' THEN 1 ELSE 0 END) AS returns
+       SUM(CASE WHEN ur.record_type = 'departure' THEN 1 ELSE 0 END) AS departures,
+       SUM(CASE WHEN ur.record_type = 'return' THEN 1 ELSE 0 END) AS returns,
+       SUM(CASE WHEN ur.record_type IN ('departure','return')
+                 AND (COALESCE(ur.is_unauthorized, 0) = 1 OR vr.id IS NULL OR vr.status != 'approved')
+                THEN 1 ELSE 0 END) AS unauthorized_count
        FROM usage_records ur
+       LEFT JOIN queue q ON ur.queue_id = q.id
+       LEFT JOIN vehicle_requests vr ON vr.assigned_queue_id = q.id
        ${where.length ? 'WHERE ' + where.join(' AND ') : ''}`,
       params
     );
@@ -662,6 +681,10 @@ export async function onRequest(context) {
   // ========== รายงานการใช้รถรายเที่ยว (สำหรับตรวจสอบ) ==========
   if (path === '/api/reports/trips' && method === 'GET') {
     try { requirePermission(user, 'reports', 'view'); } catch { return error('ไม่มีสิทธิ์', 403); }
+    try { await dbFirst(env.DB, 'SELECT is_unauthorized, unauthorized_reason FROM usage_records LIMIT 1', []); } catch {
+      try { await dbRun(env.DB, 'ALTER TABLE usage_records ADD COLUMN is_unauthorized INTEGER DEFAULT 0'); } catch {}
+      try { await dbRun(env.DB, 'ALTER TABLE usage_records ADD COLUMN unauthorized_reason TEXT'); } catch {}
+    }
     const dateFrom = url.searchParams.get('date_from');
     const dateTo = url.searchParams.get('date_to');
     const carId = url.searchParams.get('car_id');
@@ -695,6 +718,21 @@ export async function onRequest(context) {
        ret.data_quality AS ret_quality,
        ret.auto_notes AS ret_auto_notes,
        ret.notes AS ret_notes,
+       vr.id AS vehicle_request_id,
+       vr.request_no AS vr_doc_number,
+       vr.status AS vr_status,
+       CASE WHEN (dep.id IS NOT NULL OR ret.id IS NOT NULL)
+             AND (COALESCE(dep.is_unauthorized, 0) = 1 OR COALESCE(ret.is_unauthorized, 0) = 1 OR vr.id IS NULL OR vr.status != 'approved')
+            THEN 1 ELSE 0 END AS is_unauthorized,
+       COALESCE(
+         dep.unauthorized_reason,
+         ret.unauthorized_reason,
+         CASE
+           WHEN (dep.id IS NOT NULL OR ret.id IS NOT NULL) AND vr.id IS NULL THEN 'มีการใช้รถโดยไม่ขออนุญาต (ไม่พบคำขอใช้รถที่อนุมัติในระบบ)'
+           WHEN (dep.id IS NOT NULL OR ret.id IS NOT NULL) AND vr.status != 'approved' THEN 'คำขอใช้รถยังไม่ได้รับการอนุมัติ'
+           ELSE NULL
+         END
+       ) AS unauthorized_reason,
        (CASE WHEN dep.mileage IS NOT NULL AND ret.mileage IS NOT NULL AND ret.mileage > dep.mileage
              THEN ret.mileage - dep.mileage ELSE NULL END) AS km_used,
        (SELECT ur2.mileage FROM usage_records ur2
@@ -716,6 +754,7 @@ export async function onRequest(context) {
        LEFT JOIN users uu ON q.updated_by = uu.id
        LEFT JOIN usage_records dep ON dep.queue_id = q.id AND dep.record_type = 'departure'
        LEFT JOIN usage_records ret ON ret.queue_id = q.id AND ret.record_type = 'return'
+       LEFT JOIN vehicle_requests vr ON vr.assigned_queue_id = q.id
        ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
        ORDER BY q.date DESC, q.time_start ASC
        LIMIT 2000`,
@@ -731,6 +770,7 @@ export async function onRequest(context) {
        FROM queue q
        LEFT JOIN usage_records dep ON dep.queue_id = q.id AND dep.record_type = 'departure'
        LEFT JOIN usage_records ret ON ret.queue_id = q.id AND ret.record_type = 'return'
+       LEFT JOIN vehicle_requests vr ON vr.assigned_queue_id = q.id
        ${where.length ? 'WHERE ' + where.join(' AND ') : ''}`,
       params
     );
@@ -753,6 +793,7 @@ export async function onRequest(context) {
        COALESCE(d.name, dep.driver_name_manual) AS driver_name,
        dep.datetime AS actual_departure, dep.mileage AS mileage_start,
        dep.data_quality AS dep_quality, dep.auto_notes AS dep_auto_notes, dep.notes AS dep_notes,
+       dep.record_source AS dep_record_source, dep.unauthorized_reason AS dep_unauth_reason,
        (SELECT r.datetime FROM usage_records r WHERE r.car_id=dep.car_id AND r.record_type='return'
         AND r.queue_id IS NULL AND r.datetime>dep.datetime ORDER BY r.datetime ASC LIMIT 1) AS actual_return,
        (SELECT r.mileage FROM usage_records r WHERE r.car_id=dep.car_id AND r.record_type='return'
@@ -794,7 +835,10 @@ export async function onRequest(context) {
       km_used: (r.mileage_start && r.mileage_end && r.mileage_end > r.mileage_start)
         ? r.mileage_end - r.mileage_start : null,
       next_dep_mileage: null, prev_ret_mileage: null,
-      record_source: 'google_form',
+      vehicle_request_id: null, vr_doc_number: null, vr_status: null,
+      is_unauthorized: 1,
+      unauthorized_reason: r.dep_unauth_reason || 'มีการใช้รถโดยไม่ขออนุญาต (สแกนใช้รถโดยไม่มีคิวที่ผ่านการขอใช้รถและอนุมัติ)',
+      record_source: r.dep_record_source || 'google_form',
     }));
     const allRows = [...rows, ...gfNormalized].sort((a, b) => {
       const ad = a.actual_departure || (a.date + 'T' + (a.time_start || '00:00'));
@@ -802,12 +846,14 @@ export async function onRequest(context) {
       return bd2.localeCompare(ad);
     });
     const gfCompleted = gfNormalized.filter(r => r.actual_return).length;
+    const unauthorizedCount = allRows.filter(r => Number(r.is_unauthorized) === 1).length;
     const combinedSummary = {
       total: (summary?.total || 0) + gfNormalized.length,
       completed: (summary?.completed || 0) + gfCompleted,
       cancelled: summary?.cancelled || 0,
       pending: (summary?.pending || 0) + gfNormalized.filter(r => !r.actual_return).length,
       total_km: (summary?.total_km || 0) + gfNormalized.reduce((s, r) => s + (r.km_used || 0), 0),
+      unauthorized_count: unauthorizedCount,
     };
     return success({ records: allRows, summary: combinedSummary });
   }

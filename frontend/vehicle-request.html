@@ -3154,7 +3154,26 @@ ${dateLine}
       if (/^[a-zA-Z0-9._]+$/.test(defaultName) && !user.full_name) {
         defaultName = localStorage.getItem('last_requester_name') || ''; // Use saved real Thai name if available
       }
-      document.getElementById('fRequesterName').value = defaultName;
+      var reqNameEl = document.getElementById('fRequesterName');
+      if (reqNameEl) {
+        reqNameEl.value = defaultName;
+        if (typeof window.attachPpkStaffPicker === 'function') {
+          window.attachPpkStaffPicker(reqNameEl, {
+            allowExternal: true,
+            onSelect: function (item) {
+              var dEl = document.getElementById('fDepartment');
+              if (dEl && item.department) {
+                if (dEl.tagName === 'SELECT') {
+                  var matched = Array.from(dEl.options).find(function (o) { return o.value === item.department; });
+                  if (matched) dEl.value = matched.value;
+                } else {
+                  dEl.value = item.department;
+                }
+              }
+            }
+          });
+        }
+      }
 
       // Prefill department from profile or localStorage
       var savedDept = user.department || localStorage.getItem('last_department');

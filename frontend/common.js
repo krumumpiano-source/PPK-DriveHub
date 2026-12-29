@@ -252,6 +252,7 @@ function renderMobileBottomNav() {
             { href: 'dashboard.html?dtab=today', dtab: 'today', page: 'dashboard', icon: 'home', label: 'งานวันนี้' },
             { href: 'dashboard.html?dtab=upcoming', dtab: 'upcoming', page: 'driver-history', icon: 'calendar', label: 'คิวอนาคต' },
             { href: 'qr-scan.html?mode=auto', dtab: 'scan', page: 'qr-scan', icon: 'qr', label: 'สแกนเข้า-ออก' },
+            { href: 'qr-daily-check.html', dtab: 'daily-check', page: 'qr-daily-check', icon: 'search-check', label: 'ตรวจสภาพ' },
             { href: 'qr-fuel-record.html', dtab: 'fuel', page: 'qr-fuel-record', icon: 'fuel', label: 'เติมน้ำมัน' }
         ];
     } else if (hasQueue || hasPermission(['admin', 'super_admin'])) {
@@ -270,7 +271,7 @@ function renderMobileBottomNav() {
         ];
     }
 
-    var html = '<nav class="mobile-bottom-nav' + (isPureDriver ? ' mbn-driver-4' : '') + '" id="mobile-bottom-nav" aria-label="เมนูหลักมือถือ"' + (isPureDriver ? ' style="grid-template-columns:repeat(4,1fr);"' : '') + '>';
+    var html = '<nav class="mobile-bottom-nav' + (isPureDriver ? ' mbn-driver-5' : '') + '" id="mobile-bottom-nav" aria-label="เมนูหลักมือถือ"' + (isPureDriver ? ' style="grid-template-columns:repeat(5,1fr);"' : '') + '>';
     items.forEach(function (it) {
         var clickAttr = (it.dtab === 'today' || it.dtab === 'upcoming')
             ? (' data-dtab="' + it.dtab + '" onclick="if(typeof window.switchDriverTab===\'function\'){event.preventDefault();window.switchDriverTab(\'' + it.dtab + '\');}"')
@@ -367,6 +368,7 @@ function renderNavigation() {
         nav += _sidebarItem('dashboard.html?dtab=upcoming', 'driver-upcoming', 'calendar', 'คิวอนาคต');
         nav += _sidebarItem('dashboard.html?dtab=past', 'driver-past', 'history', 'ประวัติการปฏิบัติงาน');
         nav += _sidebarItem('qr-scan.html?mode=auto', 'qr-scan', 'qr', 'สแกนเข้า-ออกยานพาหนะ');
+        nav += _sidebarItem('qr-daily-check.html', 'qr-daily-check', 'search-check', 'ตรวจสภาพรถประจำวัน');
         nav += _sidebarItem('dashboard.html?dtab=today&open=arrival', 'arrival', 'map-pin', 'บันทึกภาพถึงปลายทาง');
         nav += _sidebarItem('qr-fuel-record.html', 'fuel-record', 'fuel', 'บันทึกการเติมน้ำมัน');
         nav += _sidebarItem('repair.html', 'repair', 'wrench', 'แจ้งซ่อมยานพาหนะ');
@@ -530,6 +532,7 @@ function _attachDriverBottomNavAndHighlight() {
     var sp = new URLSearchParams(window.location.search || '');
     var activeKey = 'today';
     if (p.indexOf('qr-fuel-record') !== -1) activeKey = 'fuel';
+    else if (p.indexOf('qr-daily-check') !== -1) activeKey = 'daily-check';
     else if (p.indexOf('qr-scan') !== -1 || p.indexOf('qr-usage-record') !== -1) activeKey = 'scan';
     else if (p.indexOf('dashboard') !== -1) {
         var dt = sp.get('dtab') || 'today';
@@ -554,7 +557,7 @@ function renderNav() {
         var qrNavContainer = document.getElementById('navigation');
         if (qrNavContainer) {
             if (_isPureDrv) {
-                var pageLbl = pathname.indexOf('fuel') !== -1 ? 'บันทึกการเติมน้ำมัน' : (pathname.indexOf('usage') !== -1 ? 'บันทึกการใช้รถ' : 'บันทึกภาคสนาม');
+                var pageLbl = pathname.indexOf('fuel') !== -1 ? 'บันทึกการเติมน้ำมัน' : (pathname.indexOf('daily-check') !== -1 ? 'ตรวจสภาพรถประจำวัน' : (pathname.indexOf('usage') !== -1 ? 'บันทึกการใช้รถ' : 'บันทึกภาคสนาม'));
                 qrNavContainer.innerHTML =
                     '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;background:#fff;border-bottom:1px solid #e2e8f0;position:sticky;top:0;z-index:50;">' +
                       '<a href="dashboard.html?dtab=today" onclick="if(history.length>1){history.back();return false;}" style="display:inline-flex;align-items:center;gap:4px;min-height:38px;padding:6px 12px;border-radius:10px;border:1.5px solid #cbd5e1;background:#f8fafc;color:#0f172a;font-size:0.86rem;font-weight:700;text-decoration:none;">← กลับ</a>' +
@@ -562,7 +565,12 @@ function renderNav() {
                       '<a href="dashboard.html?dtab=today" style="display:inline-flex;align-items:center;gap:4px;min-height:38px;padding:6px 12px;border-radius:10px;border:1.5px solid #bae6fd;background:#e0f2fe;color:#0369a1;font-size:0.84rem;font-weight:700;text-decoration:none;">🏠 หน้าแรก</a>' +
                     '</div>';
             } else {
-                qrNavContainer.innerHTML = renderQROnlyNavigation();
+                var guestPageLbl = pathname.indexOf('fuel') !== -1 ? 'บันทึกการเติมน้ำมัน' : (pathname.indexOf('daily-check') !== -1 ? 'ตรวจสภาพรถประจำวัน' : 'บันทึกการใช้รถ');
+                qrNavContainer.innerHTML =
+                    '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;background:#fff;border-bottom:1px solid #e2e8f0;position:sticky;top:0;z-index:50;">' +
+                      '<strong style="font-size:0.92rem;color:#0369a1;">PPK DriveHub</strong>' +
+                      '<span style="font-size:0.86rem;font-weight:700;color:#0f172a;">' + guestPageLbl + '</span>' +
+                    '</div>';
             }
             setActiveMenu();
         }
@@ -1533,23 +1541,20 @@ function _ensureTimePickerStyles() {
     var style = document.createElement('style');
     style.id = 'ppk-timepicker-styles';
     style.textContent = [
-        '.ppk-tp-popover{position:fixed;z-index:99999;width:276px;max-width:calc(100vw - 16px);background:#fff;border:1px solid var(--color-border,#dbe3ec);border-radius:14px;box-shadow:0 14px 36px rgba(15,23,42,.18);padding:10px;font-family:inherit;color:var(--color-text,#0f172a);user-select:none;box-sizing:border-box;}',
+        '.ppk-tp-popover{position:fixed;z-index:99999;width:252px;max-width:calc(100vw - 16px);background:#fff;border:1px solid var(--color-border,#dbe3ec);border-radius:14px;box-shadow:0 14px 36px rgba(15,23,42,.18);padding:12px;font-family:inherit;color:var(--color-text,#0f172a);user-select:none;box-sizing:border-box;}',
         '.ppk-tp-popover *{box-sizing:border-box;}',
-        '.ppk-tp-section-label{font-size:0.72rem;font-weight:700;color:var(--color-text-muted,#64748b);margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;}',
-        '.ppk-tp-presets{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:10px;}',
-        '.ppk-tp-preset{height:32px;border:1px solid var(--color-border,#dbe3ec);border-radius:8px;background:#f8fafc;color:var(--color-text,#1e293b);font-family:inherit;font-size:0.82rem;font-weight:600;cursor:pointer;transition:background .12s,border-color .12s,color .12s;}',
-        '.ppk-tp-preset:hover{background:var(--color-primary-bg,#e0f2fe);border-color:var(--color-primary,#0284c7);color:var(--color-primary-dark,#0369a1);}',
-        '.ppk-tp-preset.active{background:var(--color-primary,#0284c7);border-color:var(--color-primary,#0284c7);color:#fff;}',
-        '.ppk-tp-cols{display:grid;grid-template-columns:1fr 1fr;gap:8px;border-top:1px solid var(--color-border-light,#f1f5f9);padding-top:8px;}',
-        '.ppk-tp-col-title{text-align:center;font-size:0.74rem;font-weight:700;color:var(--color-text-muted,#64748b);margin-bottom:4px;}',
-        '.ppk-tp-list{max-height:176px;overflow-y:auto;-webkit-overflow-scrolling:touch;display:grid;grid-template-columns:repeat(2,1fr);gap:4px;padding:2px;border:1px solid var(--color-border-light,#eef2f6);border-radius:10px;background:#f8fafc;}',
-        '.ppk-tp-item{height:32px;border:none;border-radius:7px;background:transparent;color:var(--color-text,#1e293b);font-family:inherit;font-size:0.86rem;font-weight:600;cursor:pointer;transition:background .1s,color .1s;}',
-        '.ppk-tp-item:hover{background:var(--color-primary-bg,#e0f2fe);color:var(--color-primary-dark,#0369a1);}',
-        '.ppk-tp-item.active{background:var(--color-primary,#0284c7);color:#fff;}',
-        '.ppk-tp-footer{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:9px;padding-top:8px;border-top:1px solid var(--color-border-light,#f1f5f9);}',
-        '.ppk-tp-btn{height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--color-border,#dbe3ec);background:#fff;color:var(--color-text,#334155);font-family:inherit;font-size:0.8rem;font-weight:600;cursor:pointer;}',
+        '.ppk-tp-section-label{font-size:0.78rem;font-weight:700;color:var(--color-text-muted,#475569);margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;}',
+        '.ppk-tp-stepper{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;}',
+        '.ppk-tp-col{display:flex;flex-direction:column;align-items:center;gap:6px;}',
+        '.ppk-tp-col-title{text-align:center;font-size:0.74rem;font-weight:700;color:var(--color-text-muted,#64748b);}',
+        '.ppk-tp-step-btn{width:100%;height:38px;border:1.5px solid var(--color-border,#cbd5e1);border-radius:10px;background:#f8fafc;color:#0f172a;font-family:inherit;font-size:1.2rem;font-weight:800;cursor:pointer;line-height:1;}',
+        '.ppk-tp-step-btn:active{background:#e0f2fe;border-color:#0284c7;color:#0369a1;}',
+        '.ppk-tp-select{width:100%;height:46px;border:2px solid var(--color-primary,#0284c7);border-radius:10px;background:#f0f9ff;color:#0369a1;font-family:inherit;font-size:1.35rem;font-weight:800;text-align:center;text-align-last:center;cursor:pointer;padding:0 4px;}',
+        '.ppk-tp-colon{font-size:1.6rem;font-weight:800;color:#64748b;padding-top:18px;}',
+        '.ppk-tp-footer{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:12px;padding-top:10px;border-top:1px solid var(--color-border-light,#f1f5f9);}',
+        '.ppk-tp-btn{height:36px;padding:0 12px;border-radius:9px;border:1px solid var(--color-border,#cbd5e1);background:#fff;color:var(--color-text,#334155);font-family:inherit;font-size:0.82rem;font-weight:700;cursor:pointer;}',
         '.ppk-tp-btn:hover{background:#f1f5f9;}',
-        '.ppk-tp-btn-primary{background:var(--color-primary,#0284c7);border-color:var(--color-primary,#0284c7);color:#fff;}',
+        '.ppk-tp-btn-primary{background:var(--color-primary,#0284c7);border-color:var(--color-primary,#0284c7);color:#fff;padding:0 18px;}',
         '.ppk-tp-btn-primary:hover{filter:brightness(.95);background:var(--color-primary,#0284c7);}'
     ].join('');
     document.head.appendChild(style);
@@ -1612,17 +1617,22 @@ function initThaiTimePicker(selector, options) {
         if (!el.getAttribute('placeholder')) el.setAttribute('placeholder', 'เช่น 08:30');
         if (origVal) el.value = origVal;
 
-        var presets = opts.presets || ['07:30', '08:00', '08:30', '09:00', '12:00', '13:00', '16:00', '16:30', '17:00'];
+        var nowD = new Date();
+        var defNow = (nowD.getHours() < 10 ? '0' : '') + nowD.getHours() + ':' + (nowD.getMinutes() < 10 ? '0' : '') + nowD.getMinutes();
         var popover = null;
         var isOpen = false;
-        var curH = origVal ? origVal.slice(0, 2) : '08';
-        var curM = origVal ? origVal.slice(3, 5) : '00';
+        var curH = origVal ? origVal.slice(0, 2) : defNow.slice(0, 2);
+        var curM = origVal ? origVal.slice(3, 5) : defNow.slice(3, 5);
 
         function syncPartsFromInput() {
             var norm = _normalizeTimeValue(el.value);
             if (norm) {
                 curH = norm.slice(0, 2);
                 curM = norm.slice(3, 5);
+            } else {
+                var nd = new Date();
+                curH = (nd.getHours() < 10 ? '0' : '') + nd.getHours();
+                curM = (nd.getMinutes() < 10 ? '0' : '') + nd.getMinutes();
             }
         }
 
@@ -1645,23 +1655,17 @@ function initThaiTimePicker(selector, options) {
 
         function updateActiveButtons() {
             if (!popover) return;
-            var cur = _normalizeTimeValue(el.value);
-            popover.querySelectorAll('.ppk-tp-preset').forEach(function (b) {
-                b.classList.toggle('active', b.getAttribute('data-val') === cur);
-            });
-            popover.querySelectorAll('.ppk-tp-h').forEach(function (b) {
-                b.classList.toggle('active', cur !== '' && b.getAttribute('data-h') === curH);
-            });
-            popover.querySelectorAll('.ppk-tp-m').forEach(function (b) {
-                b.classList.toggle('active', cur !== '' && b.getAttribute('data-m') === curM);
-            });
+            var hSel = popover.querySelector('[data-role="h-sel"]');
+            var mSel = popover.querySelector('[data-role="m-sel"]');
+            if (hSel) hSel.value = curH;
+            if (mSel) mSel.value = curM;
         }
 
         function positionPopover() {
             if (!popover) return;
             var rect = el.getBoundingClientRect();
-            var popW = popover.offsetWidth || 276;
-            var popH = popover.offsetHeight || 340;
+            var popW = popover.offsetWidth || 252;
+            var popH = popover.offsetHeight || 220;
             var left = rect.left;
             if (left + popW > window.innerWidth - 8) left = window.innerWidth - popW - 8;
             if (left < 8) left = 8;
@@ -1678,28 +1682,30 @@ function initThaiTimePicker(selector, options) {
         function buildPopover() {
             var div = document.createElement('div');
             div.className = 'ppk-tp-popover';
-            var html = '<div class="ppk-tp-section-label"><span>⚡ เลือกเวลาด่วน</span><span>24 ชม.</span></div>';
-            html += '<div class="ppk-tp-presets">';
-            presets.forEach(function (p) {
-                html += '<button type="button" class="ppk-tp-preset" data-val="' + p + '">' + p + '</button>';
-            });
-            html += '</div>';
-            html += '<div class="ppk-tp-cols">';
-            html += '<div><div class="ppk-tp-col-title">ชั่วโมง</div><div class="ppk-tp-list" data-role="hours">';
+            var hOpts = '';
             for (var h = 0; h < 24; h++) {
                 var hs = (h < 10 ? '0' : '') + h;
-                html += '<button type="button" class="ppk-tp-item ppk-tp-h" data-h="' + hs + '">' + hs + '</button>';
+                hOpts += '<option value="' + hs + '">' + hs + '</option>';
             }
-            html += '</div></div>';
-            html += '<div><div class="ppk-tp-col-title">นาที</div><div class="ppk-tp-list" data-role="mins">';
-            for (var m = 0; m < 60; m += 5) {
+            var mOpts = '';
+            for (var m = 0; m < 60; m++) {
                 var ms = (m < 10 ? '0' : '') + m;
-                html += '<button type="button" class="ppk-tp-item ppk-tp-m" data-m="' + ms + '">' + ms + '</button>';
+                mOpts += '<option value="' + ms + '">' + ms + '</option>';
             }
-            html += '</div></div>';
+            var html = '<div class="ppk-tp-section-label"><span>เลือกเวลา</span><span>24 ชม.</span></div>';
+            html += '<div class="ppk-tp-stepper">';
+            html += '<div class="ppk-tp-col"><div class="ppk-tp-col-title">ชั่วโมง</div>' +
+                '<button type="button" class="ppk-tp-step-btn" data-step="h+">+</button>' +
+                '<select class="ppk-tp-select" data-role="h-sel" aria-label="ชั่วโมง">' + hOpts + '</select>' +
+                '<button type="button" class="ppk-tp-step-btn" data-step="h-">−</button></div>';
+            html += '<div class="ppk-tp-colon">:</div>';
+            html += '<div class="ppk-tp-col"><div class="ppk-tp-col-title">นาที</div>' +
+                '<button type="button" class="ppk-tp-step-btn" data-step="m+">+</button>' +
+                '<select class="ppk-tp-select" data-role="m-sel" aria-label="นาที">' + mOpts + '</select>' +
+                '<button type="button" class="ppk-tp-step-btn" data-step="m-">−</button></div>';
             html += '</div>';
             html += '<div class="ppk-tp-footer">';
-            html += '<button type="button" class="ppk-tp-btn" data-act="now">ตอนนี้</button>';
+            html += '<button type="button" class="ppk-tp-btn" data-act="now">เวลาปัจจุบัน</button>';
             html += '<div style="display:flex;gap:6px;">';
             if (!el.required) {
                 html += '<button type="button" class="ppk-tp-btn" data-act="clear">ล้าง</button>';
@@ -1708,26 +1714,29 @@ function initThaiTimePicker(selector, options) {
             html += '</div></div>';
             div.innerHTML = html;
 
-            div.addEventListener('mousedown', function (e) {
-                e.preventDefault();
+            div.addEventListener('change', function (e) {
+                if (e.target.matches('[data-role="h-sel"]')) {
+                    curH = e.target.value;
+                    applyValue(curH + ':' + curM, true);
+                } else if (e.target.matches('[data-role="m-sel"]')) {
+                    curM = e.target.value;
+                    applyValue(curH + ':' + curM, true);
+                }
             });
             div.addEventListener('click', function (e) {
                 var btn = e.target.closest('button');
                 if (!btn) return;
-                if (btn.classList.contains('ppk-tp-preset')) {
-                    applyValue(btn.getAttribute('data-val'), true);
-                    close();
-                    return;
-                }
-                if (btn.classList.contains('ppk-tp-h')) {
-                    curH = btn.getAttribute('data-h');
+                var st = btn.getAttribute('data-step');
+                if (st) {
+                    var hv = parseInt(curH, 10) || 0;
+                    var mv = parseInt(curM, 10) || 0;
+                    if (st === 'h+') hv = (hv + 1) % 24;
+                    else if (st === 'h-') hv = (hv + 23) % 24;
+                    else if (st === 'm+') mv = (mv + 1) % 60;
+                    else if (st === 'm-') mv = (mv + 59) % 60;
+                    curH = (hv < 10 ? '0' : '') + hv;
+                    curM = (mv < 10 ? '0' : '') + mv;
                     applyValue(curH + ':' + curM, true);
-                    return;
-                }
-                if (btn.classList.contains('ppk-tp-m')) {
-                    curM = btn.getAttribute('data-m');
-                    applyValue(curH + ':' + curM, true);
-                    close();
                     return;
                 }
                 var act = btn.getAttribute('data-act');
@@ -1738,6 +1747,7 @@ function initThaiTimePicker(selector, options) {
                     applyValue('', true);
                     close();
                 } else if (act === 'done') {
+                    applyValue(curH + ':' + curM, true);
                     close();
                 }
             });
@@ -2069,3 +2079,109 @@ function enhanceCalendarsForMobile() {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initCalObserver);
     else initCalObserver();
 })();
+
+// ===== Shared PPK Personnel Directory Searchable Picker (Auto-synced monthly from ppk.ac.th) =====
+window._ppkStaffDirPromise = null;
+window.loadPpkStaffDirectory = function () {
+    if (window._ppkStaffDirPromise) return window._ppkStaffDirPromise;
+    window._ppkStaffDirPromise = (async function () {
+        try {
+            var cached = sessionStorage.getItem('ppk_staff_dir_v1');
+            if (cached) {
+                var parsed = JSON.parse(cached);
+                if (parsed && parsed.ts && (Date.now() - parsed.ts) < 600000 && Array.isArray(parsed.directory) && parsed.directory.length) {
+                    return parsed;
+                }
+            }
+        } catch (e) {}
+        try {
+            var resp = await fetch('/api/usage/staff-names?full=1');
+            if (!resp.ok) return { names: [], directory: [], synced_at: null };
+            var res = await resp.json();
+            var data = (res && res.data) ? res.data : (res || {});
+            var dir = Array.isArray(data.directory) ? data.directory : (Array.isArray(data) ? data.map(function (n) { return { name: n, title: '', full_name_only: n, department: '' }; }) : []);
+            var out = { names: data.names || dir.map(function (d) { return d.name; }), directory: dir, synced_at: data.synced_at || null, ts: Date.now() };
+            try { sessionStorage.setItem('ppk_staff_dir_v1', JSON.stringify(out)); } catch (e) {}
+            return out;
+        } catch (e) {
+            return { names: [], directory: [], synced_at: null };
+        }
+    })();
+    return window._ppkStaffDirPromise;
+};
+
+window.attachPpkStaffPicker = function (inputEl, opts) {
+    if (!inputEl || inputEl._ppkStaffPickerBound) return;
+    inputEl._ppkStaffPickerBound = true;
+    opts = opts || {};
+    var allowExternal = opts.allowExternal !== false;
+    var dropdown = null;
+    var directory = [];
+
+    window.loadPpkStaffDirectory().then(function (data) {
+        directory = (data && Array.isArray(data.directory)) ? data.directory : [];
+    });
+
+    function closeDrop() {
+        if (dropdown && dropdown.parentNode) dropdown.parentNode.removeChild(dropdown);
+        dropdown = null;
+    }
+
+    function renderDrop() {
+        if (inputEl.readOnly || inputEl.disabled) { closeDrop(); return; }
+        var q = (inputEl.value || '').trim().toLowerCase();
+        // แสดงเฉพาะเมื่อเริ่มพิมพ์ตั้งแต่ 2 ตัวอักษรขึ้นไป เพื่อไม่ให้รกหน้าจอ
+        if (q.length < 2) { closeDrop(); return; }
+        var matches = directory.filter(function (item) {
+            return (item.name && item.name.toLowerCase().indexOf(q) !== -1) ||
+                   (item.full_name_only && item.full_name_only.toLowerCase().indexOf(q) !== -1);
+        }).slice(0, 5);
+
+        if (!matches.length) { closeDrop(); return; }
+
+        if (!dropdown) {
+            dropdown = document.createElement('div');
+            dropdown.className = 'ppk-staff-picker-drop';
+            dropdown.style.cssText = 'position:fixed;z-index:99998;background:#fff;border:1px solid #cbd5e1;border-radius:10px;box-shadow:0 8px 20px rgba(15,23,42,.14);max-height:190px;overflow-y:auto;-webkit-overflow-scrolling:touch;font-family:inherit;';
+            document.body.appendChild(dropdown);
+        }
+        var rect = inputEl.getBoundingClientRect();
+        var w = Math.max(rect.width, 220);
+        var left = Math.min(rect.left, window.innerWidth - w - 8);
+        if (left < 8) left = 8;
+        var top = rect.bottom + 4;
+        if (top + 190 > window.innerHeight && rect.top > 200) top = Math.max(8, rect.top - 194);
+        dropdown.style.width = w + 'px';
+        dropdown.style.left = left + 'px';
+        dropdown.style.top = top + 'px';
+
+        var html = '';
+        matches.forEach(function (item, idx) {
+            html += '<div data-idx="' + idx + '" style="padding:7px 10px;border-bottom:1px solid #f1f5f9;cursor:pointer;">' +
+                '<div style="font-size:0.84rem;font-weight:700;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escapeHtml(item.name) + '</div>' +
+                (item.department ? '<div style="font-size:0.7rem;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escapeHtml(item.department) + '</div>' : '') +
+            '</div>';
+        });
+        dropdown.innerHTML = html;
+
+        dropdown.onmousedown = function (e) { e.preventDefault(); };
+        dropdown.onclick = function (e) {
+            var row = e.target.closest('[data-idx]');
+            if (!row) return;
+            var picked = matches[parseInt(row.getAttribute('data-idx'), 10)];
+            if (!picked) return;
+            inputEl.value = opts.useFullNameOnly ? (picked.full_name_only || picked.name) : picked.name;
+            inputEl.dataset.staffPicked = '1';
+            inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+            inputEl.dispatchEvent(new Event('change', { bubbles: true }));
+            closeDrop();
+            if (typeof opts.onSelect === 'function') opts.onSelect(picked);
+        };
+    }
+
+    inputEl.addEventListener('input', function () {
+        if (inputEl.dataset.staffPicked === '1') inputEl.dataset.staffPicked = '0';
+        renderDrop();
+    });
+    inputEl.addEventListener('blur', function () { setTimeout(closeDrop, 150); });
+};

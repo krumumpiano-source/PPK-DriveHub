@@ -69,11 +69,65 @@
       }
     }
 
+    @media (max-width: 768px) {
+      body.qr-page {
+        background: #f1f5f9 !important;
+        padding: 0 0 calc(64px + env(safe-area-inset-bottom, 0px)) 0 !important;
+        min-height: 100dvh;
+      }
+      body.qr-page .container {
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        background: #f1f5f9 !important;
+        max-width: 100% !important;
+      }
+      body.qr-page .header { display: none !important; }
+      body.qr-page .content { padding: 8px 10px 6px !important; }
+      body.qr-page .form-group { margin-bottom: 8px !important; }
+      body.qr-page .form-group label { font-size: 0.78rem !important; margin-bottom: 3px !important; }
+      body.qr-page .form-group input,
+      body.qr-page .form-group select { min-height: 40px !important; padding: 7px 10px !important; font-size: 0.92rem !important; }
+      body.qr-page .info-footer,
+      body.qr-page .footer { display: none !important; }
+    }
+    .qru-compact-card {
+      background: #fff;
+      border: 1.5px solid #bae6fd;
+      border-radius: 13px;
+      padding: 9px 12px;
+      margin-bottom: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .qru-compact-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .qru-plate { font-size: 1rem; font-weight: 800; color: #0369a1; }
+    .qru-model { font-size: 0.78rem; color: #64748b; font-weight: 600; }
+    .qru-status-pill { font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+    .qru-status-pill.available { background: #dcfce7; color: #166534; }
+    .qru-status-pill.unavailable { background: #fee2e2; color: #991b1b; }
+    .qru-form-card {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 10px 12px;
+    }
+    .qru-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .qru-sub-details { border: 1px solid #e2e8f0; border-radius: 10px; background: #f8fafc; margin-bottom: 8px; }
+    .qru-sub-details summary { list-style: none; padding: 7px 10px; font-size: 0.78rem; font-weight: 700; color: #475569; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .qru-sub-details-body { padding: 8px 10px; border-top: 1px solid #e2e8f0; }
+
     .car-info {
       background: var(--color-bg-light);
-      padding: 15px;
+      padding: 12px;
       border-radius: var(--radius-lg);
-      margin-bottom: 20px;
+      margin-bottom: 10px;
       text-align: center;
       border: 1px solid var(--color-primary);
     }
@@ -426,163 +480,144 @@
     <div class="content">
       <div id="alert-container"></div>
 
-      <!-- Car Info (Read-only) -->
-      <div id="carInfo" class="car-info" style="display: none;">
-        <h2 id="carLicensePlate">-</h2>
-        <div class="car-details" id="carBrandModel">-</div>
-        <div class="car-status" id="carStatus">-</div>
+      <!-- Compact Vehicle + Driver Summary Bar (1 compact card instead of 3 tall boxes) -->
+      <div id="carInfo" class="qru-compact-card" style="display: none;">
+        <div class="qru-compact-row">
+          <div>
+            <span class="qru-plate" id="carLicensePlate">-</span>
+            <span class="qru-model" id="carBrandModel" style="margin-left:6px;">-</span>
+          </div>
+          <span class="qru-status-pill" id="carStatus">-</span>
+        </div>
+        <div class="qru-compact-row" id="driverLoginSection" style="display:none;font-size:0.8rem;color:#334155;border-top:1px solid #f1f5f9;padding-top:4px;">
+          <span>👤 พนักงานขับรถ: <strong id="driverLoginName" style="color:#0f172a;">-</strong></span>
+          <span id="latestStatusBadge" style="font-size:0.72rem;font-weight:700;color:#0369a1;"></span>
+        </div>
       </div>
 
-      <!-- Latest Trip Status Hint -->
-      <div id="latestStatusHint" class="alert alert-info" style="display:none; margin-bottom:16px; border: 1px solid #1976d2; padding:12px 15px; font-size:0.9em;"></div>
+      <!-- Latest Trip Status Hint (hidden when compact badge is shown) -->
+      <div id="latestStatusHint" class="alert alert-info" style="display:none; margin-bottom:8px; border: 1px solid #1976d2; padding:7px 10px; font-size:0.78rem;"></div>
 
       <!-- Success Message -->
       <div id="successMessage">
-        <div style="font-size: 3em; margin-bottom: 15px;">✅</div>
-        <h2 style="color: var(--color-secondary-dark); margin-bottom: 10px;">บันทึกสำเร็จ!</h2>
-        <p style="color: var(--color-text-muted); margin-bottom: 20px;">ข้อมูลถูกบันทึกเรียบร้อยแล้ว</p>
-        <button class="btn btn-success" onclick="resetForm()">
-          บันทึกอีกครั้ง
-        </button>
+        <div style="font-size: 3em; margin-bottom: 12px;">✅</div>
+        <h2 style="color: var(--color-secondary-dark); margin-bottom: 8px;">บันทึกข้อมูลเรียบร้อย</h2>
+        <p style="color: var(--color-text-muted); margin-bottom: 18px;">ระบบจัดเก็บข้อมูลการใช้รถเรียบร้อยแล้ว</p>
+        <div style="display:flex;flex-direction:column;gap:8px;max-width:260px;margin:0 auto;">
+          <a id="successHomeBtn" href="dashboard.html?dtab=today" class="btn" style="display:none;text-decoration:none;min-height:46px;font-weight:700;">
+            🏠 กลับหน้างานวันนี้
+          </a>
+          <button type="button" class="btn btn-success" onclick="resetForm()" style="min-height:44px;font-weight:700;">
+            บันทึกอีกครั้ง
+          </button>
+        </div>
       </div>
 
       <!-- Form -->
-      <form id="usageForm" onsubmit="handleSubmit(event); return false;">
+      <form id="usageForm" class="qru-form-card" onsubmit="handleSubmit(event); return false;">
 
-        <!-- Mode indicator -->
-        <div id="modeIndicator" class="alert alert-info" style="margin-bottom:16px; font-size:0.9em;"></div>
+        <!-- Mode indicator (Guest only) -->
+        <div id="modeIndicator" class="alert alert-info" style="display:none;margin-bottom:8px;padding:7px 10px;font-size:0.78rem;"></div>
+        <div id="guestWarning" style="display:none;"></div>
 
-        <!-- Guest warning -->
-        <div id="guestWarning" class="alert alert-warning" style="display:none; margin-bottom:16px; font-size:0.85em;">
-          <strong>⚠️ หมายเหตุ:</strong> คุณกำลังบันทึกในโหมดแขก ข้อมูลที่กรอกถือเป็นความรับผิดชอบของผู้กรอก กรุณากรอกให้ถูกต้องและครบถ้วน
+        <!-- Queue pre-fill card (compact) -->
+        <div id="queueInfoCard" style="display:none; padding:7px 10px; background:#f0fdf4; border-radius:10px; border: 1px solid #86efac; margin-bottom:8px; font-size:0.78rem; color:#166534;">
+          <strong>📋 คิววันนี้:</strong> <span id="queueInfoText"></span>
         </div>
 
-        <!-- Queue pre-fill card -->
-        <div id="queueInfoCard" style="display:none; padding:12px 16px; background:#e8f5e9; border-radius:var(--radius-md); border: 1px solid var(--color-success); margin-bottom:16px; font-size:0.9em;">
-          <strong>📋 พบคิวที่ตรงกับวันนี้:</strong>
-          <div id="queueInfoText" style="margin-top:6px; line-height:1.6;"></div>
+        <!-- Guest Driver Name Input (ONLY when not logged in) -->
+        <div id="driverGuestSection" class="form-group" style="display:none;margin-bottom:8px;">
+          <label for="driver_name_manual">ชื่อ-นามสกุล ผู้ขับขี่ / ผู้ใช้รถ <span class="required">*</span></label>
+          <input type="text" id="driver_name_manual" name="driver_name_manual" placeholder="ระบุชื่อ-นามสกุล ผู้ขับขี่">
         </div>
 
-        <!-- Driver: dual-mode -->
-        <div id="driverLoginSection" class="form-group" style="display:none;">
-          <label>พนักงานขับรถ</label>
-          <div id="driverLoginName" style="padding:14px;background:var(--color-bg-light);border-radius:var(--radius-md);font-weight:600;color:var(--color-primary);border:2px solid #e0e0e0;">-</div>
-          <div class="help-text">ข้อมูลจากบัญชีผู้ใช้ของคุณ</div>
-        </div>
-        <div id="driverGuestSection" class="form-group" style="display:none;">
-          <label for="driver_name_manual">ชื่อพนักงานขับรถ <span class="required">*</span></label>
-          <input type="text" id="driver_name_manual" name="driver_name_manual" placeholder="ชื่อ-นามสกุล คนขับ">
-          <div class="help-text">กรอกชื่อคนขับที่รับผิดชอบรถคันนี้</div>
-        </div>
-
-        <div class="form-group" style="margin-bottom:12px;">
+        <div class="form-group" style="margin-bottom:8px;">
           <label>สถานะการเดินทาง <span class="required">*</span></label>
           <div class="status-buttons" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
             <button type="button" id="statusDeparture" class="status-btn" onclick="selectStatus('departure')"
-              style="min-height:48px;padding:12px;border:1.5px solid var(--color-primary);border-radius:var(--radius-md);background:#fff;color:var(--color-primary);font-size:0.95rem;font-weight:700;cursor:pointer;">
+              style="min-height:42px;padding:8px;border:1.5px solid var(--color-primary);border-radius:10px;background:#fff;color:var(--color-primary);font-size:0.9rem;font-weight:700;cursor:pointer;">
               ออกเดินทาง
             </button>
             <button type="button" id="statusReturn" class="status-btn" onclick="selectStatus('return')"
-              style="min-height:48px;padding:12px;border:1.5px solid var(--color-success);border-radius:var(--radius-md);background:#fff;color:var(--color-success);font-size:0.95rem;font-weight:700;cursor:pointer;">
-              กลับเข้า รร.
+              style="min-height:42px;padding:8px;border:1.5px solid var(--color-success);border-radius:10px;background:#fff;color:var(--color-success);font-size:0.9rem;font-weight:700;cursor:pointer;">
+              กลับถึงโรงเรียน
             </button>
           </div>
           <input type="hidden" id="record_type" name="record_type" required>
-          <div class="help-text" id="recordTypeHelp" style="margin-top:6px;"></div>
+          <div id="recordTypeHelp" style="display:none;"></div>
         </div>
 
-        <details style="border:1px solid var(--color-border);border-radius:var(--radius-md);background:#fff;margin-bottom:12px;">
-          <summary style="list-style:none;padding:9px 12px;font-size:0.82rem;font-weight:600;color:var(--color-text-muted);cursor:pointer;display:flex;justify-content:space-between;">
-            <span>วันและเวลาบันทึก (อัตโนมัติเวลาปัจจุบัน)</span>
-            <span style="color:var(--color-primary);">แก้ไข ▾</span>
-          </summary>
-          <div style="padding:10px 12px;display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div id="departureDetailsGroup">
+          <div class="qru-2col" style="margin-bottom:8px;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label for="requester_name">ผู้ขอใช้รถ <span class="required" id="reqStar">*</span></label>
+              <input type="text" id="requester_name" name="requester_name" required placeholder="พิมพ์ชื่อผู้ขอใช้รถ" autocomplete="off">
+              <datalist id="staff-names-list"></datalist>
+              <span id="requesterFromQueue" style="display:none;font-size:0.7rem;color:var(--color-success);font-weight:600;">จากคิวอัตโนมัติ</span>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label for="destination">จุดหมายปลายทาง <span class="required" id="destStar">*</span></label>
+              <input type="text" id="destination" name="destination" required placeholder="ระบุจุดหมาย">
+            </div>
+          </div>
+        </div>
+
+        <!-- Date/Time, Purpose, Passengers (Always Open & Compact) -->
+        <div class="qru-sub-details" style="padding:8px 10px;">
+          <div class="qru-2col" style="margin-bottom:6px;">
             <div>
-              <label for="date" style="font-size:0.78rem;">วันเดือนปี</label>
+              <label for="date" style="font-size:0.74rem;">วันเดือนปี</label>
               <input type="date" id="date" name="date" required>
             </div>
             <div>
-              <label for="time" style="font-size:0.78rem;">เวลา</label>
+              <label for="time" style="font-size:0.74rem;">เวลา</label>
               <input type="time" id="time" name="time" required>
             </div>
           </div>
-        </details>
-
-        <div id="departureDetailsGroup">
-          <div class="form-group" style="margin-bottom:10px;">
-            <label for="requester_name">ผู้ขอใช้รถ <span class="required" id="reqStar">*</span></label>
-            <input type="text" id="requester_name" name="requester_name" required placeholder="ชื่อผู้ขอใช้รถ" list="staff-names-list" autocomplete="off">
-            <datalist id="staff-names-list"></datalist>
-            <div class="help-text" id="requesterFromQueue" style="display:none; color:var(--color-success); font-weight:600;">ดึงจากคิวอัตโนมัติ</div>
-          </div>
-
-          <div class="form-group" style="margin-bottom:10px;">
-            <label for="destination">จุดหมายปลายทาง <span class="required" id="destStar">*</span></label>
-            <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px;">
-              <button type="button" onclick="document.getElementById('destination').value='สพม.พะเยา'" style="min-height:32px;padding:4px 10px;border:1px solid var(--color-border);border-radius:var(--radius-md);background:var(--color-bg-light);font-size:0.76rem;font-weight:600;cursor:pointer;font-family:inherit;">สพม.พะเยา</button>
-              <button type="button" onclick="document.getElementById('destination').value='ศาลากลาง จ.พะเยา'" style="min-height:32px;padding:4px 10px;border:1px solid var(--color-border);border-radius:var(--radius-md);background:var(--color-bg-light);font-size:0.76rem;font-weight:600;cursor:pointer;font-family:inherit;">ศาลากลาง</button>
-              <button type="button" onclick="document.getElementById('destination').value='มหาวิทยาลัยพะเยา'" style="min-height:32px;padding:4px 10px;border:1px solid var(--color-border);border-radius:var(--radius-md);background:var(--color-bg-light);font-size:0.76rem;font-weight:600;cursor:pointer;font-family:inherit;">ม.พะเยา</button>
-              <button type="button" onclick="document.getElementById('destination').value='จ.เชียงราย'" style="min-height:32px;padding:4px 10px;border:1px solid var(--color-border);border-radius:var(--radius-md);background:var(--color-bg-light);font-size:0.76rem;font-weight:600;cursor:pointer;font-family:inherit;">เชียงราย</button>
-              <button type="button" onclick="document.getElementById('destination').value='จ.เชียงใหม่'" style="min-height:32px;padding:4px 10px;border:1px solid var(--color-border);border-radius:var(--radius-md);background:var(--color-bg-light);font-size:0.76rem;font-weight:600;cursor:pointer;font-family:inherit;">เชียงใหม่</button>
-            </div>
-            <input type="text" id="destination" name="destination" required placeholder="แตะเลือกหรือพิมพ์จุดหมาย">
-          </div>
-
-          <div class="form-group" style="margin-bottom:10px;">
-            <label for="purpose">วัตถุประสงค์ <span class="required" id="purpStar">*</span></label>
-            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px;">
-              <button type="button" class="qru-purp-btn" onclick="document.getElementById('purpose').value='school_passenger';this.parentElement.querySelectorAll('button').forEach(function(b){b.style.background='#fff';b.style.borderColor='var(--color-border)';});this.style.background='var(--color-primary-bg)';this.style.borderColor='var(--color-primary)';" style="min-height:36px;border:1.5px solid var(--color-primary);background:var(--color-primary-bg);border-radius:var(--radius-md);font-size:0.78rem;font-weight:600;cursor:pointer;font-family:inherit;">โดยสาร รร.</button>
-              <button type="button" class="qru-purp-btn" onclick="document.getElementById('purpose').value='official_document';this.parentElement.querySelectorAll('button').forEach(function(b){b.style.background='#fff';b.style.borderColor='var(--color-border)';});this.style.background='var(--color-primary-bg)';this.style.borderColor='var(--color-primary)';" style="min-height:36px;border:1.5px solid var(--color-border);background:#fff;border-radius:var(--radius-md);font-size:0.78rem;font-weight:600;cursor:pointer;font-family:inherit;">ส่งเอกสาร</button>
-              <button type="button" class="qru-purp-btn" onclick="document.getElementById('purpose').value='other';this.parentElement.querySelectorAll('button').forEach(function(b){b.style.background='#fff';b.style.borderColor='var(--color-border)';});this.style.background='var(--color-primary-bg)';this.style.borderColor='var(--color-primary)';" style="min-height:36px;border:1.5px solid var(--color-border);background:#fff;border-radius:var(--radius-md);font-size:0.78rem;font-weight:600;cursor:pointer;font-family:inherit;">อื่นๆ</button>
+          <div id="departurePurposeGroup">
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px;margin-top:6px;">
+              <button type="button" class="qru-purp-btn" onclick="document.getElementById('purpose').value='school_passenger';this.parentElement.querySelectorAll('button').forEach(function(b){b.style.background='#fff';b.style.borderColor='var(--color-border)';});this.style.background='var(--color-primary-bg)';this.style.borderColor='var(--color-primary)';" style="min-height:34px;border:1.5px solid var(--color-primary);background:var(--color-primary-bg);border-radius:8px;font-size:0.76rem;font-weight:600;cursor:pointer;font-family:inherit;">โดยสาร รร.</button>
+              <button type="button" class="qru-purp-btn" onclick="document.getElementById('purpose').value='official_document';this.parentElement.querySelectorAll('button').forEach(function(b){b.style.background='#fff';b.style.borderColor='var(--color-border)';});this.style.background='var(--color-primary-bg)';this.style.borderColor='var(--color-primary)';" style="min-height:34px;border:1.5px solid var(--color-border);background:#fff;border-radius:8px;font-size:0.76rem;font-weight:600;cursor:pointer;font-family:inherit;">ส่งเอกสาร</button>
+              <button type="button" class="qru-purp-btn" onclick="document.getElementById('purpose').value='other';this.parentElement.querySelectorAll('button').forEach(function(b){b.style.background='#fff';b.style.borderColor='var(--color-border)';});this.style.background='var(--color-primary-bg)';this.style.borderColor='var(--color-primary)';" style="min-height:34px;border:1.5px solid var(--color-border);background:#fff;border-radius:8px;font-size:0.76rem;font-weight:600;cursor:pointer;font-family:inherit;">อื่นๆ</button>
             </div>
             <select id="purpose" name="purpose" required style="display:none;">
               <option value="school_passenger" selected>ภารกิจโดยสารของโรงเรียน</option>
               <option value="official_document">รับส่งเอกสารทางราชการ</option>
               <option value="other">อื่นๆ</option>
             </select>
-            <input type="text" id="passengers" name="passengers" placeholder="ผู้โดยสาร (ไม่บังคับ)" style="margin-top:6px;">
+            <input type="text" id="passengers" name="passengers" placeholder="ผู้โดยสาร (ไม่บังคับ)">
           </div>
         </div>
 
-        <!-- ===== ภาพมิเตอร์ไมล์ (วางก่อนช่องกรอกเลขไมล์ เพื่อให้ AI OCR อ่านค่าให้อัตโนมัติ) ===== -->
-        <div class="form-group" id="odometerPhotoSection">
-          <label>📸 1. ถ่ายภาพหน้าปัดเลขไมล์รถ <span class="required">*</span></label>
-          <div class="help-text" style="margin-bottom:8px;">ถ่ายภาพหน้าปัดไมล์ให้ชัดเจน ระบบ AI จะอ่านและกรอกตัวเลขไมล์ด้านล่างให้อัตโนมัติ</div>
+        <!-- Odometer Photo + Mileage (Driver types digits only; AI checks real odometer & cross-checks silently) -->
+        <div class="form-group" id="odometerPhotoSection" style="margin-bottom:8px;">
           <label for="odometerFile" id="odometerCameraBtn"
-            style="display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;padding:14px 20px;background:var(--color-primary);color:#fff;border-radius:var(--radius-md);cursor:pointer;font-size:1em;font-weight:600;-webkit-tap-highlight-color:transparent;touch-action:manipulation;">
-            📷 เปิดกล้องถ่ายภาพหน้าปัดไมล์
+            style="display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:44px;padding:10px 14px;background:#e0f2fe;color:#0369a1;border:1.5px dashed #0284c7;border-radius:11px;cursor:pointer;font-size:0.9rem;font-weight:700;-webkit-tap-highlight-color:transparent;touch-action:manipulation;">
+            📷 ถ่ายภาพหน้าปัดไมล์รถ *
           </label>
           <input type="file" id="odometerFile" accept="image/*" capture="environment" style="display:none;" onchange="handleOdometerPhoto(event)">
-          <div id="odometerPreviewBox" style="display:none;margin-top:12px;">
-            <img id="odometerPreview" src="data:," alt="ตัวอย่างภาพ" style="max-width:100%;max-height:200px;border-radius:var(--radius-md);border:2px solid #e0e0e0;">
-            <div id="odometerOcrStatus" style="margin-top:8px;padding:10px 14px;border-radius:var(--radius-md);font-size:0.9em;font-weight:600;"></div>
+          <div id="odometerPreviewBox" style="display:none;margin-top:6px;">
+            <img id="odometerPreview" src="data:," alt="ตัวอย่างภาพ" style="max-width:100%;max-height:110px;border-radius:8px;border:1px solid #cbd5e1;">
+            <div id="odometerOcrStatus" style="margin-top:4px;padding:6px 8px;border-radius:8px;font-size:0.78rem;font-weight:600;"></div>
           </div>
           <div class="error-text" id="odometerError"></div>
         </div>
 
-        <div class="form-group">
-          <label for="mileage">🔢 2. เลขไมล์รถ (ตรวจสอบหรือพิมพ์แก้ไขได้) <span class="required">*</span></label>
-          <input type="number" id="mileage" name="mileage" required placeholder="ตัวเลขเท่านั้น ไม่มีเว้นวรรค" min="0"
-            step="1" oninput="this.value = this.value.replace(/[^0-9]/g, '')" onblur="validateMileage()">
-          <div class="help-text">เลขไมล์ล่าสุด: <span id="lastMileage">-</span></div>
+        <div class="form-group" style="margin-bottom:10px;">
+          <label for="mileage" style="display:flex;justify-content:space-between;align-items:center;">
+            <span>เลขไมล์รถ (กรอกตัวเลขเท่านั้น) <span class="required">*</span></span>
+            <span style="font-weight:600;color:#64748b;font-size:0.74rem;">ล่าสุด: <strong id="lastMileage" style="color:#0f172a;">-</strong></span>
+          </label>
+          <input type="text" inputmode="numeric" pattern="[0-9]*" id="mileage" name="mileage" required placeholder="กรอกตัวเลขเลขไมล์ (0-9 เท่านั้น)"
+            autocomplete="off" oninput="this.value = this.value.replace(/[^0-9]/g, '')" onblur="validateMileage()">
           <div class="error-text" id="mileageError"></div>
         </div>
 
-        <button type="submit" class="btn" id="submitBtn">
-          💾 บันทึก
+        <button type="submit" class="btn" id="submitBtn" style="min-height:48px;font-size:1rem;font-weight:800;border-radius:12px;">
+          💾 บันทึกข้อมูล
         </button>
 
-        <div class="info-footer">
-          <strong>📋 หมายเหตุ:</strong><br>
-          ข้อมูลนี้ใช้เพื่อความปลอดภัยและการบำรุงรักษา<br>
-          กรุณากรอกข้อมูลให้ถูกต้อง
-        </div>
-        
-        <div class="info-footer" style="background:#e3f2fd; color:#0d47a1; margin-top:10px; padding:12px; border-radius:8px;">
-          <strong>📍 แจ้งเตือนเรื่องความเป็นส่วนตัว (GPS):</strong><br>
-          ระบบจะบันทึกพิกัดสถานที่ <u style="font-weight:bold;">เฉพาะวินาทีที่คุณกดปุ่มบันทึกนี้เท่านั้น</u><br>
-          (ไม่มีการติดตามระหว่างขับขี่) เพื่อลดภาระการพิมพ์สถานที่ และยืนยันความโปร่งใส
-        </div>
+        <div class="info-footer" style="display:none;"></div>
       </form>
 
       <div id="loading" style="text-align: center; padding: 40px; color: var(--color-text-muted);">
@@ -608,13 +643,15 @@
     }
 
     function detectMode() {
-      var token = API.getToken();
-      if (!token) { currentMode = 'guest'; return; }
-      var user = API.getUser();
-      if (user && user.driver_id) {
+      var token = (typeof API !== 'undefined' && API.getToken) ? API.getToken() : (localStorage.getItem('ppk_token') || sessionStorage.getItem('ppk_token'));
+      var user = (typeof API !== 'undefined' && API.getUser) ? API.getUser() : null;
+      if (!user) {
+        try { user = JSON.parse(localStorage.getItem('ppk_user') || sessionStorage.getItem('ppk_user') || 'null'); } catch (e) {}
+      }
+      if (token && user) {
         currentMode = 'logged_in';
-        loggedInDriverId = user.driver_id;
-        loggedInDriverName = user.full_name || user.name || user.display_name || user.username || '';
+        loggedInDriverId = user.driver_id || '';
+        loggedInDriverName = user.display_name || user.full_name || user.name || user.username || '';
       } else {
         currentMode = 'guest';
       }
@@ -631,14 +668,14 @@
           var statusEl = document.getElementById('carStatus');
           var status = carInfo.status || 'available';
           if (status === 'unavailable' || status === 'repair') {
-            statusEl.textContent = '⚠️ รถงดใช้';
-            statusEl.className = 'car-status unavailable';
-            document.getElementById('alert-container').innerHTML = '<div class="alert alert-warning"><strong>⚠️ คำเตือน:</strong> รถคันนี้อยู่ในสถานะงดใช้ กรุณาตรวจสอบก่อนใช้งาน</div>';
+            statusEl.textContent = '⚠️ งดใช้';
+            statusEl.className = 'qru-status-pill unavailable';
+            document.getElementById('alert-container').innerHTML = '<div class="alert alert-warning" style="padding:7px 10px;font-size:0.8rem;margin-bottom:8px;">⚠️ รถคันนี้อยู่ในสถานะงดใช้</div>';
           } else {
-            statusEl.textContent = '✅ พร้อมใช้งาน';
-            statusEl.className = 'car-status available';
+            statusEl.textContent = '✅ พร้อมใช้';
+            statusEl.className = 'qru-status-pill available';
           }
-          document.getElementById('carInfo').style.display = 'block';
+          document.getElementById('carInfo').style.display = 'flex';
         } else {
           document.getElementById('alert-container').innerHTML = '<div class="alert alert-error">ไม่พบรถคันนี้ในระบบ กรุณาตรวจสอบ QR Code</div>';
           document.getElementById('submitBtn').disabled = true;
@@ -656,24 +693,42 @@
         var result = await resp.json();
         if (result.success && result.data) {
           latestStatus = result.data;
+          var badge = document.getElementById('latestStatusBadge');
           var hint = document.getElementById('latestStatusHint');
+          var retBtn = document.getElementById('statusReturn');
+          if (retBtn) { retBtn.disabled = false; retBtn.style.opacity = ''; retBtn.title = ''; }
+
+          var isDiffDriver = false;
           if (latestStatus.status === 'out') {
-            hint.innerHTML = '🚗 <strong>สถานะรถปัจจุบัน:</strong> อยู่ระหว่างออกเดินทาง — ระบบเลือก <strong>บันทึกกลับถึงโรงเรียน</strong> ให้อัตโนมัติ';
-            hint.style.borderColor = '#16a34a';
-            hint.style.background = '#f0fdf4';
-            hint.style.color = '#166534';
+            if (loggedInDriverId && latestStatus.last_driver_id && latestStatus.last_driver_id !== loggedInDriverId) {
+              isDiffDriver = true;
+            } else if (loggedInDriverName && latestStatus.last_driver_name &&
+              latestStatus.last_driver_name.trim() !== loggedInDriverName.trim()) {
+              isDiffDriver = true;
+            }
+          }
+          var todayStr = formatDate(new Date());
+          var isPrevDay = !!(latestStatus.datetime && latestStatus.datetime.substr(0, 10) < todayStr);
+          var isDiffQueue = !!(currentQueueId && latestStatus.last_queue_id && currentQueueId !== latestStatus.last_queue_id);
+          window._hasValidOpenDeparture = !!(latestStatus.status === 'out' && !isDiffDriver && !isPrevDay && !isDiffQueue);
+
+          // ไม่แสดงกรอบเตือนให้คนขับงง — จัดการเงียบๆ และตั้งค่าปุ่มให้ถูกต้องอัตโนมัติ
+          if (hint) hint.style.display = 'none';
+
+          if (latestStatus.status === 'out' && isDiffDriver) {
+            // คนขับคนละคน → ตั้งเป็น "ออกเดินทาง" อัตโนมัติ และปิดปุ่มกลับแทนคนก่อน
+            if (badge) { badge.textContent = '🚗 ออกเดินทาง'; badge.style.color = '#0369a1'; }
+            if (retBtn) { retBtn.disabled = true; retBtn.style.opacity = '0.4'; }
+            selectStatus('departure');
+          } else if (window._hasValidOpenDeparture) {
+            // มีบันทึกก่อนออกเดินทางของคิวปัจจุบันอยู่จริง → อำนวยความสะดวกเลือก "กลับถึงโรงเรียน" อัตโนมัติ
+            if (badge) { badge.textContent = '🏁 กลับถึงโรงเรียน'; badge.style.color = '#15803d'; }
             if (!urlType) selectStatus('return');
-          } else if (latestStatus.status === 'in') {
-            hint.innerHTML = '🏫 <strong>สถานะรถปัจจุบัน:</strong> จอดอยู่ที่โรงเรียน — ระบบเลือก <strong>บันทึกออกเดินทาง</strong> ให้อัตโนมัติ';
-            hint.style.borderColor = '#0284c7';
-            hint.style.background = '#f0f9ff';
-            hint.style.color = '#0369a1';
-            if (!urlType) selectStatus('departure');
           } else {
-            hint.innerHTML = 'ℹ️ <strong>สถานะรถปัจจุบัน:</strong> พร้อมออกเดินทาง — ระบบเลือก <strong>บันทึกออกเดินทาง</strong> ให้อัตโนมัติ';
+            // ไม่มีบันทึกออกที่ตรงคิวปัจจุบัน (หรือค้างข้ามวัน/คิวใหม่) → ตั้งเป็น "ออกเดินทาง"
+            if (badge) { badge.textContent = '🚗 ออกเดินทาง'; badge.style.color = '#0369a1'; }
             if (!urlType) selectStatus('departure');
           }
-          hint.style.display = 'block';
           if (latestStatus.mileage) {
             lastMileage = latestStatus.mileage;
             document.getElementById('lastMileage').textContent = lastMileage.toLocaleString() + ' กม.';
@@ -690,19 +745,19 @@
     }
 
     function applyMode() {
+      var mInd = document.getElementById('modeIndicator');
+      if (mInd) mInd.style.display = 'none';
+      document.getElementById('guestWarning').style.display = 'none';
+      var homeBtn = document.getElementById('successHomeBtn');
       if (currentMode === 'logged_in') {
         document.getElementById('driverLoginSection').style.display = '';
         document.getElementById('driverGuestSection').style.display = 'none';
-        document.getElementById('driverLoginName').textContent = loggedInDriverName || '(ไม่ระบุชื่อ)';
-        document.getElementById('modeIndicator').innerHTML = '🔐 <strong>โหมดล็อกอิน</strong> — บันทึกในชื่อบัญชีของคุณ';
-        document.getElementById('modeIndicator').className = 'alert alert-info';
-        document.getElementById('guestWarning').style.display = 'none';
+        document.getElementById('driverLoginName').textContent = loggedInDriverName || '-';
+        if (homeBtn) homeBtn.style.display = 'flex';
       } else {
         document.getElementById('driverLoginSection').style.display = 'none';
         document.getElementById('driverGuestSection').style.display = '';
-        document.getElementById('modeIndicator').innerHTML = '👤 <strong>โหมดแขก</strong> — กรอกข้อมูลเองทั้งหมด';
-        document.getElementById('modeIndicator').className = 'alert alert-warning';
-        document.getElementById('guestWarning').style.display = 'block';
+        if (homeBtn) homeBtn.style.display = 'none';
       }
     }
 
@@ -716,6 +771,7 @@
       var depBtn = document.getElementById('statusDeparture');
       var retBtn = document.getElementById('statusReturn');
       var depGroup = document.getElementById('departureDetailsGroup');
+      var purpGroup = document.getElementById('departurePurposeGroup');
       var reqEl = document.getElementById('requester_name');
       var destEl = document.getElementById('destination');
       var purpEl = document.getElementById('purpose');
@@ -727,20 +783,31 @@
 
       if (status === 'departure') {
         depBtn.classList.add('selected');
-        helpText.textContent = '✈️ บันทึกการออกเดินทาง';
+        helpText.textContent = 'บันทึกการออกเดินทาง';
         helpText.style.color = 'var(--color-primary)';
         if (depGroup) depGroup.style.display = '';
+        if (purpGroup) purpGroup.style.display = '';
         if (reqEl) reqEl.required = true;
         if (destEl) destEl.required = true;
         if (purpEl) purpEl.required = true;
       } else if (status === 'return') {
         retBtn.classList.add('selected');
-        helpText.textContent = '🏠 บันทึกการกลับจากเดินทาง (ไม่ต้องกรอกจุดหมายซ้ำ)';
+        helpText.textContent = 'บันทึกกลับถึงโรงเรียน';
         helpText.style.color = 'var(--color-secondary-dark)';
-        if (depGroup) depGroup.style.display = 'none';
-        if (reqEl) reqEl.required = false;
-        if (destEl) destEl.required = false;
-        if (purpEl) purpEl.required = false;
+        // อำนวยความสะดวกซ่อนรายละเอียดเฉพาะกรณีที่มีการบันทึกก่อนออกเดินทางไว้แล้วเท่านั้น
+        // หากลืมบันทึกก่อนออกเดินทาง ต้องกรอกรายละเอียดด้วยตนเอง (ไม่เอื้ออำนวย)
+        var canSkipDetails = !!window._hasValidOpenDeparture;
+        if (depGroup) depGroup.style.display = canSkipDetails ? 'none' : '';
+        if (purpGroup) purpGroup.style.display = canSkipDetails ? 'none' : '';
+        if (reqEl) reqEl.required = !canSkipDetails;
+        if (destEl) destEl.required = !canSkipDetails;
+        if (purpEl) purpEl.required = !canSkipDetails;
+        if (!canSkipDetails && window._prefilledFromQueue) {
+          if (reqEl) { reqEl.value = ''; reqEl.readOnly = false; reqEl.style.background = ''; reqEl.dataset.staffPicked = '0'; }
+          if (destEl) destEl.value = '';
+          var qBadge = document.getElementById('requesterFromQueue');
+          if (qBadge) qBadge.style.display = 'none';
+        }
       }
     }
 
@@ -851,12 +918,16 @@
 
         // Pre-fill destination if empty
         var destEl = document.getElementById('destination');
-        if (destEl && !destEl.value && destination) destEl.value = destination;
+        if (destEl && !destEl.value && destination) { destEl.value = destination; window._prefilledFromQueue = true; }
 
-        // Pre-fill requester_name if empty
+        // Pre-fill requester_name if empty and lock readonly so driver cannot misspell
         var reqEl = document.getElementById('requester_name');
         if (reqEl && !reqEl.value && requester) {
           reqEl.value = requester;
+          reqEl.readOnly = true;
+          reqEl.style.background = '#f0fdf4';
+          reqEl.dataset.staffPicked = '1';
+          window._prefilledFromQueue = true;
           var qBadge = document.getElementById('requesterFromQueue');
           if (qBadge) qBadge.style.display = 'block';
         }
@@ -901,10 +972,12 @@
       document.getElementById('odometerPhotoSection').classList.remove('error');
       document.getElementById('odometerCameraBtn').textContent = '🔄 เปลี่ยนภาพ';
 
-      // Run OCR
+      // Run AI verification: check if photo is a real odometer, and silently capture OCR reading for admin audit
+      window._silentOcrMileage = null;
+      window._silentOcrConfidence = null;
       status.style.background = '#fff9c4';
       status.style.color = '#7b5e00';
-      status.textContent = '🔍 กำลังอ่านเลขไมล์...';
+      status.textContent = '🔍 กำลังตรวจสอบภาพหน้าปัดไมล์...';
 
       try {
         var b64data = await fileToBase64(file);
@@ -915,27 +988,25 @@
         });
         if (!resp.ok) throw new Error('OCR failed');
         var result = await resp.json();
-        var mileage = result && result.data ? result.data.mileage : null;
-        var confidence = result && result.data ? result.data.confidence : 'low';
-
-        if (mileage && confidence !== 'unreadable') {
-          document.getElementById('mileage').value = mileage;
-          var bgColor = confidence === 'high' ? '#e8f5e9' : confidence === 'medium' ? '#fff9c4' : '#fff3e0';
-          var textColor = confidence === 'high' ? '#1b5e20' : confidence === 'medium' ? '#7b5e00' : '#e65100';
-          var icon = confidence === 'high' ? '✅' : confidence === 'medium' ? '⚠️' : '🔶';
-          var confThai = confidence === 'high' ? 'ชัดเจนมาก' : confidence === 'medium' ? 'ปานกลาง' : 'ต่ำ';
-          status.style.background = bgColor;
-          status.style.color = textColor;
-          status.textContent = icon + ' อ่านได้: ' + Number(mileage).toLocaleString() + ' กม. (ความแม่นยำ: ' + confThai + ') — ตรวจสอบก่อนบันทึก';
-        } else {
-          status.style.background = '#ffebee';
-          status.style.color = '#c62828';
-          status.textContent = '❌ อ่านเลขไมล์ไม่ได้ กรุณากรอกเองด้านล่าง';
+        var data = (result && result.data) ? result.data : {};
+        if (data.is_odometer === false) {
+          odometerFile = null;
+          document.getElementById('odometerFile').value = '';
+          status.style.background = '#fef2f2';
+          status.style.color = '#b91c1c';
+          status.textContent = '❌ ไม่พบหน้าปัดเลขไมล์ในภาพ กรุณาถ่ายภาพหน้าปัดไมล์รถให้ชัดเจน';
+          document.getElementById('odometerError').textContent = 'กรุณาถ่ายภาพหน้าปัดไมล์รถจริงเท่านั้น';
+          return;
         }
+        window._silentOcrMileage = data.mileage || null;
+        window._silentOcrConfidence = data.confidence || null;
+        status.style.background = '#f0fdf4';
+        status.style.color = '#166534';
+        status.textContent = '✅ ตรวจสอบภาพหน้าปัดไมล์เรียบร้อย กรุณากรอกตัวเลขไมล์ด้านล่าง';
       } catch {
-        status.style.background = '#ffebee';
-        status.style.color = '#c62828';
-        status.textContent = '❌ OCR ล้มเหลว กรุณากรอกเลขไมล์เอง';
+        status.style.background = '#f0fdf4';
+        status.style.color = '#166534';
+        status.textContent = '✅ แนบภาพหน้าปัดไมล์เรียบร้อย กรุณากรอกตัวเลขไมล์ด้านล่าง';
       }
     }
 
@@ -964,7 +1035,8 @@
       var driverId = null;
       var driverNameManual = '';
       if (currentMode === 'logged_in') {
-        driverId = loggedInDriverId;
+        driverId = loggedInDriverId || '';
+        if (!driverId && loggedInDriverName) driverNameManual = loggedInDriverName;
       } else {
         driverNameManual = (document.getElementById('driver_name_manual').value || '').trim();
         if (!driverNameManual) {
@@ -983,11 +1055,20 @@
         return;
       }
 
+      var mileageInt = parseInt(mileageRaw, 10);
+      if (lastMileage > 0 && mileageInt - lastMileage > 2000) {
+        if (!confirm('เลขไมล์ที่กรอก (' + mileageInt.toLocaleString('th-TH') + ' กม.) สูงกว่าไมล์ล่าสุด (' + lastMileage.toLocaleString('th-TH') + ' กม.) เกิน 2,000 กม. ต้องการยืนยันตัวเลขนี้หรือไม่?')) {
+          return;
+        }
+      }
+
       var recordData = {
         car_id: carId,
         record_type: recordType,
         datetime: datetime,
-        mileage: parseInt(mileageRaw),
+        mileage: mileageInt,
+        ocr_mileage: window._silentOcrMileage || undefined,
+        ocr_confidence: window._silentOcrConfidence || undefined,
         requester_name: (document.getElementById('requester_name').value || '').trim() || undefined,
         destination: (document.getElementById('destination').value || '').trim() || undefined,
         passengers: (document.getElementById('passengers') && document.getElementById('passengers').value || '').trim() || undefined,
@@ -1032,29 +1113,24 @@
         }
 
         var result;
-        if (currentMode === 'logged_in') {
-          recordData.record_source = 'qr_logged_in';
-          result = await apiCall('createUsage', recordData);
-        } else {
-          recordData.record_source = 'qr_manual';
-          result = await API.post('/api/usage/record', recordData);
-        }
+        recordData.record_source = (currentMode === 'logged_in') ? 'qr_logged_in' : 'qr_manual';
+        result = await API.post('/api/usage/record', recordData);
 
         if (result && result.success) {
           document.getElementById('usageForm').style.display = 'none';
           document.getElementById('successMessage').classList.add('show');
           lastMileage = parseInt(mileageRaw) || lastMileage;
         } else {
-          alertContainer.innerHTML = '<div class="alert alert-error">' + ((result && result.message) || 'เกิดข้อผิดพลาด') + '</div>';
+          alertContainer.innerHTML = '<div class="alert alert-error">' + ((result && (result.error || result.message)) || 'เกิดข้อผิดพลาด') + '</div>';
           submitLock = false;
           submitBtn.disabled = false;
-          submitBtn.textContent = '💾 บันทึก';
+          submitBtn.textContent = '💾 บันทึกข้อมูล';
         }
       } catch (err) {
         alertContainer.innerHTML = '<div class="alert alert-error">' + (err.message || 'เกิดข้อผิดพลาด') + '</div>';
         submitLock = false;
         submitBtn.disabled = false;
-        submitBtn.textContent = '💾 บันทึก';
+        submitBtn.textContent = '💾 บันทึกข้อมูล';
       }
     }
 
@@ -1083,8 +1159,9 @@
       document.getElementById('odometerPreview').src = '';
       document.getElementById('odometerOcrStatus').textContent = '';
       document.getElementById('odometerError').textContent = '';
-      document.getElementById('odometerCameraBtn').textContent = '📷 เปิดกล้องถ่ายภาพ';
+      document.getElementById('odometerCameraBtn').textContent = '📷 ถ่ายภาพหน้าปัดไมล์ (AI อ่านเลขอัตโนมัติ) *';
       document.getElementById('requesterFromQueue').style.display = 'none';
+      loadLatestStatus();
     }
 
     window.addEventListener('DOMContentLoaded', async function () {
@@ -1120,12 +1197,17 @@
         return;
       }
 
-      await Promise.all([loadCarInfo(), loadLatestStatus(), loadStaffNames(), loadQueuePrefill()]);
+      await Promise.all([loadCarInfo(), loadStaffNames(), loadQueuePrefill()]);
+      await loadLatestStatus();
       applyMode();
+      var reqInputEl = document.getElementById('requester_name');
+      if (reqInputEl && typeof window.attachPpkStaffPicker === 'function') {
+        window.attachPpkStaffPicker(reqInputEl, { allowExternal: true });
+      }
     });
   </script>
 
-  <div
+  <div class="footer"
     style="background: var(--color-bg-light); padding: 15px; text-align: center; color: var(--color-text-muted); font-size: 0.85em; margin-top: 15px; border-radius: 0 0 16px 16px; line-height: 1.5;">
     <p>ออกแบบและพัฒนาโดย ครูพงศธร โพธิแก้ว งานยานพาหนะ กลุ่มงานบริหารบุคคล โรงเรียนพะเยาพิทยาคม 2569</p>
   </div>

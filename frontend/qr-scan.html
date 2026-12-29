@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="th">
 <head>
   <meta charset="UTF-8">
@@ -38,9 +38,10 @@
     body.scan-focused-mode .scan-container{margin-top:10px;flex:1 1 0;min-height:0;display:flex;flex-direction:column;justify-content:space-between;margin-bottom:8px;}
     body.scan-focused-mode .scan-body{flex:1 1 0;min-height:0;display:flex;flex-direction:column;justify-content:center;padding:14px;}
     body.scan-focused-mode .scan-footer{display:none !important;}
+    body.scan-focused-mode .manual-section{display:none !important;}
     body.scan-focused-mode .type-grid{display:none !important;}
-    .focused-go-btn{display:none;width:100%;min-height:50px;padding:12px 14px;border:none;border-radius:12px;background:#059669;color:#fff;font-family:inherit;font-size:.98rem;font-weight:700;cursor:pointer;margin-top:4px;}
-    body.scan-focused-mode .focused-go-btn{display:block;}
+    .scan-qr-hint{display:none;background:#f0f9ff;border:1px solid #bae6fd;color:#0369a1;border-radius:12px;padding:12px;text-align:center;font-size:.86rem;font-weight:600;margin-top:8px;line-height:1.45;}
+    body.scan-focused-mode .scan-qr-hint{display:block;}
   </style>
 
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -61,8 +62,9 @@
     </div>
     <div class="scan-body">
       <div id="reader"></div>
-      <button id="startBtn" onclick="startScan()">เปิดกล้องสแกน</button>
+      <button id="startBtn" onclick="startScan()">📷 เปิดกล้องสแกน QR Code</button>
       <div id="resultBox"></div>
+      <div class="scan-qr-hint">📌 ส่องกล้องไปที่ QR Code ประจำรถ<br>ระบบจะตรวจสอบทะเบียนรถและสถานะเข้า-ออกให้อัตโนมัติ</div>
 
       <div class="manual-section">
         <h3 id="manualHeading">หรือเลือกรถและระบบด้วยตนเอง</h3>
@@ -110,20 +112,16 @@
         if(_scanMode === 'departure'){
           if(topT) topT.textContent = 'สแกนออกเดินทาง';
           if(hT) hT.textContent = 'สแกนก่อนออกเดินทาง';
-          if(hD) hD.textContent = 'สแกน QR Code ประจำรถ หรือเลือกทะเบียนรถด้านล่าง';
-          if(goB){ goB.textContent = 'ดำเนินการบันทึกออกเดินทาง ›'; goB.style.background = '#0284c7'; }
+          if(hD) hD.textContent = 'สแกน QR Code ประจำรถ ระบบจะระบุคันรถให้อัตโนมัติ';
         }else if(_scanMode === 'return'){
           if(topT) topT.textContent = 'สแกนกลับถึงโรงเรียน';
           if(hT) hT.textContent = 'สแกนเมื่อกลับถึงโรงเรียน';
-          if(hD) hD.textContent = 'สแกน QR Code ประจำรถ หรือเลือกทะเบียนรถด้านล่าง';
-          if(goB){ goB.textContent = 'ดำเนินการบันทึกกลับถึงโรงเรียน ›'; goB.style.background = '#16a34a'; }
+          if(hD) hD.textContent = 'สแกน QR Code ประจำรถ ระบบจะระบุคันรถให้อัตโนมัติ';
         }else{
           if(topT) topT.textContent = 'สแกนเข้า-ออก';
           if(hT) hT.textContent = 'สแกนเข้า-ออกยานพาหนะ';
-          if(hD) hD.textContent = 'ระบบจะตรวจสอบสถานะออกเดินทางหรือกลับถึงโรงเรียนให้อัตโนมัติ';
-          if(goB){ goB.textContent = 'ดำเนินการบันทึกเข้า-ออก ›'; goB.style.background = '#0284c7'; }
+          if(hD) hD.textContent = 'สแกน QR Code ประจำรถ ระบบจะระบุคันรถและสถานะเข้า-ออกให้อัตโนมัติ';
         }
-        if(mH) mH.textContent = 'หรือเลือกทะเบียนรถด้วยตนเอง';
       }
     })();
 
@@ -181,6 +179,12 @@
 
       // Try plain car_id
       if(decoded&&decoded.length>5&&decoded.length<100){
+        if(document.body.classList.contains('scan-focused-mode')){
+          var modeQ3 = (_scanMode==='departure'||_scanMode==='return') ? '&type='+_scanMode : '';
+          showResult('ตรวจพบ QR ประจำรถ → กำลังเปิดหน้าบันทึก...','success');
+          setTimeout(function(){window.location.href='qr-usage-record.html?car='+encodeURIComponent(decoded)+modeQ3},600);
+          return;
+        }
         showResult('พบ QR: '+decoded+' — เลือกระบบที่ต้องการ','success');
         document.querySelectorAll('.type-btn').forEach(function(btn){
           btn.onclick=function(){goManual(btn.textContent.includes('ใช้รถ')?'usage':btn.textContent.includes('ตรวจ')?'check':btn.textContent.includes('น้ำมัน')?'fuel':'survey',decoded)};

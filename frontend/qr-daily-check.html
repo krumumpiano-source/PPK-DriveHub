@@ -1248,10 +1248,12 @@
     }
 
     function detectMode() {
-      var token = API.getToken();
-      if (!token) { currentMode = 'guest'; return; }
-      var user = API.getUser();
-      if (user && user.full_name) {
+      var token = (typeof API !== 'undefined' && API.getToken) ? API.getToken() : (localStorage.getItem('ppk_token') || sessionStorage.getItem('ppk_token'));
+      var user = (typeof API !== 'undefined' && API.getUser) ? API.getUser() : null;
+      if (!user) {
+        try { user = JSON.parse(localStorage.getItem('ppk_user') || sessionStorage.getItem('ppk_user') || 'null'); } catch (e) {}
+      }
+      if (token && user) {
         currentMode = 'logged_in';
         loggedInUser = user;
       } else {
@@ -1260,18 +1262,18 @@
     }
 
     function applyMode() {
-      if (currentMode === 'logged_in') {
+      if (currentMode === 'logged_in' && loggedInUser) {
+        var displayName = loggedInUser.display_name || loggedInUser.full_name || loggedInUser.name || loggedInUser.username || '-';
         document.getElementById('inspectorLoginSection').style.display = '';
         document.getElementById('inspectorGuestSection').style.display = 'none';
-        document.getElementById('inspectorLoginName').textContent = loggedInUser.full_name || '(ไม่ระบุชื่อ)';
-        document.getElementById('modeIndicator').innerHTML = '🔐 <strong>โหมดล็อกอิน</strong> — บันทึกในชื่อบัญชีของคุณ';
-        document.getElementById('modeIndicator').className = 'alert alert-info';
-        document.getElementById('modeIndicator').style.display = '';
+        document.getElementById('inspectorLoginName').textContent = displayName;
+        var mInd = document.getElementById('modeIndicator');
+        if (mInd) mInd.style.display = 'none';
         document.getElementById('guestWarning').style.display = 'none';
       } else {
         document.getElementById('inspectorLoginSection').style.display = 'none';
         document.getElementById('inspectorGuestSection').style.display = '';
-        document.getElementById('modeIndicator').innerHTML = '👤 <strong>โหมดแขก</strong> — กรอกข้อมูลเองทั้งหมด';
+        document.getElementById('modeIndicator').innerHTML = '👤 <strong>โหมดผู้เยี่ยมชม</strong> — กรุณากรอกชื่อผู้ตรวจ';
         document.getElementById('modeIndicator').className = 'alert alert-warning';
         document.getElementById('modeIndicator').style.display = '';
         document.getElementById('guestWarning').style.display = 'block';
@@ -1548,7 +1550,7 @@
 
       var formData = {
         car_id: carId,
-        inspector_name: currentMode === 'logged_in' && loggedInUser ? (loggedInUser.full_name || '') : (document.getElementById('inspectorNameGuest').value || '').trim(),
+        inspector_name: currentMode === 'logged_in' && loggedInUser ? (loggedInUser.display_name || loggedInUser.full_name || loggedInUser.name || loggedInUser.username || '') : (document.getElementById('inspectorNameGuest').value || '').trim(),
         date: document.getElementById('checkDate').value,
         time: document.getElementById('checkTime').value,
         overall_status: document.getElementById('overallStatus').value,

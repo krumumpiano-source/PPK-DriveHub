@@ -869,15 +869,15 @@
               overflow: hidden !important;
               padding: 0 !important;
             }
-            body.driver-mode .mobile-bottom-nav.mbn-driver-4 {
-              grid-template-columns: repeat(4, 1fr) !important;
+            body.driver-mode .mobile-bottom-nav.mbn-driver-5 {
+              grid-template-columns: repeat(5, 1fr) !important;
               height: calc(58px + env(safe-area-inset-bottom, 0px)) !important;
               background: #ffffff !important;
               border-top: 1px solid #e2e8f0 !important;
               box-shadow: 0 -2px 10px rgba(15,23,42,.06) !important;
             }
-            body.driver-mode .mobile-bottom-nav.mbn-driver-4 .mbn-label {
-              font-size: 0.74rem !important;
+            body.driver-mode .mobile-bottom-nav.mbn-driver-5 .mbn-label {
+              font-size: 0.68rem !important;
               font-weight: 700 !important;
               white-space: nowrap !important;
             }
@@ -1073,11 +1073,12 @@
           </style>
 
           <div id="driverDashboard" class="drv-wrap" style="display:none">
-            <!-- Desktop-only 4 Tabs matching Mobile Bottom Nav -->
-            <div class="drv-desktop-tabs" id="drvDesktopTabs" style="grid-template-columns:repeat(4,1fr);">
+            <!-- Desktop-only 5 Tabs matching Mobile Bottom Nav -->
+            <div class="drv-desktop-tabs" id="drvDesktopTabs" style="grid-template-columns:repeat(5,1fr);">
               <button type="button" class="drv-dtab active" data-dtab="today" onclick="switchDriverTab('today')">🏠 งานวันนี้</button>
               <button type="button" class="drv-dtab" data-dtab="upcoming" onclick="switchDriverTab('upcoming')">📅 คิวอนาคต</button>
               <a class="drv-dtab" href="qr-scan.html?mode=auto" style="text-decoration:none;">📷 สแกนเข้า-ออก</a>
+              <a class="drv-dtab" href="qr-daily-check.html" style="text-decoration:none;">✅ ตรวจสภาพ</a>
               <a class="drv-dtab" href="qr-fuel-record.html" style="text-decoration:none;">⛽ เติมน้ำมัน</a>
             </div>
 
@@ -1697,17 +1698,61 @@
             if(document.getElementById('drvSubBtnUpcoming')) document.getElementById('drvSubBtnUpcoming').textContent = 'คิวอนาคต (' + upList.length + ')';
             if(document.getElementById('drvSubBtnPast')) document.getElementById('drvSubBtnPast').textContent = 'ประวัติงาน (' + pastList.length + ')';
 
-            // Stats (2x2 full-fit + 2 recent items)
+            // Stats (2x2 full-fit + missed return stats + 2 recent items)
             var thisMonthPrefix = today.substring(0, 7);
             var monthTrips = allQ.filter(function(q){ return String(q.date||'').indexOf(thisMonthPrefix) === 0; }).length;
             var completedTrips = allQ.filter(function(q){ return q.status === 'completed'; }).length;
             var totalKm = allQ.reduce(function(acc, q){ return acc + (parseFloat(q.estimated_km) || 0); }, 0);
-            var confirmedCount = allQ.filter(function(q){ return !!q.driver_confirmed_at; }).length;
+            var missedRetCount = 0, missedDepCount = 0, missedTotal = 0;
+            window._drvMissedRecords = [];
+            try {
+              var mrRes = await API.get('/api/usage/missed-returns');
+              if (mrRes && mrRes.success && mrRes.data) {
+                missedTotal = Number(mrRes.data.total || 0);
+                missedRetCount = Number(mrRes.data.missed_return_total || 0);
+                missedDepCount = Number(mrRes.data.missed_departure_total || 0);
+                window._drvMissedRecords = Array.isArray(mrRes.data.records) ? mrRes.data.records : [];
+              }
+            } catch (e) {}
+            window.openDriverMissedModal = function () {
+              var recs = window._drvMissedRecords || [];
+              var m = document.getElementById('drvMissedModal');
+              if (!m) {
+                m = document.createElement('div');
+                m.id = 'drvMissedModal';
+                m.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:9999;align-items:flex-end;justify-content:center;padding:10px;';
+                m.onclick = function (ev) { if (ev.target === m) m.style.display = 'none'; };
+                document.body.appendChild(m);
+              }
+              var listHtml = recs.length
+                ? recs.map(function (r) {
+                    var isDep = r.missed_type === 'missed_departure';
+                    var dt = (typeof formatDateTimeThai === 'function' && r.departure_datetime) ? formatDateTimeThai(r.departure_datetime) : (r.departure_datetime || '-');
+                    return '<div style="padding:9px 10px;border:1px solid #fecaca;background:#fef2f2;border-radius:11px;margin-bottom:7px;font-size:0.84rem;">' +
+                      '<div style="display:flex;justify-content:space-between;gap:6px;margin-bottom:2px;">' +
+                        '<strong style="color:#b91c1c;">' + (isDep ? '🔴 ไม่บันทึกก่อนออกเดินทาง' : '🟠 ไม่บันทึกกลับมาจากเดินทาง') + '</strong>' +
+                        '<span style="color:#64748b;font-size:0.76rem;">' + (r.license_plate || '-') + '</span>' +
+                      '</div>' +
+                      '<div style="color:#1e293b;">📅 ' + dt + '</div>' +
+                      (r.destination ? '<div style="color:#475569;">📍 ' + r.destination + '</div>' : '') +
+                    '</div>';
+                  }).join('')
+                : '<div style="text-align:center;color:#15803d;padding:20px;font-weight:700;">✅ ไม่มีรายการลืมบันทึกข้อมูล</div>';
+              m.innerHTML =
+                '<div style="background:#fff;border-radius:18px;max-width:460px;width:100%;max-height:78vh;overflow-y:auto;padding:16px;box-shadow:0 16px 40px rgba(0,0,0,.25);">' +
+                  '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
+                    '<strong style="font-size:0.96rem;color:#b91c1c;">📊 รายละเอียดสถิติการลืมบันทึก (' + recs.length + ' ครั้ง)</strong>' +
+                    '<button type="button" onclick="document.getElementById(\'drvMissedModal\').style.display=\'none\'" style="border:none;background:#f1f5f9;border-radius:999px;width:34px;height:34px;font-size:1.1rem;cursor:pointer;">✕</button>' +
+                  '</div>' +
+                  listHtml +
+                '</div>';
+              m.style.display = 'flex';
+            };
             document.getElementById('driverKpi').innerHTML =
               '<div class="drv-stat-tile"><div class="drv-stat-num">' + monthTrips + '</div><div class="drv-stat-lbl">ภารกิจเดือนนี้</div></div>' +
               '<div class="drv-stat-tile"><div class="drv-stat-num">' + completedTrips + '</div><div class="drv-stat-lbl">เสร็จสิ้นแล้ว</div></div>' +
               '<div class="drv-stat-tile"><div class="drv-stat-num">' + Math.round(totalKm).toLocaleString('th-TH') + '</div><div class="drv-stat-lbl">ระยะทางรวม (กม.)</div></div>' +
-              '<div class="drv-stat-tile"><div class="drv-stat-num">' + confirmedCount + '</div><div class="drv-stat-lbl">ยืนยันรับงานแล้ว</div></div>';
+              '<div class="drv-stat-tile" onclick="openDriverMissedModal()" style="cursor:pointer;' + (missedTotal > 0 ? 'background:#fef2f2;border-color:#fca5a5;' : '') + '"><div class="drv-stat-num" style="color:' + (missedTotal > 0 ? '#dc2626' : '#15803d') + ';">' + missedTotal + '</div><div class="drv-stat-lbl">ลืมบันทึก (ออก ' + missedDepCount + ' · กลับ ' + missedRetCount + ')' + (missedTotal > 0 ? '<br><span style="color:#0369a1;font-size:0.7rem;">แตะดูรายละเอียด ›</span>' : '') + '</div></div>';
 
             var recentDone = pastList.slice(0, 2);
             document.getElementById('drvRecentCompleted').innerHTML = recentDone.length

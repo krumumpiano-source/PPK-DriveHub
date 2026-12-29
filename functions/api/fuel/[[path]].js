@@ -2,7 +2,7 @@
 import {
   dbAll, dbFirst, dbRun, generateUUID, now, success, error,
   parseBody, requirePermission, checkPermission, uploadToR2, writeAuditLog,
-  notifyAllAdmins
+  notifyAllAdmins, createNotification
 } from '../../_helpers.js';
 
 export async function onRequest(context) {
@@ -197,6 +197,23 @@ export async function onRequest(context) {
 
     if (anomalyFlag) {
       await dbRun(env.DB, `UPDATE fuel_log SET anomaly_flag = 1 WHERE id = ?`, [id]);
+      // แจ้งเตือนทันทีไปยัง หัวหน้างาน/รองหัวหน้างาน/แอดมิน/รอง ผอ./ผอ. (ห้ามแจ้งเตือนไปยังพนักงานขับรถ)
+      try {
+        const carAnom = await dbFirst(env.DB, 'SELECT license_plate FROM cars WHERE id = ?', [body.car_id]);
+        const plateAnom = (carAnom && carAnom.license_plate) || body.car_id;
+        const drvAnom = body.driver_id ? await dbFirst(env.DB, 'SELECT name FROM drivers WHERE id = ?', [body.driver_id]) : null;
+        const drvNameAnom = (drvAnom && drvAnom.name) || body.driver_name_manual || 'ไม่ระบุ';
+        const reviewersF = await dbAll(env.DB,
+          `SELECT id FROM users WHERE role IN ('admin','super_admin','vehicle','deputy_vehicle','executive','manager') AND status = 'active'`,
+          []
+        );
+        for (const rev of reviewersF) {
+          await createNotification(env.DB, rev.id, 'fuel_anomaly',
+            '🚨 แจ้งเตือนอัตราสิ้นเปลืองผิดปกติ',
+            `รถทะเบียน ${plateAnom} โดย ${drvNameAnom} (${dateStr}): ${anomalyReason || 'พบความผิดปกติในการเติมน้ำมัน'}`
+          );
+        }
+      } catch {}
     }
 
     // Update car mileage

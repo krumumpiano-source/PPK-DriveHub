@@ -262,9 +262,9 @@
     // ── แทรกบันทึก "ใช้รถโดยไม่บันทึกข้อมูล" ระหว่างคิวที่ไมล์ไม่ต่อเนื่อง ─
     // จัดกลุ่มตามทะเบียน เรียงเวลา ถ้าพบว่าไมล์ออกของคิวถัดไป > ไมล์กลับของคิวก่อน
     // เกิน GAP_THRESHOLD กม. → แทรก record สังเคราะห์ระหว่างกลาง
-    function preprocessTripsWithGaps(records) {
+    function preprocessTripsWithGaps(records, gapThreshold) {
       if (!records || !records.length) return records || [];
-      var GAP_THRESHOLD = 5;
+      var GAP_THRESHOLD = (typeof gapThreshold === 'number' && gapThreshold > 0) ? gapThreshold : 2;
       var byCar = {}, keys = [];
       records.forEach(function(rec){
         var cid = rec.license_plate || rec.car_id || '_';
@@ -771,6 +771,8 @@
       var driverId=document.getElementById('filterDriver').value;
       var params=buildQuery({date_from:range.date_from,date_to:range.date_to,car_id:carId||undefined,driver_id:driverId||undefined});
       var r=await API.get('/api/reports/trips'+params);
+      var auditRes=await API.get('/api/usage/audit-alerts'+params).catch(function(){ return null; });
+      var auditData=(auditRes&&auditRes.success&&auditRes.data)?auditRes.data:{ threshold_km:2, summary:{total_gaps:0,total_gap_km:0,total_mismatches:0}, unrecorded_gaps:[], mileage_mismatches:[] };
       var payload=(r&&r.data)?r.data:(r||{});
       var records=payload.records||[];
       records = preprocessTripsWithGaps(records);
@@ -834,11 +836,13 @@
         return Object.assign({},rec,{_anomalies:issues});
       });
       var anomalyCount=processed.filter(function(r){return r._anomalies&&r._anomalies.length;}).length;
+      var unauthCount=processed.filter(function(r){return Number(r.is_unauthorized)===1;}).length;
 
       var rl=getRangeLabel();
       var h='<div class="stats-grid">';
       h+=statCard('🚗 จำนวนเที่ยว',fmtNum(summary.total||0),'เที่ยว','เสร็จ '+fmtNum(summary.completed||0)+' | ยกเลิก '+fmtNum(summary.cancelled||0));
       h+=statCard('🛣️ ระยะทางรวม',fmtNum(totalKm),'กม.','จาก '+fmtNum(kmCnt)+' เที่ยวที่มีข้อมูล','success');
+      h+=statCard('🚨 ใช้รถโดยไม่ขออนุญาต',fmtNum(unauthCount),'รายการ','ไม่พบคิวที่ผ่านการขอใช้รถและอนุมัติ',unauthCount>0?'danger':'');
       h+=statCard('⚠️ ไม่มีบันทึกเลย',fmtNum(noRec),'เที่ยว','ขาดทั้งออกและกลับ',noRec>0?'warn':'');
       h+=statCard('🔔 บันทึกไม่ครบ',fmtNum(incomp),'เที่ยว','ขาดออกหรือกลับ',incomp>0?'warn':'');
       h+=statCard('🔍 เลขไมล์น่าสงสัย',fmtNum(anomalyCount),'รายการ','ตรวจสอบได้ด้านล่าง',anomalyCount>0?'warn':'');
@@ -847,7 +851,8 @@
 
       var wds=['อา','จ','อ','พ','พฤ','ศ','ส'];
       h+='<div class="report-section"><div class="section-header"><span class="section-title">📋 รายการใช้รถ'+(rl?' ('+rl+')':'')+'</span>'
-        +(anomalyCount>0?'<button onclick="this.dataset.f=this.dataset.f===\'1\'?\'0\':\'1\';document.querySelectorAll(\'tr.row-ok\').forEach(function(t){t.style.display=this.dataset.f===\'1\'?\'none\':\'\';}.bind(this));this.textContent=this.dataset.f===\'1\'?\'แสดงทั้งหมด\':\'🔍 แสดงเฉพาะน่าสงสัย ('+anomalyCount+')\'" data-f="0" style="margin-left:auto;padding:4px 12px;font-size:.8rem;border-radius:6px;border:1px solid #d97706;color:#d97706;background:#fffbeb;cursor:pointer">🔍 แสดงเฉพาะน่าสงสัย ('+anomalyCount+')</button>':'')
+        +(unauthCount>0?'<button onclick="var on=this.dataset.f!==\'1\';this.dataset.f=on?\'1\':\'0\';document.querySelectorAll(\'tbody tr\').forEach(function(t){t.style.display=(on&&!t.classList.contains(\'row-unauth\'))?\'none\':\'\';});this.textContent=on?\'แสดงทั้งหมด\':\'🚨 เฉพาะไม่ขออนุญาต ('+unauthCount+')\'" data-f="0" style="margin-left:auto;padding:4px 12px;font-size:.8rem;border-radius:6px;border:1px solid #dc2626;color:#dc2626;background:#fef2f2;font-weight:700;cursor:pointer">🚨 เฉพาะไม่ขออนุญาต ('+unauthCount+')</button>':'')
+        +(anomalyCount>0?'<button onclick="this.dataset.f=this.dataset.f===\'1\'?\'0\':\'1\';document.querySelectorAll(\'tr.row-ok\').forEach(function(t){t.style.display=this.dataset.f===\'1\'?\'none\':\'\';}.bind(this));this.textContent=this.dataset.f===\'1\'?\'แสดงทั้งหมด\':\'🔍 แสดงเฉพาะน่าสงสัย ('+anomalyCount+')\'" data-f="0" style="'+(unauthCount>0?'margin-left:6px;':'margin-left:auto;')+'padding:4px 12px;font-size:.8rem;border-radius:6px;border:1px solid #d97706;color:#d97706;background:#fffbeb;cursor:pointer">🔍 แสดงเฉพาะน่าสงสัย ('+anomalyCount+')</button>':'')
         +'<span style="font-size:.8rem;color:var(--color-text-muted)">'+fmtNum(processed.length)+' รายการ</span></div>';
       h+='<div class="section-body"><table class="report-table"><thead><tr><th>วันที่</th><th>เวลา</th><th>ทะเบียน</th><th>ผู้ขอ</th><th>จุดหมาย/ภารกิจ</th><th>คนขับ</th><th>บันทึกออก</th><th>บันทึกกลับ</th><th>ระยะทาง (จริง)</th><th>คาดการณ์ (กม.)</th><th>สถานะ</th></tr></thead><tbody>';
       processed.forEach(function(rec) {
@@ -857,7 +862,8 @@
         var noR=!rec.actual_departure&&!rec.actual_return;
         var inc=!noR&&(!rec.actual_departure||!rec.actual_return);
         var hasAnomaly=rec._anomalies&&rec._anomalies.length>0;
-        var rc=hasAnomaly?'row-anomaly':(noR?'row-no-record':(inc?'row-incomplete':'row-ok'));
+        var isUnauth=Number(rec.is_unauthorized)===1;
+        var rc=(isUnauth?'row-unauth ':'')+(hasAnomaly?'row-anomaly':(noR?'row-no-record':(inc?'row-incomplete':'row-ok')));
         var dep=rec.actual_departure?fmtDateTimeTH(rec.actual_departure):'<span class="no-record-cell">🔴 ไม่มีการบันทึก</span>';
         var ret=rec.actual_return?fmtDateTimeTH(rec.actual_return):'<span class="no-record-cell">🔴 ไม่มีการบันทึก</span>';
         var kmC='-';
@@ -885,7 +891,7 @@
             }
           }
         }
-        h+='<tr class="'+rc+'">';
+        h+='<tr class="'+rc+'"'+(isUnauth?' style="background:#fef2f2;"':'')+'>';
         h+='<td>'+fmtDateTH(rec.date)+' <span style="font-size:.8em;color:'+(isWE?'#dc2626':'inherit')+'">'+wd+'</span></td>';
         h+='<td style="white-space:nowrap">'+htmlEsc((rec.time_start||'')+(rec.time_end?'–'+rec.time_end:''))+'</td>';
         h+='<td><strong>'+htmlEsc(rec.license_plate||'-')+'</strong></td>';
@@ -898,12 +904,67 @@
         h+='<td style="white-space:nowrap">'+ret+'</td>';
         h+='<td style="white-space:nowrap">'+kmC+'</td>';
         h+='<td style="white-space:nowrap">'+estKmC+'</td>';
-        h+='<td>'+statusBadge(rec.status)+'</td>';
+        var authHtml = '';
+        if (isUnauth) {
+          authHtml = '<div style="margin-top:4px;"><span style="display:inline-block;background:#dc2626;color:#fff;font-size:.72rem;font-weight:700;padding:2px 7px;border-radius:999px;">🚨 ใช้รถโดยไม่ขออนุญาต</span>'
+            + (rec.unauthorized_reason ? '<div style="font-size:.72rem;color:#991b1b;margin-top:2px;">' + htmlEsc(rec.unauthorized_reason) + '</div>' : '')
+            + '</div>';
+        } else if (rec.vr_doc_number) {
+          authHtml = '<div style="font-size:.72rem;color:#15803d;margin-top:3px;">✅ ' + htmlEsc(rec.vr_doc_number) + '</div>';
+        }
+        h+='<td>'+statusBadge(rec.status)+authHtml+'</td>';
         h+='</tr>';
       });
       h+='</tbody></table></div>';
       h+='<div class="kpi-note">🔴 ไม่มีการบันทึก = ไม่มีการสแกน QR หน้ารถ | 📐 คำนวณจากไมล์ข้างเคียง = ใช้เลขไมล์คิวก่อนหน้า/ถัดไปของรถคันเดียวกัน</div>';
       h+='</div>';
+
+      // ── สถิติการใช้รถโดยไม่บันทึกข้อมูล (Gap) & เลขไมล์ไม่ตรงภาพหน้าปัด ──
+      var aSum = auditData.summary || {};
+      var gaps = auditData.unrecorded_gaps || [];
+      var mms = auditData.mileage_mismatches || [];
+      h+='<div class="report-section" style="margin-top:18px;border:1.5px solid #fecaca;">';
+      h+='<div class="section-header" style="background:#fef2f2;"><span class="section-title" style="color:#991b1b;">🚨 สถิติการใช้รถโดยไม่บันทึกข้อมูล (เกณฑ์ ≥ '+fmtNum(auditData.threshold_km||2)+' กม.) &amp; เลขไมล์ไม่ตรงภาพหน้าปัด</span>';
+      h+='<span style="font-size:.82rem;font-weight:700;color:#b91c1c;">ไม่บันทึกข้อมูล '+fmtNum(aSum.total_gaps||0)+' ครั้ง ('+fmtNum(aSum.total_gap_km||0)+' กม.) · เลขไม่ตรงภาพ '+fmtNum(aSum.total_mismatches||0)+' ครั้ง</span></div>';
+      h+='<div class="section-body" style="padding:12px;">';
+      if (gaps.length) {
+        h+='<div style="font-weight:700;font-size:.88rem;color:#991b1b;margin-bottom:6px;">📍 รายละเอียดการใช้รถโดยไม่บันทึกข้อมูล (เลขไมล์กระโดด)</div>';
+        h+='<table class="report-table" style="margin-bottom:14px;"><thead><tr><th>ทะเบียนรถ</th><th>กลับรอบก่อน</th><th>ออกรอบใหม่</th><th>ไมล์กลับ → ไมล์ออก</th><th>ระยะทางที่หาย</th><th>คนขับรอบก่อน / รอบใหม่</th><th>ภาพหน้าปัดเทียบกัน</th></tr></thead><tbody>';
+        gaps.forEach(function(g){
+          var prevImg = g.prev_odometer_image ? '<a href="/api/files/'+encodeURIComponent(g.prev_odometer_image)+'" target="_blank" style="color:#0369a1;font-weight:600;">📷 รอบก่อน</a>' : '-';
+          var nextImg = g.next_odometer_image ? '<a href="/api/files/'+encodeURIComponent(g.next_odometer_image)+'" target="_blank" style="color:#0369a1;font-weight:600;">📷 รอบใหม่</a>' : '-';
+          h+='<tr style="background:#fff5f5;"><td><strong>'+htmlEsc(g.license_plate||g.car_id||'-')+'</strong></td>'
+            +'<td style="white-space:nowrap">'+htmlEsc(fmtDateTimeTH(g.prev_return_datetime)||'-')+'</td>'
+            +'<td style="white-space:nowrap">'+htmlEsc(fmtDateTimeTH(g.next_departure_datetime)||'-')+'</td>'
+            +'<td style="white-space:nowrap">'+fmtNum(g.prev_return_mileage)+' → '+fmtNum(g.next_departure_mileage)+' กม.</td>'
+            +'<td style="white-space:nowrap;color:#dc2626;font-weight:800;">+'+fmtNum(g.gap_km)+' กม.</td>'
+            +'<td>'+htmlEsc(g.prev_driver_name||'-')+' / '+htmlEsc(g.next_driver_name||'-')+'</td>'
+            +'<td style="white-space:nowrap">'+prevImg+' · '+nextImg+'</td></tr>';
+        });
+        h+='</tbody></table>';
+      } else {
+        h+='<div style="font-size:.84rem;color:#15803d;margin-bottom:8px;">✅ ไม่พบการใช้รถโดยไม่บันทึกข้อมูล (เกณฑ์ ≥ '+fmtNum(auditData.threshold_km||2)+' กม.) ในช่วงเวลาที่เลือก</div>';
+      }
+      if (mms.length) {
+        h+='<div style="font-weight:700;font-size:.88rem;color:#92400e;margin-bottom:6px;">⚠️ รายละเอียดเลขไมล์ที่กรอกไม่ตรงกับภาพหน้าปัด</div>';
+        h+='<table class="report-table"><thead><tr><th>วันเวลา</th><th>ทะเบียนรถ</th><th>ประเภท</th><th>พนักงานขับรถ</th><th>เลขที่กรอก</th><th>AI อ่านจากภาพ</th><th>ส่วนต่าง</th><th>ภาพหลักฐาน</th></tr></thead><tbody>';
+        mms.forEach(function(m){
+          var diff = Math.abs((Number(m.mileage)||0) - (Number(m.ocr_mileage)||0));
+          var imgL = m.odometer_image ? '<a href="/api/files/'+encodeURIComponent(m.odometer_image)+'" target="_blank" style="color:#0369a1;font-weight:700;">📷 ดูภาพหน้าปัด</a>' : '-';
+          h+='<tr style="background:#fffbeb;"><td style="white-space:nowrap">'+htmlEsc(fmtDateTimeTH(m.datetime)||'-')+'</td>'
+            +'<td><strong>'+htmlEsc(m.license_plate||m.car_id||'-')+'</strong></td>'
+            +'<td>'+(m.record_type==='return'?'กลับโรงเรียน':'ออกเดินทาง')+'</td>'
+            +'<td>'+htmlEsc(m.driver_name||'-')+'</td>'
+            +'<td style="font-weight:700;">'+fmtNum(m.mileage)+' กม.</td>'
+            +'<td style="font-weight:700;color:#b45309;">'+fmtNum(m.ocr_mileage)+' กม.</td>'
+            +'<td style="color:#dc2626;font-weight:700;">'+fmtNum(diff)+' กม.</td>'
+            +'<td>'+imgL+'</td></tr>';
+        });
+        h+='</tbody></table>';
+      } else {
+        h+='<div style="font-size:.84rem;color:#15803d;">✅ ไม่พบรายการเลขไมล์ไม่ตรงกับภาพหน้าปัดในช่วงเวลาที่เลือก</div>';
+      }
+      h+='</div></div>';
       return h;
     }
 
@@ -1061,7 +1122,15 @@
           h+='<td style="max-width:220px">'+htmlEsc(rec.problem_type||rec.issue_description||rec.description||'-')+'</td>';
           h+='<td>'+htmlEsc(rec.garage||'-')+'</td>';
           h+='<td>'+fmtMoney(rec.grand_total||rec.cost||0)+'</td>';
-          h+='<td>'+statusBadge(rec.status)+'</td>';
+          var authHtml = '';
+        if (isUnauth) {
+          authHtml = '<div style="margin-top:4px;"><span style="display:inline-block;background:#dc2626;color:#fff;font-size:.72rem;font-weight:700;padding:2px 7px;border-radius:999px;">🚨 ใช้รถโดยไม่ขออนุญาต</span>'
+            + (rec.unauthorized_reason ? '<div style="font-size:.72rem;color:#991b1b;margin-top:2px;">' + htmlEsc(rec.unauthorized_reason) + '</div>' : '')
+            + '</div>';
+        } else if (rec.vr_doc_number) {
+          authHtml = '<div style="font-size:.72rem;color:#15803d;margin-top:3px;">✅ ' + htmlEsc(rec.vr_doc_number) + '</div>';
+        }
+        h+='<td>'+statusBadge(rec.status)+authHtml+'</td>';
           h+='</tr>';
         });
         h+='</tbody></table></div></div>';

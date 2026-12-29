@@ -430,6 +430,49 @@
       }
     }
 
+    // Attach PPK personnel directory picker to auto-fill title, full_name, and department!
+    document.addEventListener('DOMContentLoaded', function () {
+      var fnEl = document.getElementById('full_name');
+      if (fnEl && typeof window.attachPpkStaffPicker === 'function') {
+        window.attachPpkStaffPicker(fnEl, {
+          allowExternal: false,
+          useFullNameOnly: true,
+          onSelect: function (item) {
+            // Auto-select title chip (นาย / นาง / นางสาว / อื่นๆ)
+            var t = item.title || '';
+            var standardTitles = ['นาย', 'นาง', 'นางสาว', 'ครู'];
+            if (standardTitles.indexOf(t) !== -1) {
+              var chip = document.querySelector('.title-chip[data-value="' + t + '"]') ||
+                Array.from(document.querySelectorAll('.title-chip')).find(function (b) { return (b.textContent || '').trim() === t; });
+              if (chip) chip.click();
+              else if (typeof selectTitle === 'function') selectTitle(t);
+            } else if (t) {
+              var customChip = Array.from(document.querySelectorAll('.title-chip')).find(function (b) { return (b.textContent || '').indexOf('อื่นๆ') !== -1; });
+              if (customChip) customChip.click();
+              var tc = document.getElementById('title_custom');
+              if (tc) { tc.value = t; tc.style.display = 'block'; }
+            }
+            // Auto-select matching department / กลุ่มสาระ
+            var deptSel = document.getElementById('department');
+            if (deptSel && item.department) {
+              var matchedOpt = Array.from(deptSel.options).find(function (o) {
+                return o.value === item.department || (o.textContent && o.textContent.trim() === item.department);
+              });
+              if (matchedOpt) {
+                deptSel.value = matchedOpt.value;
+                if (typeof handleDepartmentChange === 'function') handleDepartmentChange(matchedOpt.value);
+              } else {
+                deptSel.value = '__custom__';
+                if (typeof handleDepartmentChange === 'function') handleDepartmentChange('__custom__');
+                var dc = document.getElementById('department_custom');
+                if (dc) dc.value = item.department;
+              }
+            }
+          }
+        });
+      }
+    });
+
     async function handleRegister(event) {
       event.preventDefault();
 
