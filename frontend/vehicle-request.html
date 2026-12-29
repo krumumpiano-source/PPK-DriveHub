@@ -449,7 +449,7 @@
             </div>
             <div style="display:flex;gap:12px;margin-top:1.25rem;align-items:center" class="vr-submit-row">
               <button type="submit" id="btnSubmitRequest" class="btn btn-primary" style="flex:2; padding:14px 20px; font-size:1.05rem; font-weight:700; box-shadow:0 4px 12px rgba(3, 105, 161,0.2);">📤 ส่งคำขอใช้รถ</button>
-              <button type="button" class="btn btn-outline" onclick="printRequest()" style="flex:1; padding:14px 16px; font-size:.95rem;">🖨️ พิมพ์แบบฟอร์มตัวอย่าง</button>
+              <button type="button" class="btn btn-outline" onclick="printRequest()" style="flex:1; padding:14px 16px; font-size:.95rem;">🖨️ พิมพ์แบบฟอร์มขอใช้รถ</button>
             </div>
           </form>
         </div>
@@ -954,163 +954,277 @@
     }
 
     function openOfficialPrintWindow(doc) {
-      var w = window.open('', '_blank', 'width=900,height=720');
+      var w = window.open('', '_blank', 'width=940,height=760');
       if (!w) { showAlert('เบราว์เซอร์บล็อกหน้าต่างป๊อปอัป กรุณาอนุญาตป๊อปอัป', 'warning'); return; }
-      var docJson = JSON.stringify(doc).replace(/</g, '\\u003c');
-      var html = '<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><title>แบบฟอร์มขอใช้รถราชการ - ' + (doc.request_no || 'โรงเรียนพะเยาพิทยาคม') + '</title>' +
+      var origin = window.location.origin || '';
+      var esc = function(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); };
+      var clean = function(s) { var t = String(s || '').trim(); return (t === '-' || t === 'undefined' || t === 'null') ? '' : t; };
+
+      // Form date (top-right: วันที่ ... เดือน ... พ.ศ. ...)
+      var nowD = doc.createdAt ? new Date(doc.createdAt) : new Date();
+      if (isNaN(nowD.getTime())) nowD = new Date();
+      var thMonths = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+      var fDay = nowD.getDate();
+      var fMonth = thMonths[nowD.getMonth()];
+      var fYearBE = nowD.getFullYear() + 543;
+
+      var startDateLabel = doc.dateRaw && typeof formatDateThai === 'function' ? formatDateThai(doc.dateRaw) : clean(doc.dateDisplay);
+      var endDateLabel = (doc.returnDateRaw && doc.returnDateRaw !== doc.dateRaw && typeof formatDateThai === 'function')
+        ? formatDateThai(doc.returnDateRaw)
+        : (doc.returnDateRaw && doc.returnDateRaw === doc.dateRaw ? '-' : '');
+      var daysCount = doc.daysCount || 1;
+      if (doc.dateRaw && doc.returnDateRaw) {
+        var d1 = new Date(doc.dateRaw + 'T00:00:00'), d2 = new Date(doc.returnDateRaw + 'T00:00:00');
+        if (!isNaN(d1.getTime()) && !isNaN(d2.getTime()) && d2 >= d1) {
+          daysCount = Math.round((d2 - d1) / 86400000) + 1;
+        }
+      }
+
+      // Destination & Province split
+      var provinceVal = clean(doc.province);
+      var routeText = clean(doc.route);
+      if (!provinceVal && routeText) {
+        var pm = routeText.match(/จ\.\s*([^\s,]+)/);
+        if (pm) provinceVal = pm[1];
+      }
+      var destFull = clean(doc.dest);
+      if (routeText) {
+        var routeNoProv = routeText.replace(/จ\.\s*[^\s,]+/g, '').trim();
+        if (routeNoProv && !destFull.includes(routeNoProv)) destFull = (destFull + ' ' + routeNoProv).trim();
+      }
+      if (!provinceVal && /พะเยา/.test(destFull)) provinceVal = 'พะเยา';
+
+      // Passenger list: slots 1..12 on page 1, overflow 13+ on page 2
+      var paxArr = Array.isArray(doc.passengerNamesArr) ? doc.passengerNamesArr.filter(Boolean) : [];
+      if (!paxArr.length && clean(doc.passengers)) {
+        paxArr = clean(doc.passengers).split(',').map(function(s){ return s.trim(); }).filter(Boolean);
+      }
+      var paxRowsHtml = '';
+      for (var rIdx = 0; rIdx < 4; rIdx++) {
+        paxRowsHtml += '<div class="pax-grid-row">';
+        for (var cIdx = 0; cIdx < 3; cIdx++) {
+          var num = rIdx * 3 + cIdx + 1;
+          var pName = paxArr[num - 1] || '';
+          paxRowsHtml += '<div class="pax-slot"><span class="pax-num">' + num + ')</span><span class="fill-line">' + esc(pName) + '</span></div>';
+        }
+        paxRowsHtml += '</div>';
+      }
+
+      // Page 2 table (22 rows, fills passengers #13+ automatically)
+      var p2RowsHtml = '';
+      var extraPax = paxArr.length > 12 ? paxArr.slice(12) : [];
+      var totalP2Rows = Math.max(22, extraPax.length);
+      for (var k = 0; k < totalP2Rows; k++) {
+        var exName = extraPax[k] || '';
+        p2RowsHtml += '<tr><td class="col-no">' + (exName ? (k + 13) : '') + '</td><td class="col-name">' + esc(exName) + '</td><td class="col-pos"></td><td class="col-note"></td></tr>';
+      }
+
+      var isAppr = !!doc.isApproved;
+      var carPlateText = isAppr ? clean(doc.licensePlate || doc.car) : '';
+      var driverText = isAppr ? clean(doc.driver) : '';
+      var reqName = clean(doc.name);
+      var reqPos = clean(doc.position) || 'ครู';
+      var reqDept = clean(doc.dept);
+      var reqPhone = clean(doc.phone);
+      var timeS = clean(doc.timeS).replace(':', '.');
+      var timeE = clean(doc.timeE).replace(':', '.');
+      var reqNoBadge = clean(doc.request_no) ? '<div class="req-no-top">เลขที่คำขอ: ' + esc(doc.request_no) + '</div>' : '';
+
+      var html = '<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><title>ใบขออนุญาตใช้รถยนต์ส่วนกลาง - ' + esc(clean(doc.request_no) || 'โรงเรียนพะเยาพิทยาคม') + '</title>' +
         '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap">' +
         '<style>' +
-        'body{font-family:"TH Sarabun New",Sarabun,sans-serif;margin:0;padding:0;background:#f1f5f9;color:#1e293b;font-size:16pt;line-height:1.45}' +
-        '.toolbar{position:sticky;top:0;z-index:100;background:#1e293b;color:#fff;padding:10px 18px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;font-family:Sarabun,sans-serif;font-size:13px;box-shadow:0 2px 10px rgba(0,0,0,0.2)}' +
-        '.toolbar-group{display:flex;align-items:center;gap:8px;flex-wrap:wrap}' +
-        '.toolbar button,.toolbar select,.toolbar input{font-family:Sarabun,sans-serif;font-size:13px;padding:6px 12px;border-radius:6px;border:1px solid #475569;background:#334155;color:#fff;cursor:pointer}' +
-        '.toolbar button.primary{background:var(--color-primary);border-color:var(--color-primary);font-weight:600}' +
-        '.toolbar button.active{background:#059669;border-color:#047857;font-weight:600}' +
-        '.toolbar input[type=number]{width:62px;text-align:center}' +
-        '.page-a4{width:210mm;min-height:297mm;margin:16px auto;background:#fff;box-shadow:0 4px 20px rgba(0,0,0,0.12);padding:20mm 20mm 18mm 25mm;box-sizing:border-box;position:relative}' +
-        'h2{text-align:center;margin:0 0 2px 0;font-size:20pt;font-weight:700}' +
-        'p.sub{text-align:center;color:#334155;margin:0 0 14px 0;font-size:15pt}' +
-        'table.std-table{width:100%;border-collapse:collapse;margin-top:12px;font-size:15pt}' +
-        'table.std-table td{padding:7px 10px;border:1px solid #94a3b8;vertical-align:top}' +
-        '.sig{margin-top:42px;display:flex;justify-content:space-around;font-size:15pt}' +
-        '.sig div{text-align:center;width:210px}' +
-        '.sig .line{border-bottom:1px dotted #333;margin-bottom:6px;height:36px}' +
-        '#overlayStage{display:none;position:relative;width:100%;height:255mm;border:1px dashed #cbd5e1}' +
-        '.ov-item{position:absolute;cursor:move;padding:1px 4px;border:1px dashed transparent;white-space:nowrap;user-select:none}' +
-        '.ov-item:hover,.ov-item.selected{border-color:var(--color-primary);background:rgba(3, 105, 161,0.08);border-radius:3px}' +
-        '@media print{body{background:#fff}.no-print{display:none!important}.page-a4{margin:0;box-shadow:none;width:210mm;height:297mm;padding:18mm 18mm 15mm 22mm}#overlayStage{border:none}.ov-item{border:none!important;background:transparent!important}}' +
+        '@page{size:A4 portrait;margin:0;}' +
+        '*{box-sizing:border-box;}' +
+        'body{font-family:"TH Sarabun New","Sarabun",sans-serif;margin:0;padding:0;background:#e2e8f0;color:#111;font-size:15pt;line-height:1.42;}' +
+        '.toolbar{position:sticky;top:0;z-index:100;background:#0f172a;color:#fff;padding:10px 18px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-family:"Sarabun",sans-serif;font-size:13px;box-shadow:0 2px 10px rgba(0,0,0,0.2);}' +
+        '.toolbar-group{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}' +
+        '.toolbar button{font-family:"Sarabun",sans-serif;font-size:13px;padding:7px 14px;border-radius:6px;border:1px solid #475569;background:#334155;color:#fff;cursor:pointer;font-weight:600;}' +
+        '.toolbar button.primary{background:#0284c7;border-color:#0284c7;}' +
+        '.toolbar button.active{background:#059669;border-color:#059669;}' +
+        '.page-a4{width:210mm;min-height:297mm;margin:14px auto;background:#fff;box-shadow:0 4px 20px rgba(0,0,0,0.14);padding:12mm 16mm 12mm 18mm;position:relative;}' +
+        '.page-break{page-break-before:always;break-before:page;}' +
+        '.req-no-top{position:absolute;top:10mm;right:16mm;font-size:12pt;color:#475569;}' +
+        '.crest-wrap{text-align:center;margin-bottom:2mm;}' +
+        '.crest-wrap img{height:21mm;width:auto;display:inline-block;}' +
+        '.doc-title{text-align:center;font-size:17.5pt;font-weight:700;margin:0 0 3mm 0;letter-spacing:0.2px;}' +
+        '.date-right{text-align:right;margin-bottom:2mm;font-size:14.5pt;}' +
+        '.form-line{display:flex;align-items:baseline;gap:4px;margin-bottom:1.4mm;flex-wrap:nowrap;font-size:14.5pt;}' +
+        '.form-line.indent{padding-left:14mm;}' +
+        '.lbl{white-space:nowrap;}' +
+        '.fill-line{flex:1;border-bottom:1px dotted #222;min-height:19px;padding:0 4px;text-align:center;font-weight:600;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}' +
+        '.fill-line.left{text-align:left;}' +
+        '.fill-fixed{display:inline-block;border-bottom:1px dotted #222;padding:0 4px;text-align:center;font-weight:600;color:#0f172a;min-height:18px;}' +
+        '.pax-grid{margin:1.5mm 0 3mm 0;}' +
+        '.pax-grid-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:1.2mm;}' +
+        '.pax-slot{display:flex;align-items:baseline;gap:3px;font-size:14pt;}' +
+        '.pax-num{white-space:nowrap;min-width:18px;}' +
+        '.closing-line{padding-left:18mm;margin:3mm 0 2mm 0;font-size:14.5pt;}' +
+        '.sig-right{width:54%;margin-left:auto;text-align:center;margin-top:4mm;font-size:14.5pt;line-height:1.55;}' +
+        '.dotted-hr{border:none;border-top:1.5px dotted #222;margin:4mm 0;}' +
+        '.chk-box{display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;border:1.2px solid #111;border-radius:2px;font-size:11px;line-height:1;margin-right:4px;vertical-align:middle;font-weight:700;}' +
+        '.sec-row{display:flex;align-items:baseline;gap:5px;margin-bottom:1.5mm;font-size:14.5pt;flex-wrap:nowrap;}' +
+        '.sec-row.sub-indent{padding-left:6mm;}' +
+        '.two-col-sig{display:grid;grid-template-columns:1fr 1fr;gap:10mm;margin-top:5mm;font-size:14.5pt;line-height:1.55;}' +
+        '.sig-col{text-align:center;}' +
+        '.opinion-grid{display:grid;grid-template-columns:1fr 1fr;gap:10mm;margin-top:1mm;font-size:14.5pt;}' +
+        '.opinion-title{font-weight:700;margin-bottom:1.5mm;}' +
+        '.opinion-opt{margin-bottom:1.2mm;display:flex;align-items:baseline;gap:4px;}' +
+        '.opinion-sig{text-align:center;margin-top:5mm;line-height:1.5;}' +
+        '.note-footer{font-size:13.5pt;line-height:1.45;margin-top:2mm;}' +
+        '.note-back{text-align:right;margin-top:2mm;font-size:13.5pt;}' +
+        '.p2-title{text-align:center;font-size:16.5pt;font-weight:700;margin:4mm 0 5mm 0;}' +
+        'table.p2-table{width:100%;border-collapse:collapse;font-size:14pt;}' +
+        'table.p2-table th,table.p2-table td{border:1px solid #111;padding:0 6px;height:10.5mm;vertical-align:middle;}' +
+        'table.p2-table th{text-align:center;font-weight:700;background:#fff;height:10mm;}' +
+        'table.p2-table td.col-no{width:9%;text-align:center;}' +
+        'table.p2-table td.col-name{width:41%;}' +
+        'table.p2-table td.col-pos{width:26%;}' +
+        'table.p2-table td.col-note{width:24%;}' +
+        '@media print{body{background:#fff;}.no-print{display:none!important;}.page-a4{margin:0;box-shadow:none;width:210mm;height:297mm;}}' +
         '</style></head><body>' +
         '<div class="toolbar no-print">' +
         '  <div class="toolbar-group">' +
-        '    <strong>🖨️ โหมดการพิมพ์:</strong>' +
-        '    <button id="btnModeStd" class="active" onclick="setMode(\'std\')">📄 พิมพ์ทั้งฟอร์ม (ตารางมาตรฐาน)</button>' +
-        '    <button id="btnModeOv" onclick="setMode(\'ov\')">🎯 พิมพ์ทับกระดาษแบบฟอร์มเดิม (ปรับพิกัด X/Y)</button>' +
-        '  </div>' +
-        '  <div class="toolbar-group" id="ovControls" style="display:none">' +
-        '    <span>ชดเชยแนวนอน X (มม.): <input type="number" id="inpOffX" value="0" step="0.5" onchange="applyOffsets()"></span>' +
-        '    <span>แนวตั้ง Y (มม.): <input type="number" id="inpOffY" value="0" step="0.5" onchange="applyOffsets()"></span>' +
-        '    <span>ขนาดอักษร (pt): <input type="number" id="inpFontPt" value="16" min="12" max="24" onchange="applyOffsets()"></span>' +
-        '    <button onclick="resetOffsets()">↺ รีเซ็ตพิกัด</button>' +
+        '    <strong>🖨️ แบบฟอร์มขอใช้รถยนต์ส่วนกลาง โรงเรียนพะเยาพิทยาคม</strong>' +
+        '    <button id="btnToggleP2" class="active" onclick="togglePage2()">📄 แสดงหน้า 2 (ใบรายชื่อด้านหลัง)</button>' +
         '  </div>' +
         '  <div class="toolbar-group">' +
         '    <button class="primary" onclick="window.print()">🖨️ สั่งพิมพ์ / บันทึก PDF</button>' +
         '  </div>' +
         '</div>' +
-        '<div class="page-a4" id="pageContainer">' +
-        '  <div id="stdStage">' +
-        (doc.request_no && doc.request_no !== '-' ? '<p style="text-align:right;margin:0 0 4px 0"><strong>เลขที่คำขอ:</strong> ' + doc.request_no + '</p>' : '') +
-        '    <h2>แบบฟอร์มขออนุญาตใช้รถยนต์ส่วนกลาง</h2>' +
-        '    <p class="sub">งานยานพาหนะ กลุ่มงานบริหารบุคคล โรงเรียนพะเยาพิทยาคม</p>' +
-        '    <table class="std-table">' +
-        '      <tr><td style="width:32%"><strong>ผู้ขอใช้รถ</strong></td><td>' + doc.name + (doc.phone && doc.phone !== '-' ? ' (โทร. ' + doc.phone + ')' : '') + '</td></tr>' +
-        '      <tr><td><strong>กลุ่มสาระ / หน่วยงาน</strong></td><td>' + doc.dept + '</td></tr>' +
-        '      <tr><td><strong>วันที่เดินทาง</strong></td><td>' + doc.dateDisplay + '</td></tr>' +
-        '      <tr><td><strong>เวลาเดินทาง</strong></td><td>' + doc.timeS + ' - ' + doc.timeE + ' น.</td></tr>' +
-        '      <tr><td><strong>สถานที่ไปราชการ</strong></td><td>' + doc.dest + (doc.route && doc.route !== '-' ? '<br><span style="color:#475569;font-size:14pt">(' + doc.route + ')</span>' : '') + '</td></tr>' +
-        (doc.estimated_km ? '      <tr><td><strong>ระยะทางไป-กลับโดยประมาณ</strong></td><td>' + doc.estimated_km + ' กิโลเมตร</td></tr>' : '') +
-        '      <tr><td><strong>เพื่อปฎิบัติหน้าที่ / วัตถุประสงค์</strong></td><td>' + doc.purpose + '</td></tr>' +
-        '      <tr><td><strong>จำนวนผู้เดินทาง</strong></td><td>' + (doc.passengerCount || 1) + ' คน (' + doc.passengers + ')</td></tr>' +
-        (doc.isApproved ? (
-          '      <tr><td colspan="2" style="background:#f8fafc;text-align:center"><strong>— ส่วนงานยานพาหนะและการจัดคิว —</strong></td></tr>' +
-          '      <tr><td><strong>รถยนต์หมายเลขทะเบียน</strong></td><td>' + doc.car + '</td></tr>' +
-          '      <tr><td><strong>พนักงานขับรถ</strong></td><td>' + doc.driver + '</td></tr>'
-        ) : '') +
-        '    </table>' +
-        '    <div class="sig">' +
-        '      <div><div class="line"></div>(' + doc.name + ')<br>ผู้ขออนุญาตใช้รถ</div>' +
-        '      <div><div class="line"></div>(............................................)<br>หัวหน้างานยานพาหนะ</div>' +
-        '      <div><div class="line"></div>(............................................)<br>ผู้อำนวยการ / ผู้อนุมัติ</div>' +
+
+        '<!-- PAGE 1 -->' +
+        '<div class="page-a4">' +
+        reqNoBadge +
+        '  <div class="crest-wrap"><img src="' + origin + '/img/ppk-crest.png" alt="ตราโรงเรียนพะเยาพิทยาคม" onerror="this.style.display=\'none\'"></div>' +
+        '  <div class="doc-title">ใบขออนุญาตใช้รถยนต์ส่วนกลางโรงเรียนพะเยาพิทยาคม</div>' +
+        '  <div class="date-right">วันที่ <span class="fill-fixed" style="min-width:14mm;">' + fDay + '</span> เดือน <span class="fill-fixed" style="min-width:30mm;">' + fMonth + '</span> พ.ศ. <span class="fill-fixed" style="min-width:16mm;">' + fYearBE + '</span></div>' +
+
+        '  <div class="form-line"><span class="lbl" style="min-width:16mm;">เรื่อง</span><span>ขออนุญาตใช้รถส่วนกลาง</span></div>' +
+        '  <div class="form-line"><span class="lbl" style="min-width:16mm;">เรียน</span><span>ผู้อำนวยการโรงเรียนพะเยาพิทยาคม</span></div>' +
+
+        '  <div class="form-line indent">' +
+        '    <span class="lbl">ข้าพเจ้า</span><span class="fill-line" style="flex:1.6;">' + esc(reqName) + '</span>' +
+        '    <span class="lbl">ตำแหน่ง</span><span class="fill-line" style="flex:0.6;">' + esc(reqPos) + '</span>' +
+        '    <span class="lbl">กลุ่มสาระการเรียนรู้</span><span class="fill-line" style="flex:1.2;">' + esc(reqDept) + '</span>' +
+        '    <span class="lbl">เบอร์โทรศัพท์ติดต่อ</span><span class="fill-line" style="flex:0.9;">' + esc(reqPhone) + '</span>' +
+        '  </div>' +
+
+        '  <div class="form-line">' +
+        '    <span class="lbl">มีความประสงค์จะขอใช้รถยนต์ส่วนกลางไปราชการที่</span><span class="fill-line left" style="flex:2.2;">' + esc(destFull) + '</span>' +
+        '    <span class="lbl">จังหวัด</span><span class="fill-line" style="flex:0.8;">' + esc(provinceVal) + '</span>' +
+        '  </div>' +
+
+        '  <div class="form-line">' +
+        '    <span class="lbl">เพื่อ</span><span class="fill-line left" style="flex:1.5;">' + esc(clean(doc.purpose)) + '</span>' +
+        '    <span class="lbl">ระหว่างวันที่</span><span class="fill-line" style="flex:1.1;">' + esc(startDateLabel) + '</span>' +
+        '    <span class="lbl">เวลา</span><span class="fill-line" style="flex:0.5;">' + esc(timeS) + '</span><span class="lbl">น.</span>' +
+        '    <span class="lbl">ถึง วันที่</span><span class="fill-line" style="flex:0.9;">' + esc(endDateLabel) + '</span>' +
+        '    <span class="lbl">เวลา</span><span class="fill-line" style="flex:0.5;">' + esc(timeE) + '</span><span class="lbl">น.</span>' +
+        '  </div>' +
+
+        '  <div class="form-line">' +
+        '    <span class="lbl">จำนวน</span><span class="fill-fixed" style="min-width:16mm;">' + daysCount + '</span><span class="lbl">วัน</span>' +
+        '  </div>' +
+
+        '  <div class="form-line">' +
+        '    <span class="lbl">โดยมีผู้ร่วมเดินทางจำนวน</span><span class="fill-fixed" style="min-width:14mm;">' + (doc.passengerCount || 1) + '</span><span class="lbl">คน</span>' +
+        '  </div>' +
+
+        '  <div class="pax-grid">' + paxRowsHtml + '</div>' +
+
+        '  <div class="closing-line">จึงเรียนมาเพื่อโปรดทราบและพิจารณาอนุญาต</div>' +
+        '  <div class="sig-right">' +
+        '    <div>ลงชื่อ <span class="fill-fixed" style="min-width:44mm;"></span> ผู้ขออนุญาต</div>' +
+        '    <div>(<span class="fill-fixed" style="min-width:44mm;">' + esc(reqName) + '</span>)</div>' +
+        '  </div>' +
+
+        '  <hr class="dotted-hr">' +
+
+        '  <!-- Section 2: หัวหน้ายานพาหนะ & พนักงานขับรถ -->' +
+        '  <div class="sec-row">' +
+        '    <span class="chk-box">' + (isAppr ? '✓' : '') + '</span><span class="lbl">สามารถให้บริการได้ &nbsp; หมายเลขทะเบียนรถ</span>' +
+        '    <span class="fill-line" style="max-width:75mm;">' + esc(carPlateText) + '</span>' +
+        '  </div>' +
+        '  <div class="sec-row sub-indent">' +
+        '    <span class="lbl">ค่าน้ำมันเชื้อเพลิง</span>' +
+        '    <span class="chk-box"></span><span class="lbl">มี จำนวน</span><span class="fill-fixed" style="min-width:20mm;"></span><span class="lbl">บาท</span>' +
+        '    <span class="chk-box"></span><span class="lbl">ไม่มี &nbsp; เบี้ยเลี้ยงพนักงานขับรถ</span>' +
+        '    <span class="chk-box"></span><span class="lbl">มี จำนวน</span><span class="fill-fixed" style="min-width:18mm;"></span><span class="lbl">บาท</span>' +
+        '    <span class="chk-box"></span><span class="lbl">ไม่มี</span>' +
+        '  </div>' +
+        '  <div class="sec-row sub-indent">' +
+        '    <span class="lbl">โดยมี</span><span class="fill-line" style="max-width:70mm;">' + esc(driverText) + '</span><span class="lbl">เป็นพนักงานขับรถ</span>' +
+        '  </div>' +
+        '  <div class="sec-row">' +
+        '    <span class="chk-box"></span><span class="lbl">ไม่สามารถให้บริการได้ เพราะ</span><span class="fill-line"></span>' +
+        '  </div>' +
+
+        '  <div class="two-col-sig">' +
+        '    <div class="sig-col">' +
+        '      <div>ลงชื่อ <span class="fill-fixed" style="min-width:38mm;"></span> หัวหน้ายานพาหนะ</div>' +
+        '      <div>(นางจีรพา &nbsp; กันทา)</div>' +
+        '      <div>........./............................/.............</div>' +
+        '    </div>' +
+        '    <div class="sig-col">' +
+        '      <div>ทราบ ลงชื่อ <span class="fill-fixed" style="min-width:38mm;"></span> พนักงานขับรถ</div>' +
+        '      <div>(<span class="fill-fixed" style="min-width:38mm;">' + esc(driverText) + '</span>)</div>' +
         '    </div>' +
         '  </div>' +
-        '  <div id="overlayStage">' +
-        '    <div class="no-print" style="position:absolute;top:0;left:0;right:0;background:#eff6ff;color:#1e40af;padding:6px 10px;font-size:12px;border-radius:4px;">💡 <strong>คำแนะนำ:</strong> คลิกลากข้อความแต่ละจุดเพื่อจัดวางให้ตรงกับช่องว่างบนกระดาษแบบฟอร์มจริงของโรงเรียน (ระบบจะจำค่าที่ตั้งไว้ให้อัตโนมัติ)</div>' +
-        '    <div id="ovFieldsContainer"></div>' +
+
+        '  <hr class="dotted-hr">' +
+
+        '  <!-- Section 3: ความเห็นรองผู้อำนวยการ & ความเห็นผู้อำนวยการ -->' +
+        '  <div class="opinion-grid">' +
+        '    <div>' +
+        '      <div class="opinion-title">ความเห็นรองผู้อำนวยการ</div>' +
+        '      <div class="opinion-opt"><span class="chk-box"></span><span>อนุญาตตามที่เสนอ</span></div>' +
+        '      <div class="opinion-opt"><span class="chk-box"></span><span>ไม่อนุญาต</span><span class="fill-line"></span></div>' +
+        '      <div class="opinion-sig">' +
+        '        <div>ลงชื่อ <span class="fill-fixed" style="min-width:36mm;"></span> รองผู้อำนวยการ</div>' +
+        '        <div>(นายยศ &nbsp; กันทายวง)</div>' +
+        '        <div>รองผู้อำนวยการกลุ่มบริหารงานบุคคล</div>' +
+        '        <div>........./............................/.............</div>' +
+        '      </div>' +
+        '    </div>' +
+        '    <div>' +
+        '      <div class="opinion-title">ความเห็นผู้อำนวยการ</div>' +
+        '      <div class="opinion-opt"><span class="chk-box"></span><span>อนุญาตตามที่เสนอ</span></div>' +
+        '      <div class="opinion-opt"><span class="chk-box"></span><span>ไม่อนุญาต</span><span class="fill-line"></span></div>' +
+        '      <div class="opinion-sig">' +
+        '        <div>ว่าที่ ร.ต. <span class="fill-fixed" style="min-width:40mm;"></span></div>' +
+        '        <div>(ญาณบดินทร์ &nbsp; อินเตชะ)</div>' +
+        '        <div>ผู้อำนวยการโรงเรียนพะเยาพิทยาคม</div>' +
+        '        <div>........./............................/.............</div>' +
+        '      </div>' +
+        '    </div>' +
         '  </div>' +
+
+        '  <hr class="dotted-hr">' +
+
+        '  <div class="note-footer">' +
+        '    <strong><u>หมายเหตุ</u></strong> หากผู้ขอใช้รถสั่งให้นำรถออกนอกเส้นทางที่ขอไปราชการ มีเหตุทำให้รถเกิดความเสียหายใด ๆ อันเกิดจากการนำรถออกนอกเส้นทางครั้งนี้ ผู้ขอใช้รถต้องเป็นผู้รับผิดชอบทุกกรณี' +
+        '  </div>' +
+        '  <div class="note-back">รายชื่อเพิ่มเติมด้านหลัง' + (extraPax.length ? (' (' + extraPax.length + ' คน)') : '..................') + '</div>' +
         '</div>' +
+
+        '<!-- PAGE 2: รายชื่อครูและนักเรียนที่ขออนุญาตไปราชการ -->' +
+        '<div class="page-a4 page-break" id="page2Sheet">' +
+        '  <div class="p2-title">รายชื่อครูและนักเรียนที่ขออนุญาตไปราชการ</div>' +
+        '  <table class="p2-table">' +
+        '    <thead><tr><th>ที่</th><th>ชื่อ - นามสกุล</th><th>ตำแหน่ง / ชั้น</th><th>หมายเหตุ</th></tr></thead>' +
+        '    <tbody>' + p2RowsHtml + '</tbody>' +
+        '  </table>' +
+        '</div>' +
+
         '<script>' +
-        'var DOC = ' + docJson + ';' +
-        'var DEFAULT_FIELDS = [' +
-        '  { key: "reqNo", label: "เลขที่คำขอ", x: 135, y: 12, text: DOC.request_no !== "-" ? DOC.request_no : "" },' +
-        '  { key: "name", label: "ชื่อผู้ขอ", x: 45, y: 42, text: DOC.name },' +
-        '  { key: "dept", label: "กลุ่มสาระ/หน่วยงาน", x: 115, y: 42, text: DOC.dept },' +
-        '  { key: "dest", label: "สถานที่ไป", x: 45, y: 54, text: DOC.dest },' +
-        '  { key: "route", label: "ตำบล/อำเภอ/จังหวัด", x: 45, y: 64, text: DOC.route !== "-" ? DOC.route : "" },' +
-        '  { key: "purpose", label: "วัตถุประสงค์", x: 45, y: 74, text: DOC.purpose },' +
-        '  { key: "paxCount", label: "จำนวนคน", x: 55, y: 84, text: String(DOC.passengerCount || 1) + " คน" },' +
-        '  { key: "dateDisplay", label: "วันที่เดินทาง", x: 45, y: 94, text: DOC.dateDisplay },' +
-        '  { key: "timeRange", label: "เวลาไป-กลับ", x: 120, y: 94, text: DOC.timeS + " - " + DOC.timeE + " น." },' +
-        '  { key: "car", label: "รถที่จัดให้", x: 45, y: 112, text: DOC.car || "" },' +
-        '  { key: "driver", label: "พนักงานขับรถ", x: 115, y: 112, text: DOC.driver || "" },' +
-        '  { key: "reqSig", label: "ชื่อผู้ขอ (ใต้ลายเซ็น)", x: 35, y: 165, text: "(" + DOC.name + ")" }' +
-        '];' +
-        'var savedCfg = {}; try { savedCfg = JSON.parse(localStorage.getItem("ppk_print_overlay_cfg") || "{}"); } catch(e){}' +
-        'function setMode(m) {' +
-        '  document.getElementById("stdStage").style.display = m === "std" ? "block" : "none";' +
-        '  document.getElementById("overlayStage").style.display = m === "ov" ? "block" : "none";' +
-        '  document.getElementById("ovControls").style.display = m === "ov" ? "flex" : "none";' +
-        '  document.getElementById("btnModeStd").className = m === "std" ? "active" : "";' +
-        '  document.getElementById("btnModeOv").className = m === "ov" ? "active" : "";' +
-        '  if (m === "ov") renderOverlayFields();' +
+        'var _showP2 = true;' +
+        'function togglePage2(){' +
+        '  _showP2 = !_showP2;' +
+        '  var el = document.getElementById("page2Sheet");' +
+        '  var btn = document.getElementById("btnToggleP2");' +
+        '  if(el) el.style.display = _showP2 ? "block" : "none";' +
+        '  if(btn){ btn.className = _showP2 ? "active" : ""; btn.textContent = _showP2 ? "📄 แสดงหน้า 2 (ใบรายชื่อด้านหลัง)" : "📄 ซ่อนหน้า 2 (พิมพ์เฉพาะหน้า 1)"; }' +
         '}' +
-        'function renderOverlayFields() {' +
-        '  var c = document.getElementById("ovFieldsContainer"); c.innerHTML = "";' +
-        '  var offX = parseFloat(document.getElementById("inpOffX").value) || 0;' +
-        '  var offY = parseFloat(document.getElementById("inpOffY").value) || 0;' +
-        '  var pt = parseInt(document.getElementById("inpFontPt").value) || 16;' +
-        '  DEFAULT_FIELDS.forEach(function(f) {' +
-        '    if (!f.text) return;' +
-        '    var pos = (savedCfg.fields && savedCfg.fields[f.key]) || { x: f.x, y: f.y };' +
-        '    var el = document.createElement("div"); el.className = "ov-item"; el.title = f.label;' +
-        '    el.style.left = (pos.x + offX) + "mm"; el.style.top = (pos.y + offY) + "mm"; el.style.fontSize = pt + "pt";' +
-        '    el.textContent = f.text;' +
-        '    makeDraggable(el, f.key, pos);' +
-        '    c.appendChild(el);' +
-        '  });' +
-        '}' +
-        'function makeDraggable(el, key, pos) {' +
-        '  var startX, startY, origX, origY;' +
-        '  function beginDrag(cx, cy) { startX = cx; startY = cy; origX = pos.x; origY = pos.y; }' +
-        '  function moveDrag(cx, cy) {' +
-        '    var dxMm = (cx - startX) / 3.78; var dyMm = (cy - startY) / 3.78;' +
-        '    pos.x = Math.round((origX + dxMm) * 2) / 2; pos.y = Math.round((origY + dyMm) * 2) / 2;' +
-        '    var offX = parseFloat(document.getElementById("inpOffX").value) || 0;' +
-        '    var offY = parseFloat(document.getElementById("inpOffY").value) || 0;' +
-        '    el.style.left = (pos.x + offX) + "mm"; el.style.top = (pos.y + offY) + "mm";' +
-        '  }' +
-        '  function endDrag() {' +
-        '    if (!savedCfg.fields) savedCfg.fields = {}; savedCfg.fields[key] = pos;' +
-        '    localStorage.setItem("ppk_print_overlay_cfg", JSON.stringify(savedCfg));' +
-        '  }' +
-        '  el.onmousedown = function(e) {' +
-        '    e.preventDefault(); beginDrag(e.clientX, e.clientY);' +
-        '    document.onmousemove = function(ev) { moveDrag(ev.clientX, ev.clientY); };' +
-        '    document.onmouseup = function() { document.onmousemove = null; document.onmouseup = null; endDrag(); };' +
-        '  };' +
-        '  el.addEventListener("touchstart", function(e) {' +
-        '    if (!e.touches || !e.touches[0]) return;' +
-        '    e.preventDefault(); beginDrag(e.touches[0].clientX, e.touches[0].clientY);' +
-        '    var onTM = function(ev) { if (ev.touches && ev.touches[0]) { ev.preventDefault(); moveDrag(ev.touches[0].clientX, ev.touches[0].clientY); } };' +
-        '    var onTE = function() { document.removeEventListener("touchmove", onTM); document.removeEventListener("touchend", onTE); endDrag(); };' +
-        '    document.addEventListener("touchmove", onTM, { passive: false });' +
-        '    document.addEventListener("touchend", onTE);' +
-        '  }, { passive: false });' +
-        '  };' +
-        '}' +
-        'function applyOffsets() {' +
-        '  savedCfg.offX = parseFloat(document.getElementById("inpOffX").value) || 0;' +
-        '  savedCfg.offY = parseFloat(document.getElementById("inpOffY").value) || 0;' +
-        '  savedCfg.fontPt = parseInt(document.getElementById("inpFontPt").value) || 16;' +
-        '  localStorage.setItem("ppk_print_overlay_cfg", JSON.stringify(savedCfg));' +
-        '  renderOverlayFields();' +
-        '}' +
-        'function resetOffsets() {' +
-        '  savedCfg = {}; localStorage.removeItem("ppk_print_overlay_cfg");' +
-        '  document.getElementById("inpOffX").value = 0; document.getElementById("inpOffY").value = 0; document.getElementById("inpFontPt").value = 16;' +
-        '  renderOverlayFields();' +
-        '}' +
-        'if (savedCfg.offX !== undefined) document.getElementById("inpOffX").value = savedCfg.offX;' +
-        'if (savedCfg.offY !== undefined) document.getElementById("inpOffY").value = savedCfg.offY;' +
-        'if (savedCfg.fontPt !== undefined) document.getElementById("inpFontPt").value = savedCfg.fontPt;' +
         '<\/script></body></html>';
       w.document.write(html);
       w.document.close();
@@ -1120,7 +1234,7 @@
       var name = document.getElementById('fRequesterName').value || '-';
       var dept = document.getElementById('fDepartment').value || '-';
       var phone = document.getElementById('fRequesterPhone') ? document.getElementById('fRequesterPhone').value : '-';
-      var date = document.getElementById('fDate').value || '-';
+      var date = document.getElementById('fDate').value || '';
       var sameDay = document.getElementById('fSameDayTrip');
       var returnDate = (sameDay && sameDay.checked) ? date : (document.getElementById('fReturnDate').value || date);
       var dateDisplay = (returnDate && returnDate !== date) ? (formatDateThai(date) + ' ถึง ' + formatDateThai(returnDate)) : formatDateThai(date);
@@ -1134,7 +1248,8 @@
       if (provinceVal) routeParts.push('จ.' + provinceVal);
       var route = routeParts.length ? routeParts.join(' ') : '-';
       var purpose = document.getElementById('fPurpose').value || '-';
-      var passengers = getPassengerNames().join(', ') || '-';
+      var paxArr = getPassengerNames();
+      var passengers = paxArr.join(', ') || '-';
       var passengerCount = parseInt(document.getElementById('fPassengers').value) || 1;
       var timeS = document.getElementById('fTimeStart').value || '-';
       var timeE = document.getElementById('fTimeEnd').value || '-';
@@ -1142,10 +1257,11 @@
       var estKm = document.getElementById('fEstimatedKm') ? document.getElementById('fEstimatedKm').value : '';
       openOfficialPrintWindow({
         request_no: reqNo, name: name, dept: dept, phone: phone,
+        dateRaw: date, returnDateRaw: returnDate,
         dateDisplay: dateDisplay, timeS: timeS, timeE: timeE,
-        dest: dest, route: route, purpose: purpose,
-        passengers: passengers, passengerCount: passengerCount,
-        estimated_km: estKm, isApproved: false, car: '', driver: ''
+        dest: dest, route: route, province: provinceVal, purpose: purpose,
+        passengers: passengers, passengerNamesArr: paxArr, passengerCount: passengerCount,
+        estimated_km: estKm, isApproved: false, car: '', licensePlate: '', driver: ''
       });
     }
 
@@ -1159,24 +1275,29 @@
         var r = res.data;
         var name = r.requester_name || '-';
         var dept = r.requester_department || '-';
-        var date = r.date || '-';
+        var date = r.date || '';
         var returnDate = r.return_date || date;
         var dateDisplay = (returnDate && returnDate !== date) ? (formatDateThai(date) + ' ถึง ' + formatDateThai(returnDate)) : formatDateThai(date);
         var dest = r.destination || '-';
         var purpose = r.purpose || '-';
-        var passengers = '';
-        try { passengers = JSON.parse(r.passenger_names || '[]').join(', '); } catch(e){}
+        var paxArr = [];
+        try { paxArr = JSON.parse(r.passenger_names || '[]'); } catch(e){}
+        var passengers = Array.isArray(paxArr) ? paxArr.join(', ') : '';
         var timeS = r.time_start || '-';
         var timeE = r.time_end || '-';
         openOfficialPrintWindow({
           request_no: r.request_no || '-',
+          createdAt: r.created_at || null,
           name: name, dept: dept, phone: r.requester_phone || '-',
+          dateRaw: date, returnDateRaw: returnDate,
           dateDisplay: dateDisplay, timeS: timeS, timeE: timeE,
           dest: dest, route: r.route || '-', purpose: purpose,
-          passengers: passengers || '-', passengerCount: r.passengers || 1,
+          passengers: passengers || '-', passengerNamesArr: Array.isArray(paxArr) ? paxArr : [],
+          passengerCount: r.passengers || 1,
           estimated_km: r.estimated_km || '',
           isApproved: r.status === 'approved',
           car: (r.license_plate || '-') + ' ' + (r.car_brand || ''),
+          licensePlate: r.license_plate || '',
           driver: r.driver_name || '-'
         });
       } catch(e) {
