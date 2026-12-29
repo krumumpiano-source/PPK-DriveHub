@@ -585,9 +585,9 @@ export async function onRequest(context) {
 
     let signatureImagePath = null;
     if (body.signature_base64) {
-      const b64Data = body.signature_base64.split(',')[1] || body.signature_base64;
-      signatureImagePath = `signature_${id}_${ts.replace(/[: -]/g, '')}.png`;
-      await uploadToR2(env, b64Data, signatureImagePath, 'SIGNATURES', 'image/png');
+      const rawSig = String(body.signature_base64);
+      const uploadedUrl = await uploadToR2(env, rawSig, `signature_${id}.png`, 'SIGNATURES', 'image/png');
+      signatureImagePath = uploadedUrl || (rawSig.length <= 350000 ? rawSig : null);
     }
 
     // อัปเดตคำขอ
