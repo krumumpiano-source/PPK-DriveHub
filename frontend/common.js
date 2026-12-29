@@ -251,8 +251,7 @@ function renderMobileBottomNav() {
         items = [
             { href: 'dashboard.html?dtab=today', dtab: 'today', page: 'dashboard', icon: 'home', label: 'งานวันนี้' },
             { href: 'dashboard.html?dtab=upcoming', dtab: 'upcoming', page: 'driver-history', icon: 'calendar', label: 'คิวอนาคต' },
-            { href: 'qr-scan.html?mode=departure', dtab: 'scan-out', page: 'qr-scan-out', icon: 'car', label: 'สแกนออก' },
-            { href: 'qr-scan.html?mode=return', dtab: 'scan-in', page: 'qr-scan-in', icon: 'check', label: 'สแกนเข้า' },
+            { href: 'qr-scan.html?mode=auto', dtab: 'scan', page: 'qr-scan', icon: 'qr', label: 'สแกนเข้า-ออก' },
             { href: 'qr-fuel-record.html', dtab: 'fuel', page: 'qr-fuel-record', icon: 'fuel', label: 'เติมน้ำมัน' }
         ];
     } else if (hasQueue || hasPermission(['admin', 'super_admin'])) {
@@ -271,7 +270,7 @@ function renderMobileBottomNav() {
         ];
     }
 
-    var html = '<nav class="mobile-bottom-nav' + (isPureDriver ? ' mbn-driver-5' : '') + '" id="mobile-bottom-nav" aria-label="เมนูหลักมือถือ">';
+    var html = '<nav class="mobile-bottom-nav' + (isPureDriver ? ' mbn-driver-4' : '') + '" id="mobile-bottom-nav" aria-label="เมนูหลักมือถือ"' + (isPureDriver ? ' style="grid-template-columns:repeat(4,1fr);"' : '') + '>';
     items.forEach(function (it) {
         var clickAttr = (it.dtab === 'today' || it.dtab === 'upcoming')
             ? (' data-dtab="' + it.dtab + '" onclick="if(typeof window.switchDriverTab===\'function\'){event.preventDefault();window.switchDriverTab(\'' + it.dtab + '\');}"')
@@ -367,9 +366,8 @@ function renderNavigation() {
         nav += _sidebarItem('dashboard.html?dtab=today', 'dashboard', 'home', 'งานวันนี้');
         nav += _sidebarItem('dashboard.html?dtab=upcoming', 'driver-upcoming', 'calendar', 'คิวอนาคต');
         nav += _sidebarItem('dashboard.html?dtab=past', 'driver-past', 'history', 'ประวัติการปฏิบัติงาน');
-        nav += _sidebarItem('qr-scan.html?mode=departure', 'qr-scan-out', 'car', 'สแกนออกเดินทาง');
+        nav += _sidebarItem('qr-scan.html?mode=auto', 'qr-scan', 'qr', 'สแกนเข้า-ออกยานพาหนะ');
         nav += _sidebarItem('dashboard.html?dtab=today&open=arrival', 'arrival', 'map-pin', 'บันทึกภาพถึงปลายทาง');
-        nav += _sidebarItem('qr-scan.html?mode=return', 'qr-scan-in', 'check', 'สแกนกลับถึงโรงเรียน');
         nav += _sidebarItem('qr-fuel-record.html', 'fuel-record', 'fuel', 'บันทึกการเติมน้ำมัน');
         nav += _sidebarItem('repair.html', 'repair', 'wrench', 'แจ้งซ่อมยานพาหนะ');
         nav += _sidebarItem('dashboard.html?dtab=stats', 'driver-stats', 'bar-chart', 'สถิติการปฏิบัติงาน');
@@ -532,8 +530,7 @@ function _attachDriverBottomNavAndHighlight() {
     var sp = new URLSearchParams(window.location.search || '');
     var activeKey = 'today';
     if (p.indexOf('qr-fuel-record') !== -1) activeKey = 'fuel';
-    else if (p.indexOf('qr-scan') !== -1) activeKey = (sp.get('mode') === 'return') ? 'scan-in' : 'scan-out';
-    else if (p.indexOf('qr-usage-record') !== -1) activeKey = (sp.get('type') === 'return') ? 'scan-in' : 'scan-out';
+    else if (p.indexOf('qr-scan') !== -1 || p.indexOf('qr-usage-record') !== -1) activeKey = 'scan';
     else if (p.indexOf('dashboard') !== -1) {
         var dt = sp.get('dtab') || 'today';
         activeKey = (dt === 'upcoming' || dt === 'schedule' || dt === 'past' || dt === 'stats') ? 'upcoming' : (dt === 'today' ? 'today' : '');

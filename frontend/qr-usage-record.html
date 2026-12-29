@@ -650,6 +650,7 @@
     }
 
     async function loadLatestStatus() {
+      var urlType = new URLSearchParams(window.location.search).get('type');
       try {
         var resp = await fetch('/api/usage/latest-status?car_id=' + encodeURIComponent(carId));
         var result = await resp.json();
@@ -657,25 +658,35 @@
           latestStatus = result.data;
           var hint = document.getElementById('latestStatusHint');
           if (latestStatus.status === 'out') {
-            hint.innerHTML = '🚗 <strong>สถานะล่าสุด:</strong> ออกเดินทางแล้ว — คาดว่ารถยังไม่กลับ ควรกด <strong>กลับจากเดินทาง</strong>';
-            hint.style.borderColor = '#d97706';
-            hint.style.background = 'var(--color-bg-warning)';
-            hint.style.color = '#92400e';
+            hint.innerHTML = '🚗 <strong>สถานะรถปัจจุบัน:</strong> อยู่ระหว่างออกเดินทาง — ระบบเลือก <strong>บันทึกกลับถึงโรงเรียน</strong> ให้อัตโนมัติ';
+            hint.style.borderColor = '#16a34a';
+            hint.style.background = '#f0fdf4';
+            hint.style.color = '#166534';
+            if (!urlType) selectStatus('return');
           } else if (latestStatus.status === 'in') {
-            hint.innerHTML = '🏠 <strong>สถานะล่าสุด:</strong> กลับแล้ว — คาดว่ารถอยู่ในโรงรถ ควรกด <strong>ออกเดินทาง</strong>';
-            hint.style.borderColor = '#388e3c';
-            hint.style.background = 'var(--color-bg-success)';
-            hint.style.color = 'var(--color-secondary-dark)';
+            hint.innerHTML = '🏫 <strong>สถานะรถปัจจุบัน:</strong> จอดอยู่ที่โรงเรียน — ระบบเลือก <strong>บันทึกออกเดินทาง</strong> ให้อัตโนมัติ';
+            hint.style.borderColor = '#0284c7';
+            hint.style.background = '#f0f9ff';
+            hint.style.color = '#0369a1';
+            if (!urlType) selectStatus('departure');
           } else {
-            hint.innerHTML = 'ℹ️ <strong>สถานะล่าสุด:</strong> ไม่พบประวัติล่าสุด — ควรกด <strong>ออกเดินทาง</strong>';
+            hint.innerHTML = 'ℹ️ <strong>สถานะรถปัจจุบัน:</strong> พร้อมออกเดินทาง — ระบบเลือก <strong>บันทึกออกเดินทาง</strong> ให้อัตโนมัติ';
+            if (!urlType) selectStatus('departure');
           }
           hint.style.display = 'block';
           if (latestStatus.mileage) {
             lastMileage = latestStatus.mileage;
             document.getElementById('lastMileage').textContent = lastMileage.toLocaleString() + ' กม.';
           }
+        } else if (!urlType) {
+          selectStatus('departure');
         }
-      } catch (e) { /* ไม่แสดง hint ถ้าโหลดไม่ได้ */ }
+      } catch (e) {
+        if (!urlType) selectStatus('departure');
+      }
+      if (urlType === 'departure' || urlType === 'return') {
+        selectStatus(urlType);
+      }
     }
 
     function applyMode() {

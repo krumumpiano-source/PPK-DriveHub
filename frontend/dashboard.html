@@ -869,15 +869,15 @@
               overflow: hidden !important;
               padding: 0 !important;
             }
-            body.driver-mode .mobile-bottom-nav.mbn-driver-5 {
-              grid-template-columns: repeat(5, 1fr) !important;
+            body.driver-mode .mobile-bottom-nav.mbn-driver-4 {
+              grid-template-columns: repeat(4, 1fr) !important;
               height: calc(58px + env(safe-area-inset-bottom, 0px)) !important;
               background: #ffffff !important;
               border-top: 1px solid #e2e8f0 !important;
               box-shadow: 0 -2px 10px rgba(15,23,42,.06) !important;
             }
-            body.driver-mode .mobile-bottom-nav.mbn-driver-5 .mbn-label {
-              font-size: 0.7rem !important;
+            body.driver-mode .mobile-bottom-nav.mbn-driver-4 .mbn-label {
+              font-size: 0.74rem !important;
               font-weight: 700 !important;
               white-space: nowrap !important;
             }
@@ -1073,12 +1073,11 @@
           </style>
 
           <div id="driverDashboard" class="drv-wrap" style="display:none">
-            <!-- Desktop-only 5 Tabs matching Mobile Bottom Nav -->
-            <div class="drv-desktop-tabs" id="drvDesktopTabs" style="grid-template-columns:repeat(5,1fr);">
+            <!-- Desktop-only 4 Tabs matching Mobile Bottom Nav -->
+            <div class="drv-desktop-tabs" id="drvDesktopTabs" style="grid-template-columns:repeat(4,1fr);">
               <button type="button" class="drv-dtab active" data-dtab="today" onclick="switchDriverTab('today')">🏠 งานวันนี้</button>
               <button type="button" class="drv-dtab" data-dtab="upcoming" onclick="switchDriverTab('upcoming')">📅 คิวอนาคต</button>
-              <a class="drv-dtab" href="qr-scan.html?mode=departure" style="text-decoration:none;">🚗 สแกนออก</a>
-              <a class="drv-dtab" href="qr-scan.html?mode=return" style="text-decoration:none;">🏁 สแกนเข้า</a>
+              <a class="drv-dtab" href="qr-scan.html?mode=auto" style="text-decoration:none;">📷 สแกนเข้า-ออก</a>
               <a class="drv-dtab" href="qr-fuel-record.html" style="text-decoration:none;">⛽ เติมน้ำมัน</a>
             </div>
 

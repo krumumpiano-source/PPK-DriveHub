@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="th">
 <head>
   <meta charset="UTF-8">
@@ -95,27 +95,35 @@
       survey:'qr-survey.html'
     };
 
-    // ปรับหัวข้อและโหมดอัตโนมัติตามปุ่ม "สแกนออก" / "สแกนเข้า"
+    // ปรับหัวข้อและโหมดอัตโนมัติ (ยุบรวมสแกนเข้า-ออก ให้ระบบตรวจสถานะรถอัตโนมัติ)
     (function initScanModeUI(){
       var topT = document.getElementById('scanTopTitle');
       var hT = document.getElementById('scanHeaderTitle');
       var hD = document.getElementById('scanHeaderDesc');
       var mH = document.getElementById('manualHeading');
       var goB = document.getElementById('focusedGoBtn');
-      if(_scanMode === 'departure'){
+      var isDriverUser = false;
+      try { var u = JSON.parse(localStorage.getItem('ppk_user') || '{}'); isDriverUser = (u && u.role === 'driver'); } catch (e) {}
+
+      if(_scanMode === 'auto' || _scanMode === 'departure' || _scanMode === 'return' || isDriverUser){
         document.body.classList.add('scan-focused-mode');
-        if(topT) topT.textContent = 'สแกนออกเดินทาง';
-        if(hT) hT.textContent = 'สแกนก่อนออกเดินทาง';
-        if(hD) hD.textContent = 'สแกน QR Code ประจำรถ หรือเลือกทะเบียนรถด้านล่าง';
+        if(_scanMode === 'departure'){
+          if(topT) topT.textContent = 'สแกนออกเดินทาง';
+          if(hT) hT.textContent = 'สแกนก่อนออกเดินทาง';
+          if(hD) hD.textContent = 'สแกน QR Code ประจำรถ หรือเลือกทะเบียนรถด้านล่าง';
+          if(goB){ goB.textContent = 'ดำเนินการบันทึกออกเดินทาง ›'; goB.style.background = '#0284c7'; }
+        }else if(_scanMode === 'return'){
+          if(topT) topT.textContent = 'สแกนกลับถึงโรงเรียน';
+          if(hT) hT.textContent = 'สแกนเมื่อกลับถึงโรงเรียน';
+          if(hD) hD.textContent = 'สแกน QR Code ประจำรถ หรือเลือกทะเบียนรถด้านล่าง';
+          if(goB){ goB.textContent = 'ดำเนินการบันทึกกลับถึงโรงเรียน ›'; goB.style.background = '#16a34a'; }
+        }else{
+          if(topT) topT.textContent = 'สแกนเข้า-ออก';
+          if(hT) hT.textContent = 'สแกนเข้า-ออกยานพาหนะ';
+          if(hD) hD.textContent = 'ระบบจะตรวจสอบสถานะออกเดินทางหรือกลับถึงโรงเรียนให้อัตโนมัติ';
+          if(goB){ goB.textContent = 'ดำเนินการบันทึกเข้า-ออก ›'; goB.style.background = '#0284c7'; }
+        }
         if(mH) mH.textContent = 'หรือเลือกทะเบียนรถด้วยตนเอง';
-        if(goB){ goB.textContent = 'ดำเนินการบันทึกออกเดินทาง ›'; goB.style.background = '#0284c7'; }
-      }else if(_scanMode === 'return'){
-        document.body.classList.add('scan-focused-mode');
-        if(topT) topT.textContent = 'สแกนกลับถึงโรงเรียน';
-        if(hT) hT.textContent = 'สแกนเมื่อกลับถึงโรงเรียน';
-        if(hD) hD.textContent = 'สแกน QR Code ประจำรถ หรือเลือกทะเบียนรถด้านล่าง';
-        if(mH) mH.textContent = 'หรือเลือกทะเบียนรถด้วยตนเอง';
-        if(goB){ goB.textContent = 'ดำเนินการบันทึกกลับถึงโรงเรียน ›'; goB.style.background = '#16a34a'; }
       }
     })();
 
